@@ -1,0 +1,26 @@
+# Rocq build artifacts
+*.vo
+*.vos
+*.vok
+*.glob
+*.aux
+.*.aux
+*.cm*
+*.o
+.lia.cache
+.Makefile*.d
+
+# Generated makefiles
+Makefile.rocq
+Makefile.rocq.conf
+
+# Dune build directory
+_build/
+
+# OS and editor files
+.DS_Store
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

@@ -20,7 +20,10 @@
     - Well-formedness is not part of the record. It is a separate
       predicate ([wf_graph], [wf_dataset]) with a computable check
       ([wf_graphb], [wf_datasetb]) and a reflection lemma connecting
-      the two. *)
+      the two.
+    - Out-of-range defaults ([attr] = [[]], [label] = [0]) never
+      matter: every fairness and similarity statement quantifies over
+      vertices [i, j < num_vertices]. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
@@ -81,8 +84,8 @@ Definition no_self_loops (g : graph) : Prop :=
 Definition wf_graph (g : graph) : Prop :=
   attrs_dim g /\ edges_bounded g /\ no_self_loops g.
 
-Definition wf_dataset (d : dataset) : Prop :=
-  wf_graph (ds_graph d) /\ length (ds_labels d) = num_vertices (ds_graph d).
+Definition wf_dataset (D : dataset) : Prop :=
+  wf_graph (ds_graph D) /\ length (ds_labels D) = num_vertices (ds_graph D).
 
 (** Computable versions, one per condition. *)
 
@@ -99,9 +102,9 @@ Definition no_self_loopsb (g : graph) : bool :=
 Definition wf_graphb (g : graph) : bool :=
   attrs_dimb g && edges_boundedb g && no_self_loopsb g.
 
-Definition wf_datasetb (d : dataset) : bool :=
-  wf_graphb (ds_graph d)
-  && (length (ds_labels d) =? num_vertices (ds_graph d)).
+Definition wf_datasetb (D : dataset) : bool :=
+  wf_graphb (ds_graph D)
+  && (length (ds_labels D) =? num_vertices (ds_graph D)).
 
 (** Each check agrees with its predicate. *)
 
@@ -144,14 +147,14 @@ Qed.
 Lemma wf_graphb_spec : forall g, reflect (wf_graph g) (wf_graphb g).
 Proof. intros g. apply iff_reflect. symmetry. apply wf_graphb_iff. Qed.
 
-Lemma wf_datasetb_iff : forall d, wf_datasetb d = true <-> wf_dataset d.
+Lemma wf_datasetb_iff : forall D, wf_datasetb D = true <-> wf_dataset D.
 Proof.
-  intros d. unfold wf_datasetb, wf_dataset.
+  intros D. unfold wf_datasetb, wf_dataset.
   rewrite andb_true_iff, wf_graphb_iff, Nat.eqb_eq. tauto.
 Qed.
 
-Lemma wf_datasetb_spec : forall d, reflect (wf_dataset d) (wf_datasetb d).
-Proof. intros d. apply iff_reflect. symmetry. apply wf_datasetb_iff. Qed.
+Lemma wf_datasetb_spec : forall D, reflect (wf_dataset D) (wf_datasetb D).
+Proof. intros D. apply iff_reflect. symmetry. apply wf_datasetb_iff. Qed.
 
 Lemma attr_length : forall g i,
   wf_graph g -> i < num_vertices g -> length (attr g i) = dim g.

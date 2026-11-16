@@ -6,4 +6,5 @@ theories/Fairness.v
 theories/Checker.v
 theories/FeatureSim.v
 theories/ListAux.v
+theories/WLSpec.v
 theories/Examples.v

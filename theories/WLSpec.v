@@ -1,0 +1,201 @@
+(** * WLSpec
+
+    Colour refinement (1-WL) as a similarity relation: the
+    specification (thesis Sec. 6.1) and its properties (Sec. 6.4).
+
+    Part A holds the trusted definitions: the counting predicate
+    [card], the relation [WL] by recursion on the number of rounds,
+    parametric in the initial colouring [c0], and its only instance
+    [WLstruct] (uniform initial colour).
+
+    Part B is proved: a boolean function [wl_specb] decides [WL], and
+    [WL] is an equivalence relation that gets finer with every round.
+
+    The definitions mention no colour names, no sorting and no
+    relabelling; these belong to the implementation ([WLColour]). *)
+
+From Stdlib Require Import Arith Bool List Lia.
+Import ListNotations.
+From IFGraphData Require Import Graph Similarity ListAux.
+
+(* ================================================================= *)
+(* ================================================================= *)
+(** * Part A: trusted definitions *)
+
+(** [card P l m]: exactly [m] elements of the list [l] satisfy [P]. *)
+Inductive card (P : nat -> Prop) : list nat -> nat -> Prop :=
+| card_nil : card P [] 0
+| card_in  : forall x l m,   P x -> card P l m -> card P (x :: l) (S m)
+| card_out : forall x l m, ~ P x -> card P l m -> card P (x :: l) m.
+
+(** [WL g c0 k i j]: [i] and [j] are similar after [k] rounds.
+    Round 0: equal initial colours. Round k+1: similar in round k and,
+    for every vertex [v], equally many neighbours that are k-similar
+    to [v]. *)
+Fixpoint WL (g : graph) (c0 : nat -> list nat) (k : nat) (i j : nat) : Prop :=
+  match k with
+  | 0    => c0 i = c0 j
+  | S k' => WL g c0 k' i j /\
+      forall v, v < num_vertices g -> exists m,
+        card (fun u => WL g c0 k' u v) (neighbours g i) m /\
+        card (fun u => WL g c0 k' u v) (neighbours g j) m
+  end.
+
+(** The structural notion: all vertices start with the same colour. *)
+Definition WLstruct (g : graph) (k : nat) : rel := WL g (fun _ => []) k.
+
+(* ================================================================= *)
+(* ================================================================= *)
+(** * Part B: proved (nothing below is trusted) *)
+
+(* ================================================================= *)
+(** ** The counting predicate *)
+
+(** [card] is functional: a list has one count. *)
+Lemma card_fun : forall P l m m',
+  card P l m -> card P l m' -> m = m'.
+Proof.
+  intros P l m m' H. revert m'.
+  induction H as [| x l m HP _ IH | x l m HP _ IH]; intros m' H';
+    inversion H'; subst; auto; contradiction.
+Qed.
+
+(** If a boolean [p] reflects [P] on the elements of [l], then the
+    boolean count is the count. *)
+Lemma card_count : forall (P : nat -> Prop) (p : nat -> bool) l,
+  (forall x, In x l -> (p x = true <-> P x)) -> card P l (count p l).
+Proof.
+  intros P p l. unfold count. induction l as [| x l IH]; intros H; simpl.
+  - constructor.
+  - assert (IH' : card P l (length (filter p l)))
+      by (apply IH; intros y Hy; apply H; now right).
+    destruct (p x) eqn:E; simpl.
+    + apply card_in; [| exact IH']. apply H; [now left | exact E].
+    + apply card_out; [| exact IH']. intros HP.
+      apply H in HP; [congruence | now left].
+Qed.
+
+Lemma card_count_iff : forall (P : nat -> Prop) (p : nat -> bool) l m,
+  (forall x, In x l -> (p x = true <-> P x)) ->
+  (card P l m <-> count p l = m).
+Proof.
+  intros P p l m H. split.
+  - intros Hc. exact (card_fun P l _ _ (card_count P p l H) Hc).
+  - intros <-. exact (card_count P p l H).
+Qed.
+
+(* ================================================================= *)
+(** ** A boolean function that decides [WL] *)
+
+(** The clauses of [WL], with boolean counts. *)
+Fixpoint wl_specb (g : graph) (c0 : nat -> list nat) (k : nat) (i j : nat)
+  : bool :=
+  match k with
+  | 0 => list_eqb (c0 i) (c0 j)
+  | S k' =>
+      wl_specb g c0 k' i j &&
+      forallb (fun v =>
+        count (fun u => wl_specb g c0 k' u v) (neighbours g i) =?
+        count (fun u => wl_specb g c0 k' u v) (neighbours g j))
+        (seq 0 (num_vertices g))
+  end.
+
+Theorem wl_specb_iff : forall g c0 k i j,
+  wl_specb g c0 k i j = true <-> WL g c0 k i j.
+Proof.
+  intros g c0 k. induction k as [| k IH]; intros i j.
+  - simpl. apply list_eqb_true_iff.
+  - cbn [wl_specb WL]. rewrite andb_true_iff, forallb_forall, IH.
+    assert (Hcard : forall v l m,
+      card (fun u => WL g c0 k u v) l m
+      <-> count (fun u => wl_specb g c0 k u v) l = m).
+    { intros v l m. apply card_count_iff. intros x _. apply IH. }
+    split; intros [H1 H2]; (split; [exact H1 |]).
+    + intros v Hv.
+      exists (count (fun u => wl_specb g c0 k u v) (neighbours g i)).
+      rewrite !Hcard. split; [reflexivity |].
+      symmetry. apply Nat.eqb_eq. apply H2. apply in_seq. lia.
+    + intros v Hv. apply in_seq in Hv.
+      destruct (H2 v) as (m & Hi & Hj); [lia |].
+      apply Hcard in Hi, Hj. apply Nat.eqb_eq. congruence.
+Qed.
+
+(* ================================================================= *)
+(** ** Properties (thesis Sec. 6.4), for any initial colouring *)
+
+Section Properties.
+  Variable g : graph.
+  Variable c0 : nat -> list nat.
+
+  (** The three laws hold for all vertices, in range or not. *)
+
+  Lemma WL_refl_all : forall k i, WL g c0 k i i.
+  Proof.
+    induction k as [| k IH]; intros i; simpl.
+    - reflexivity.
+    - split; [apply IH |]. intros v _.
+      exists (count (fun u => wl_specb g c0 k u v) (neighbours g i)).
+      assert (H : card (fun u => WL g c0 k u v) (neighbours g i)
+                    (count (fun u => wl_specb g c0 k u v) (neighbours g i)))
+        by (apply card_count; intros x _; apply wl_specb_iff).
+      split; exact H.
+  Qed.
+
+  Lemma WL_sym_all : forall k i j, WL g c0 k i j -> WL g c0 k j i.
+  Proof.
+    induction k as [| k IH]; intros i j; simpl.
+    - intros H. now symmetry.
+    - intros [H1 H2]. split; [now apply IH |].
+      intros v Hv. destruct (H2 v Hv) as (m & Hi & Hj). now exists m.
+  Qed.
+
+  Lemma WL_trans_all : forall k i j l,
+    WL g c0 k i j -> WL g c0 k j l -> WL g c0 k i l.
+  Proof.
+    induction k as [| k IH]; intros i j l; simpl.
+    - intros H1 H2. now rewrite H1.
+    - intros [H1 H2] [H3 H4]. split; [exact (IH i j l H1 H3) |].
+      intros v Hv.
+      destruct (H2 v Hv) as (m & Hi & Hj).
+      destruct (H4 v Hv) as (m' & Hj' & Hl).
+      exists m. split; [exact Hi |].
+      now rewrite (card_fun _ _ _ _ Hj Hj').
+  Qed.
+
+  (** [WL] is an equivalence relation on the vertices. *)
+
+  Theorem WL_refl : forall k, refl_on (num_vertices g) (WL g c0 k).
+  Proof. intros k i _. apply WL_refl_all. Qed.
+
+  Theorem WL_sym : forall k, sym_on (num_vertices g) (WL g c0 k).
+  Proof. intros k i j _ _. apply WL_sym_all. Qed.
+
+  Theorem WL_trans : forall k, trans_on (num_vertices g) (WL g c0 k).
+  Proof. intros k i j l _ _ _. apply WL_trans_all. Qed.
+
+  (** Each round refines the previous one. *)
+  Theorem WL_refines : forall k,
+    sub_on (num_vertices g) (WL g c0 (S k)) (WL g c0 k).
+  Proof. intros k i j _ _ H. exact (proj1 H). Qed.
+
+  Theorem WL_refines_le : forall k k',
+    k <= k' -> sub_on (num_vertices g) (WL g c0 k') (WL g c0 k).
+  Proof.
+    intros k k' Hle. induction Hle as [| k' _ IH].
+    - apply sub_on_refl.
+    - exact (sub_on_trans _ _ _ _ (WL_refines k') IH).
+  Qed.
+
+  (** Similar vertices have the same initial colour. *)
+  Theorem WL_init : forall k i j, WL g c0 k i j -> c0 i = c0 j.
+  Proof.
+    induction k as [| k IH]; intros i j H.
+    - exact H.
+    - exact (IH i j (proj1 H)).
+  Qed.
+
+End Properties.
+
+(** Round 0 of the structural notion relates all pairs. *)
+Theorem WLstruct_0 : forall g i j, WLstruct g 0 i j.
+Proof. reflexivity. Qed.

@@ -7,4 +7,5 @@ theories/Checker.v
 theories/FeatureSim.v
 theories/ListAux.v
 theories/WLSpec.v
+theories/WLColour.v
 theories/Examples.v

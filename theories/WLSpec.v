@@ -199,3 +199,33 @@ End Properties.
 (** Round 0 of the structural notion relates all pairs. *)
 Theorem WLstruct_0 : forall g i j, WLstruct g 0 i j.
 Proof. reflexivity. Qed.
+
+(** If every element satisfies [P], the count is the length. *)
+Lemma card_all : forall (P : nat -> Prop) l m,
+  (forall x, P x) -> (card P l m <-> m = length l).
+Proof.
+  intros P l m HP.
+  rewrite (card_count_iff P (fun _ => true) l m)
+    by (intros x _; split; auto).
+  unfold count.
+  assert (E : filter (fun _ : nat => true) l = l)
+    by (induction l as [| x l IH]; simpl; congruence).
+  rewrite E. split; congruence.
+Qed.
+
+(** Round 1 of the structural notion is exactly equal degree. This
+    holds for all [i], [j], in range or not: without vertices every
+    degree is 0. *)
+Theorem WLstruct_1_degree : forall g i j,
+  WLstruct g 1 i j <-> degree g i = degree g j.
+Proof.
+  intros g i j. unfold WLstruct, degree. cbn [WL]. split.
+  - intros [_ H]. destruct (num_vertices g) as [| n] eqn:En.
+    + unfold neighbours. rewrite En. reflexivity.
+    + destruct (H 0) as (m & Hi & Hj); [lia |].
+      apply card_all in Hi; [| reflexivity].
+      apply card_all in Hj; [| reflexivity]. congruence.
+  - intros H. split; [reflexivity |]. intros v _.
+    exists (length (neighbours g i)).
+    split; apply card_all; auto.
+Qed.

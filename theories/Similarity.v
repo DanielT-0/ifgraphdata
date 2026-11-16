@@ -95,7 +95,9 @@ Qed.
 (* ================================================================= *)
 (** ** Attribute selection *)
 
-(* idx = positions of the attributes that count (the non-sensitive ones) *)
+(* idx = positions of the attributes the distance uses (for FTU, the
+   non-sensitive ones; a fairness-aware metric may include sensitive
+   ones) *)
 Definition project (idx xs : list nat) : list nat :=
   map (fun k => nth k xs 0) idx.
 Definition view (g : graph) (idx : list nat) (v : nat) : list nat :=

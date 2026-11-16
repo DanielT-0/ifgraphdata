@@ -10,7 +10,10 @@
     - "no pair" means fairness for [R] if [r] is complete for [R].
 
     [check_dataset] also tests well-formedness of the input, so a
-    verdict carries an end-to-end guarantee. *)
+    verdict carries an end-to-end guarantee.
+
+    [check_dist] is the direct entry point for a distance with a
+    threshold: its theorems are stated over the relation alone. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
@@ -181,4 +184,56 @@ Proof.
   intros D r H Hwf. apply wf_datasetb_iff in Hwf.
   unfold check_dataset in H. rewrite Hwf in H.
   destruct find_violation as [[i j] |]; discriminate.
+Qed.
+
+(** On a well-formed dataset the verdict [Fair] is exactly fairness. *)
+Theorem check_dataset_fair_iff : forall D (R : rel) r,
+  decides (num_vertices (ds_graph D)) R r -> wf_dataset D ->
+  (check_dataset D r = Fair <-> fair_ds D R).
+Proof.
+  intros D R r Hd Hwf. unfold check_dataset, fair_ds.
+  apply wf_datasetb_iff in Hwf. rewrite Hwf.
+  rewrite <- (find_violation_none_iff _ _ r R Hd).
+  destruct (find_violation _ _ _) as [[i j] |];
+    split; intro H; try reflexivity; discriminate.
+Qed.
+
+(* ================================================================= *)
+(** ** Entry point for a distance with a threshold
+
+    The user gives a dataset, a distance [d] and a threshold [eps];
+    the similarity relation is [within d eps] (distance at most
+    [eps]). A pair is a violation iff it is similar and labelled
+    differently; pairs with distance above [eps] impose nothing.
+
+    The boolean test [withinb d eps] is chosen here, and that it
+    decides [within d eps] is discharged here ([withinb_decides]), so
+    the theorems below speak about the relation only. The checker
+    still knows no particular notion: [d] is arbitrary. *)
+
+Definition check_dist (D : dataset) (d : dist) (eps : nat) : verdict :=
+  check_dataset D (withinb d eps).
+
+(** One guarantee per verdict. *)
+Theorem check_dist_correct : forall D d eps,
+  match check_dist D d eps with
+  | Fair       => wf_dataset D /\ fair_ds D (within d eps)
+  | Unfair i j => wf_dataset D /\
+                  violation (num_vertices (ds_graph D)) (label D) (within d eps) i j
+  | IllFormed  => ~ wf_dataset D
+  end.
+Proof.
+  intros D d eps. unfold check_dist.
+  pose proof (withinb_decides (num_vertices (ds_graph D)) d eps) as Hd.
+  destruct (check_dataset D (withinb d eps)) eqn:E.
+  - exact (check_dataset_illformed _ _ E).
+  - exact (check_dataset_unfair _ _ _ _ _ Hd E).
+  - exact (check_dataset_fair _ _ _ Hd E).
+Qed.
+
+Theorem check_dist_fair_iff : forall D d eps, wf_dataset D ->
+  (check_dist D d eps = Fair <-> fair_ds D (within d eps)).
+Proof.
+  intros D d eps Hwf. unfold check_dist.
+  apply check_dataset_fair_iff; [apply withinb_decides | exact Hwf].
 Qed.

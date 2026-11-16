@@ -4,3 +4,4 @@ theories/Graph.v
 theories/Examples.v
 theories/Similarity.v
 theories/Fairness.v
+theories/Checker.v

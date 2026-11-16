@@ -1,0 +1,122 @@
+(** * Feature similarity
+
+    The attribute-based similarity notion (thesis Sec. 4.3).
+
+    The feature distance of two vertices is the L1 distance of their
+    views (the attributes that count, see [view]). Two vertices are
+    [eps]-similar if that distance is at most [eps]. The distance
+    satisfies the (pseudo)metric laws; its test decides the relation;
+    and equal views are always similar. *)
+
+From Stdlib Require Import Arith List Lia.
+Import ListNotations.
+From IFGraphData Require Import Graph Similarity.
+
+(* ================================================================= *)
+(** ** Absolute difference *)
+
+Definition abs_diff (a b : nat) : nat := (a - b) + (b - a).
+
+Lemma abs_diff_sym : forall a b, abs_diff a b = abs_diff b a.
+Proof. intros a b. unfold abs_diff. lia. Qed.
+
+Lemma abs_diff_0_iff : forall a b, abs_diff a b = 0 <-> a = b.
+Proof. intros a b. unfold abs_diff. lia. Qed.
+
+Lemma abs_diff_triangle : forall a b c,
+  abs_diff a c <= abs_diff a b + abs_diff b c.
+Proof. intros a b c. unfold abs_diff. lia. Qed.
+
+(* ================================================================= *)
+(** ** L1 distance on lists
+
+    Truncates to the shorter list; all lemmas that need it assume
+    equal lengths. *)
+
+Fixpoint l1 (xs ys : list nat) : nat :=
+  match xs, ys with
+  | x :: xs', y :: ys' => abs_diff x y + l1 xs' ys'
+  | _, _ => 0
+  end.
+
+Lemma l1_sym : forall xs ys, l1 xs ys = l1 ys xs.
+Proof.
+  induction xs as [| x xs IH]; intros [| y ys]; simpl; auto.
+  rewrite abs_diff_sym, IH. reflexivity.
+Qed.
+
+Lemma l1_self : forall xs, l1 xs xs = 0.
+Proof.
+  induction xs as [| x xs IH]; simpl; [reflexivity |].
+  rewrite IH. unfold abs_diff. lia.
+Qed.
+
+Lemma l1_zero_iff : forall xs ys,
+  length xs = length ys -> (l1 xs ys = 0 <-> xs = ys).
+Proof.
+  induction xs as [| x xs IH]; intros [| y ys] Hlen; simpl in *;
+    try discriminate; [tauto |].
+  injection Hlen as Hlen. split.
+  - intros H. assert (Hxy : abs_diff x y = 0) by lia.
+    assert (Hr : l1 xs ys = 0) by lia.
+    apply (proj1 (abs_diff_0_iff x y)) in Hxy. apply (proj1 (IH ys Hlen)) in Hr.
+    f_equal; assumption.
+  - intros H. injection H as -> ->. exact (l1_self (y :: ys)).
+Qed.
+
+Lemma l1_triangle : forall xs ys zs,
+  length xs = length ys -> length ys = length zs ->
+  l1 xs zs <= l1 xs ys + l1 ys zs.
+Proof.
+  induction xs as [| x xs IH]; intros [| y ys] [| z zs] H1 H2;
+    simpl in *; try discriminate; try lia.
+  injection H1 as H1. injection H2 as H2.
+  pose proof (abs_diff_triangle x y z). pose proof (IH ys zs H1 H2). lia.
+Qed.
+
+(* ================================================================= *)
+(** ** Feature distance and feature similarity *)
+
+Definition feat_dist (g : graph) (idx : list nat) : dist :=
+  fun i j => l1 (view g idx i) (view g idx j).
+Definition Feat  (g : graph) (idx : list nat) (eps : nat) : rel  :=
+  within  (feat_dist g idx) eps.
+Definition featb (g : graph) (idx : list nat) (eps : nat) : brel :=
+  withinb (feat_dist g idx) eps.
+
+(** All views have the same length, so the list lemmas apply. *)
+Lemma length_view : forall g idx i, length (view g idx i) = length idx.
+Proof. intros g idx i. apply length_project. Qed.
+
+Lemma feat_dist_zero_diag : forall g idx,
+  dist_zero_diag (num_vertices g) (feat_dist g idx).
+Proof. intros g idx i _. apply l1_self. Qed.
+
+Lemma feat_dist_sym : forall g idx,
+  dist_sym (num_vertices g) (feat_dist g idx).
+Proof. intros g idx i j _ _. apply l1_sym. Qed.
+
+Lemma feat_dist_triangle : forall g idx,
+  dist_triangle (num_vertices g) (feat_dist g idx).
+Proof.
+  intros g idx i j k _ _ _. unfold feat_dist.
+  apply l1_triangle; now rewrite !length_view.
+Qed.
+
+Lemma feat_dist_zero_iff : forall g idx i j,
+  feat_dist g idx i j = 0 <-> view g idx i = view g idx j.
+Proof.
+  intros g idx i j. unfold feat_dist.
+  apply l1_zero_iff. now rewrite !length_view.
+Qed.
+
+Lemma feat_decides : forall g idx eps,
+  decides (num_vertices g) (Feat g idx eps) (featb g idx eps).
+Proof. intros g idx eps. apply withinb_decides. Qed.
+
+Lemma equal_view_Feat : forall g idx eps i j,
+  view g idx i = view g idx j -> Feat g idx eps i j.
+Proof.
+  intros g idx eps i j H. unfold Feat, within.
+  apply feat_dist_zero_iff in H. rewrite H. lia.
+Qed.

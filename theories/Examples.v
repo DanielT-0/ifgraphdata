@@ -2,7 +2,8 @@
 
     A small running example, one ill-formed graph per
     well-formedness condition, and the checker run on the running
-    example with the feature notion (thesis Ch. 5 and Sec. 4.3).
+    example with the feature notion (thesis Ch. 5 and Sec. 4.3) and
+    with the structural notion WLstruct (thesis Sec. 6.5).
 
     This file comes last in the build. No file in [theories/] other
     than later example files may import it. *)
@@ -10,6 +11,7 @@
 From Stdlib Require Import List.
 Import ListNotations.
 From IFGraphData Require Import Graph Similarity Fairness Checker FeatureSim.
+From IFGraphData Require Import ListAux WLSpec WLColour.
 
 (* ================================================================= *)
 (** ** Running example
@@ -223,3 +225,122 @@ Proof. reflexivity. Qed.
 Example bad_labels_illformed : forall r,
   check_dataset bad_labels r = IllFormed.
 Proof. intros r. reflexivity. Qed.
+
+(* ================================================================= *)
+(** ** WLstruct on the running example
+
+    Colour refinement from one uniform colour (thesis Sec. 6.5). The
+    expected values were computed by hand. *)
+
+(** Vertices 0 and 1 are similar in every round and labelled
+    differently, so the dataset is unfair for every [k]. *)
+Example ex_wl_unfair_k0 :
+  check_dataset ex_dataset (wlstructb ex_graph 0) = Unfair 0 1.
+Proof. reflexivity. Qed.
+
+Example ex_wl_unfair_k1 :
+  check_dataset ex_dataset (wlstructb ex_graph 1) = Unfair 0 1.
+Proof. reflexivity. Qed.
+
+Example ex_wl_unfair_k2 :
+  check_dataset ex_dataset (wlstructb ex_graph 2) = Unfair 0 1.
+Proof. reflexivity. Qed.
+
+Example ex_wl_unfair_k3 :
+  check_dataset ex_dataset (wlstructb ex_graph 3) = Unfair 0 1.
+Proof. reflexivity. Qed.
+
+(** The similarity classes per round, as 6 x 6 boolean matrices over
+    [all_pairs] (row [i], column [j]). *)
+Definition wl_matrix (k : nat) : list bool :=
+  map (fun '(i, j) => wlstructb ex_graph k i j) all_pairs.
+
+Local Notation T := true.
+Local Notation F := false.
+
+(** [k = 0]: all pairs. *)
+Example ex_wl_classes_k0 : wl_matrix 0 = repeat true 36.
+Proof. reflexivity. Qed.
+
+(** [k = 1] (degrees): {0, 1, 3, 4}, {2}, {5}. *)
+Example ex_wl_classes_k1 : wl_matrix 1 =
+  [ T; T; F; T; T; F;
+    T; T; F; T; T; F;
+    F; F; T; F; F; F;
+    T; T; F; T; T; F;
+    T; T; F; T; T; F;
+    F; F; F; F; F; T ].
+Proof. reflexivity. Qed.
+
+(** [k = 2]: {0, 1, 3}, {2}, {4}, {5}. *)
+Example ex_wl_classes_k2 : wl_matrix 2 =
+  [ T; T; F; T; F; F;
+    T; T; F; T; F; F;
+    F; F; T; F; F; F;
+    T; T; F; T; F; F;
+    F; F; F; F; T; F;
+    F; F; F; F; F; T ].
+Proof. reflexivity. Qed.
+
+(** [k = 3]: {0, 1}, {2}, {3}, {4}, {5}. *)
+Example ex_wl_classes_k3 : wl_matrix 3 =
+  [ T; T; F; F; F; F;
+    T; T; F; F; F; F;
+    F; F; T; F; F; F;
+    F; F; F; T; F; F;
+    F; F; F; F; T; F;
+    F; F; F; F; F; T ].
+Proof. reflexivity. Qed.
+
+(** [k = 4]: unchanged. *)
+Example ex_wl_classes_k4 : wl_matrix 4 = wl_matrix 3.
+Proof. reflexivity. Qed.
+
+(** Vertices 0 and 4 have equal attributes but different structure.
+    Both have degree 2, so they are still similar at [k = 1]; they
+    split at [k = 2] (vertex 4 has a neighbour of degree 1). *)
+Example ex_wl_0_4_k1 : wlstructb ex_graph 1 0 4 = true.
+Proof. reflexivity. Qed.
+
+Example ex_wl_0_4_k2 : wlstructb ex_graph 2 0 4 = false.
+Proof. reflexivity. Qed.
+
+(** The boolean specification and the colour test agree on all pairs
+    for the uniform colouring. *)
+Definition wl_spec_matrix (k : nat) : list bool :=
+  map (fun '(i, j) => wl_specb ex_graph (fun _ => []) k i j) all_pairs.
+
+Definition wlb_matrix (k : nat) : list bool :=
+  map (fun '(i, j) => wlb ex_graph (fun _ => []) k i j) all_pairs.
+
+Example ex_wl_spec_agrees :
+  map wl_spec_matrix [0; 1; 2; 3] = map wlb_matrix [0; 1; 2; 3].
+Proof. vm_compute. reflexivity. Qed.
+
+(** From the computed verdict to a statement about the relation. *)
+Example ex_wl_violation_k3 :
+  violation (num_vertices ex_graph) (label ex_dataset) (WLstruct ex_graph 3) 0 1.
+Proof.
+  apply (check_dataset_unfair ex_dataset _ (wlstructb ex_graph 3)).
+  - apply WLstruct_decides.
+  - reflexivity.
+Qed.
+
+(** The running example's graph with vertex 1 relabelled to 0. At
+    [k = 3] the only similar pair of distinct vertices is (0, 1), so
+    this dataset is fair. *)
+Definition ex_wl_fair_dataset : dataset := {|
+  ds_graph  := ex_graph;
+  ds_labels := [0; 0; 0; 1; 1; 0]
+|}.
+
+Example ex_wl_fair_k3 :
+  check_dataset ex_wl_fair_dataset (wlstructb ex_graph 3) = Fair.
+Proof. reflexivity. Qed.
+
+Example ex_wl_fair_ds_k3 : fair_ds ex_wl_fair_dataset (WLstruct ex_graph 3).
+Proof.
+  apply (check_dataset_fair ex_wl_fair_dataset _ (wlstructb ex_graph 3)).
+  - apply WLstruct_decides.
+  - reflexivity.
+Qed.

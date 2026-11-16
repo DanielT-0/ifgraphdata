@@ -3,7 +3,9 @@
     A small running example, one ill-formed graph per
     well-formedness condition, and the checker run on the running
     example with the feature notion (thesis Ch. 5 and Sec. 4.3) and
-    with the structural notion WLstruct (thesis Sec. 6.5).
+    with the structural notion WLstruct (thesis Sec. 6.5). At the end,
+    separate from the running example: a small dataset for Fairness
+    Through Unawareness.
 
     This file comes last in the build. No file in [theories/] other
     than later example files may import it. *)
@@ -305,6 +307,14 @@ Proof. reflexivity. Qed.
 Example ex_wl_0_4_k2 : wlstructb ex_graph 2 0 4 = false.
 Proof. reflexivity. Qed.
 
+(** The same at the level of the relation: at [k = 1] the two are
+    similar because both have degree 2. *)
+Example ex_degree_0_4 : degree ex_graph 0 = 2 /\ degree ex_graph 4 = 2.
+Proof. split; reflexivity. Qed.
+
+Example ex_WLstruct_0_4_k1 : WLstruct ex_graph 1 0 4.
+Proof. apply WLstruct_1_degree. reflexivity. Qed.
+
 (** The boolean specification and the colour test agree on all pairs
     for the uniform colouring. *)
 Definition wl_spec_matrix (k : nat) : list bool :=
@@ -343,4 +353,76 @@ Proof.
   apply (check_dataset_fair ex_wl_fair_dataset _ (wlstructb ex_graph 3)).
   - apply WLstruct_decides.
   - reflexivity.
+Qed.
+
+(* ================================================================= *)
+(** ** Fairness Through Unawareness (FTU)
+
+    A second dataset, separate from the running example. Four vertices
+    with three attributes each; position 2 is the sensitive attribute.
+    There are no edges: the feature notion does not look at them.
+
+<<
+    vertex   attributes   label
+      0      [1; 0; 0]      1
+      1      [1; 0; 1]      0
+      2      [0; 3; 0]      0
+      3      [3; 3; 1]      1
+>>
+
+    Vertices 0 and 1 agree on positions 0 and 1, differ in the
+    sensitive position and are labelled differently. No two vertices
+    have the same full vector.
+
+    FTU is one choice of the positions the distance uses, namely all
+    but the sensitive ones. It is one example notion: a metric in the
+    sense of Dwork et al. may also use the sensitive attribute, as the
+    checks with [idx = [0; 1; 2]] do. *)
+
+Definition ftu_graph : graph := {|
+  dim   := 3;
+  attrs := [[1; 0; 0]; [1; 0; 1]; [0; 3; 0]; [3; 3; 1]];
+  edges := []
+|}.
+
+Definition D_ftu : dataset := {|
+  ds_graph  := ftu_graph;
+  ds_labels := [1; 0; 0; 1]
+|}.
+
+Example D_ftu_wf : wf_dataset D_ftu.
+Proof. apply wf_datasetb_iff. reflexivity. Qed.
+
+(** The FTU positions: everything except position 2. *)
+Example ftu_unaware : unaware 3 [2] = [0; 1].
+Proof. reflexivity. Qed.
+
+(** FTU, [eps = 0]: vertices 0 and 1 have equal views and different
+    labels. *)
+Example ftu_unfair_eps0 : check_feat D_ftu (unaware 3 [2]) 0 = Unfair 0 1.
+Proof. reflexivity. Qed.
+
+(** All attributes, [eps = 0]: no two vertices are similar, so the
+    dataset is fair. *)
+Example ftu_all_fair_eps0 : check_feat D_ftu [0; 1; 2] 0 = Fair.
+Proof. reflexivity. Qed.
+
+(** All attributes, [eps = 1]: vertices 0 and 1 have distance 1 and
+    are similar again. *)
+Example ftu_all_unfair_eps1 : check_feat D_ftu [0; 1; 2] 1 = Unfair 0 1.
+Proof. reflexivity. Qed.
+
+(** From the computed verdict to a statement about the relation. *)
+Lemma ftu_violation_eps0 :
+  violation (num_vertices (ds_graph D_ftu)) (label D_ftu)
+            (Feat (ds_graph D_ftu) (unaware 3 [2]) 0) 0 1.
+Proof.
+  pose proof (check_feat_correct D_ftu (unaware 3 [2]) 0) as H.
+  rewrite ftu_unfair_eps0 in H. exact (proj2 H).
+Qed.
+
+(** And the fair verdict, through the iff. *)
+Lemma ftu_all_fair_ds_eps0 : fair_ds D_ftu (Feat (ds_graph D_ftu) [0; 1; 2] 0).
+Proof.
+  apply (check_feat_fair_iff D_ftu [0; 1; 2] 0 D_ftu_wf). reflexivity.
 Qed.

@@ -1,11 +1,15 @@
 (** * Examples
 
-    A small running example, and one ill-formed graph per
-    well-formedness condition. *)
+    A small running example, one ill-formed graph per
+    well-formedness condition, and the checker run on the running
+    example with the feature notion (thesis Ch. 5 and Sec. 4.3).
+
+    This file comes last in the build. No file in [theories/] other
+    than later example files may import it. *)
 
 From Stdlib Require Import List.
 Import ListNotations.
-From IFGraphData Require Import Graph.
+From IFGraphData Require Import Graph Similarity Fairness Checker FeatureSim.
 
 (* ================================================================= *)
 (** ** Running example
@@ -170,3 +174,52 @@ Definition bad_labels : dataset := {|
 
 Example bad_labels_not_wf : wf_datasetb bad_labels = false.
 Proof. reflexivity. Qed.
+
+(* ================================================================= *)
+(** ** Checker on the running example
+
+    With [idx = [0; 1]] both attributes count. Each verdict is
+    computed, then turned into a statement about the relation by the
+    correctness theorems. *)
+
+(** Equal attributes, different labels: vertices 0 and 4. *)
+Example ex_unfair_eps0 :
+  check_dataset ex_dataset (featb ex_graph [0; 1] 0) = Unfair 0 4.
+Proof. reflexivity. Qed.
+
+Example ex_violation_eps0 :
+  violation (num_vertices ex_graph) (label ex_dataset) (Feat ex_graph [0; 1] 0) 0 4.
+Proof.
+  apply (check_dataset_unfair ex_dataset _ (featb ex_graph [0; 1] 0)).
+  - apply feat_decides.
+  - reflexivity.
+Qed.
+
+(** The running example's graph with vertex 4 relabelled to 0, so
+    that the only pair with equal attributes, (0, 4), agrees. *)
+Definition ex_fair_dataset : dataset := {|
+  ds_graph  := ex_graph;
+  ds_labels := [0; 1; 0; 1; 0; 0]
+|}.
+
+Example ex_fair_eps0 :
+  check_dataset ex_fair_dataset (featb ex_graph [0; 1] 0) = Fair.
+Proof. reflexivity. Qed.
+
+Example ex_fair_ds_eps0 : fair_ds ex_fair_dataset (Feat ex_graph [0; 1] 0).
+Proof.
+  apply (check_dataset_fair ex_fair_dataset _ (featb ex_graph [0; 1] 0)).
+  - apply feat_decides.
+  - reflexivity.
+Qed.
+
+(** A larger threshold makes more pairs similar: at [eps = 1] the
+    same dataset is unfair, first at (0, 1) (distance 1). *)
+Example ex_unfair_eps1 :
+  check_dataset ex_fair_dataset (featb ex_graph [0; 1] 1) = Unfair 0 1.
+Proof. reflexivity. Qed.
+
+(** One label too few: ill-formed, whatever the test. *)
+Example bad_labels_illformed : forall r,
+  check_dataset bad_labels r = IllFormed.
+Proof. intros r. reflexivity. Qed.

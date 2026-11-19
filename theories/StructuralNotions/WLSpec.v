@@ -229,3 +229,69 @@ Proof.
     exists (length (neighbours g i)).
     split; apply card_all; auto.
 Qed.
+
+(* ================================================================= *)
+(** ** More on the counting predicate *)
+
+(** [card] only depends on [P] on the members of the list. *)
+Lemma card_ext_in : forall (P Q : nat -> Prop) l m,
+  (forall x, In x l -> (P x <-> Q x)) -> card P l m -> card Q l m.
+Proof.
+  intros P Q l m H Hc.
+  induction Hc as [| x l m HP _ IH | x l m HP _ IH].
+  - constructor.
+  - apply card_in; [apply H; [now left | exact HP] |].
+    apply IH. intros y Hy. apply H. now right.
+  - apply card_out; [intros HQ; apply HP, H; [now left | exact HQ] |].
+    apply IH. intros y Hy. apply H. now right.
+Qed.
+
+(** Counting over a mapped list is counting the composed predicate. *)
+Lemma card_map : forall (P : nat -> Prop) (phi : nat -> nat) l m,
+  card P (map phi l) m <-> card (fun u => P (phi u)) l m.
+Proof.
+  intros P phi l. induction l as [| x l IH]; intros m; simpl; split; intros H.
+  - inversion H. constructor.
+  - inversion H. constructor.
+  - inversion H; subst.
+    + apply card_in; [assumption | now apply IH].
+    + apply card_out; [assumption | now apply IH].
+  - inversion H; subst.
+    + apply card_in; [assumption | now apply IH].
+    + apply card_out; [assumption | now apply IH].
+Qed.
+
+(** If [P] holds on every member, the count is the length
+    (generalises [card_all]). *)
+Lemma card_all_in : forall (P : nat -> Prop) l m,
+  (forall x, In x l -> P x) -> (card P l m <-> m = length l).
+Proof.
+  intros P l m HP.
+  rewrite (card_count_iff P (fun _ => true) l m)
+    by (intros x Hx; split; auto).
+  unfold count. clear HP.
+  assert (E : filter (fun _ : nat => true) l = l)
+    by (induction l as [| x l IH]; simpl; congruence).
+  rewrite E. split; congruence.
+Qed.
+
+(* ================================================================= *)
+(** ** Regular graphs *)
+
+(** On a graph where all vertices have the same degree, every pair of
+    vertices is [WLstruct]-similar in every round. *)
+Theorem WLstruct_regular : forall g,
+  (forall i j, i < num_vertices g -> j < num_vertices g ->
+     degree g i = degree g j) ->
+  forall k i j, i < num_vertices g -> j < num_vertices g -> WLstruct g k i j.
+Proof.
+  intros g Hdeg k. unfold WLstruct. induction k as [| k IH]; intros i j Hi Hj.
+  - reflexivity.
+  - cbn [WL]. split; [now apply IH |]. intros v Hv.
+    exists (degree g i).
+    assert (Hn : forall w, card (fun u => WL g (fun _ => []) k u v)
+                              (neighbours g w) (degree g w)).
+    { intros w. apply card_all_in; [| reflexivity].
+      intros u Hu. apply in_neighbours_iff in Hu as [Hu _]. now apply IH. }
+    split; [apply Hn |]. rewrite (Hdeg i j Hi Hj). apply Hn.
+Qed.

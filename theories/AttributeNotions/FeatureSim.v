@@ -26,6 +26,23 @@ Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
 
 (* ================================================================= *)
+(** ** Attribute selection
+
+    Parked here from [Similarity]; moves to [FTU] next. *)
+
+(* idx = positions of the attributes the distance uses (for FTU, the
+   non-sensitive ones; a fairness-aware metric may include sensitive
+   ones) *)
+Definition project (idx xs : list nat) : list nat :=
+  map (fun k => nth k xs 0) idx.
+Definition view (g : graph) (idx : list nat) (v : nat) : list nat :=
+  project idx (attr g v).
+
+Lemma length_project : forall idx xs, length (project idx xs) = length idx.
+Proof. intros idx xs. unfold project. apply length_map. Qed.
+
+
+(* ================================================================= *)
 (** ** Absolute difference *)
 
 Definition abs_diff (a b : nat) : nat := (a - b) + (b - a).

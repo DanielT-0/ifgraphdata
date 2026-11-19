@@ -14,7 +14,7 @@
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
-From IFGraphData.Core Require Import Graph Similarity Lists.
+From IFGraphData.Core Require Import Graph Similarity Checker Lists.
 From IFGraphData.StructuralNotions Require Import WLSpec.
 
 (* ================================================================= *)

@@ -3,32 +3,24 @@
     The similarity layer (thesis Sec. 4.3).
 
     A similarity notion is a relation [rel] on vertices: the
-    mathematical notion. A boolean test [brel] is a separate object.
-    That a test decides a relation on the vertices [i, j < n] is an
-    explicit proof obligation ([decides] = [sound_for] + [complete_for]),
-    discharged once per notion.
+    mathematical notion. Every notion reaches the checker as a
+    distance [dist] with a threshold [eps]; the relation is
+    [within d eps] (distance at most [eps]).
 
-    Also here: laws of relations on [i, j < n], distances with a
-    threshold ([within], [withinb], threshold [<=]), the metric laws as
-    separate predicates (strictly, pseudometric laws), and attribute
-    selection ([project], [view]). *)
+    Also here: inclusion and union of relations, the laws of relations
+    on [i, j < n], and the metric laws of distances as separate
+    predicates (strictly, pseudometric laws).
+
+    Boolean tests and the proof obligation that a test decides a
+    relation are internal to the checker ([Checker]). *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
-From IFGraphData.Core Require Import Graph.
 
 (* ================================================================= *)
-(** ** Relations and boolean tests *)
+(** ** Relations *)
 
-Definition rel  := nat -> nat -> Prop.
-Definition brel := nat -> nat -> bool.
-
-Definition sound_for (n : nat) (R : rel) (r : brel) : Prop :=
-  forall i j, i < n -> j < n -> r i j = true -> R i j.
-Definition complete_for (n : nat) (R : rel) (r : brel) : Prop :=
-  forall i j, i < n -> j < n -> R i j -> r i j = true.
-Definition decides (n : nat) (R : rel) (r : brel) : Prop :=
-  sound_for n R r /\ complete_for n R r.
+Definition rel := nat -> nat -> Prop.
 
 (* ================================================================= *)
 (** ** Inclusion, union, and laws on [i, j < n] *)
@@ -55,8 +47,7 @@ Proof. intros n R S T HRS HST i j Hi Hj H. auto. Qed.
 (** ** Distances with a threshold *)
 
 Definition dist := nat -> nat -> nat.
-Definition within  (d : dist) (eps : nat) : rel  := fun i j => d i j <= eps.
-Definition withinb (d : dist) (eps : nat) : brel := fun i j => d i j <=? eps.
+Definition within (d : dist) (eps : nat) : rel := fun i j => d i j <= eps.
 
 Definition dist_zero_diag (n : nat) (d : dist) : Prop :=
   forall i, i < n -> d i i = 0.
@@ -64,14 +55,6 @@ Definition dist_sym (n : nat) (d : dist) : Prop :=
   forall i j, i < n -> j < n -> d i j = d j i.
 Definition dist_triangle (n : nat) (d : dist) : Prop :=
   forall i j k, i < n -> j < n -> k < n -> d i k <= d i j + d j k.
-
-(** The thresholded test decides the thresholded relation. *)
-Lemma withinb_decides : forall n d eps,
-  decides n (within d eps) (withinb d eps).
-Proof.
-  intros n d eps. unfold decides, sound_for, complete_for, within, withinb.
-  split; intros i j _ _ H; now apply Nat.leb_le.
-Qed.
 
 Lemma within_refl : forall n d eps,
   dist_zero_diag n d -> refl_on n (within d eps).
@@ -91,17 +74,3 @@ Lemma within_mono : forall n d eps eps',
 Proof.
   intros n d eps eps' Hle i j _ _ H. unfold within in *. lia.
 Qed.
-
-(* ================================================================= *)
-(** ** Attribute selection *)
-
-(* idx = positions of the attributes the distance uses (for FTU, the
-   non-sensitive ones; a fairness-aware metric may include sensitive
-   ones) *)
-Definition project (idx xs : list nat) : list nat :=
-  map (fun k => nth k xs 0) idx.
-Definition view (g : graph) (idx : list nat) (v : nat) : list nat :=
-  project idx (attr g v).
-
-Lemma length_project : forall idx xs, length (project idx xs) = length idx.
-Proof. intros idx xs. unfold project. apply length_map. Qed.

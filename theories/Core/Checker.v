@@ -2,6 +2,13 @@
 
     The verified fairness checker (thesis Ch. 5).
 
+    Boolean tests are internal to this file. A test [brel] is a
+    separate object from the relation [rel] it is meant to compute;
+    that a test decides a relation on the vertices [i, j < n] is an
+    explicit proof obligation ([decides] = [sound_for] +
+    [complete_for]). For a distance with a threshold the test is
+    [withinb d eps], and [withinb_decides] discharges the obligation.
+
     [find_violation n label r] scans all pairs [i, j < n] and returns
     the first pair that the test [r] calls similar but that is labelled
     differently. It is proved once, for every test [r] and every
@@ -9,15 +16,39 @@
     - a returned pair is a violation of [R] if [r] is sound for [R];
     - "no pair" means fairness for [R] if [r] is complete for [R].
 
-    [check_dataset] also tests well-formedness of the input, so a
-    verdict carries an end-to-end guarantee.
+    [check_dataset] is internal: it runs the search on a dataset and
+    also tests well-formedness of the input, so a verdict carries an
+    end-to-end guarantee.
 
-    [check_dist] is the direct entry point for a distance with a
-    threshold: its theorems are stated over the relation alone. *)
+    The user interface is [check_dist]: a dataset, a distance and a
+    threshold. Its theorems are stated over the relation alone. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness.
+
+(* ================================================================= *)
+(** ** Boolean tests *)
+
+Definition brel := nat -> nat -> bool.
+
+Definition sound_for (n : nat) (R : rel) (r : brel) : Prop :=
+  forall i j, i < n -> j < n -> r i j = true -> R i j.
+Definition complete_for (n : nat) (R : rel) (r : brel) : Prop :=
+  forall i j, i < n -> j < n -> R i j -> r i j = true.
+Definition decides (n : nat) (R : rel) (r : brel) : Prop :=
+  sound_for n R r /\ complete_for n R r.
+
+(** The test for a distance with a threshold. *)
+Definition withinb (d : dist) (eps : nat) : brel := fun i j => d i j <=? eps.
+
+(** The thresholded test decides the thresholded relation. *)
+Lemma withinb_decides : forall n d eps,
+  decides n (within d eps) (withinb d eps).
+Proof.
+  intros n d eps. unfold decides, sound_for, complete_for, within, withinb.
+  split; intros i j _ _ H; now apply Nat.leb_le.
+Qed.
 
 Section Checker.
   Variable n : nat.
@@ -141,7 +172,11 @@ Section Checker.
 End Checker.
 
 (* ================================================================= *)
-(** ** The checker on datasets *)
+(** ** The checker on datasets (internal)
+
+    [check_dataset] takes a boolean test. It is not the user
+    interface: users call [check_dist] below (or a notion's own
+    [check_*], which goes through [check_dist]). *)
 
 Inductive verdict := IllFormed | Unfair (i j : nat) | Fair.
 

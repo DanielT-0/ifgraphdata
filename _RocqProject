@@ -9,4 +9,5 @@ theories/AttributeNotions/Attribute.v
 theories/AttributeNotions/FTU.v
 theories/StructuralNotions/WLSpec.v
 theories/StructuralNotions/WLAlgorithm.v
+theories/Results.v
 theories/Examples.v

@@ -9,7 +9,7 @@
 
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
-From IFGraphData.StructuralNotions Require Import WLSpec WLAlgorithm.
+From IFGraphData.StructuralNotions Require Import WLSpec WLAlgorithm Automorphism AutViaWL.
 
 (* ================================================================= *)
 (** ** C2: the checker (distance + threshold) *)
@@ -61,3 +61,21 @@ Print Assumptions WLstruct_1_degree.
 
 Check WL_trans.
 Print Assumptions WL_trans.
+
+(* ================================================================= *)
+(** ** Automorphic equivalence and WL *)
+
+Check AutStruct_sub_WLstruct.
+Print Assumptions AutStruct_sub_WLstruct.
+
+Check WLstruct_fair_AutStruct_fair.
+Print Assumptions WLstruct_fair_AutStruct_fair.
+
+Check WLstruct_regular.
+Print Assumptions WLstruct_regular.
+
+(* ================================================================= *)
+(** ** AutStruct check via WL (sound, not complete) *)
+
+Check certify_aut_correct.
+Print Assumptions certify_aut_correct.

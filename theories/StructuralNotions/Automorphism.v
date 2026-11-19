@@ -5,7 +5,7 @@
     other. Attributes are ignored. Nothing here refers to WL.
 
     Part A holds the trusted definitions [is_automorphism] and
-    [AutStruct]. Part B is proved: [AutStruct] is an equivalence on
+    [Aut]. Part B is proved: [Aut] is an equivalence on
     the vertices, an automorphism maps the neighbours of [i] onto the
     neighbours of [phi i], and a triangle helper (untrusted) used by
     the examples. *)
@@ -28,7 +28,7 @@ Definition is_automorphism (g : graph) (phi : nat -> nat) : Prop :=
   (forall i j, i < n -> j < n -> adj g (phi i) (phi j) = adj g i j).
 
 (** Structural automorphic equivalence. *)
-Definition AutStruct (g : graph) : rel :=
+Definition Aut (g : graph) : rel :=
   fun i j => i < num_vertices g /\ exists phi, is_automorphism g phi /\ phi i = j.
 
 (* ================================================================= *)
@@ -36,7 +36,7 @@ Definition AutStruct (g : graph) : rel :=
 (** * Part B: proved (nothing below is trusted) *)
 
 (* ================================================================= *)
-(** ** [AutStruct] is an equivalence on the vertices *)
+(** ** [Aut] is an equivalence on the vertices *)
 
 Lemma id_automorphism : forall g, is_automorphism g (fun i => i).
 Proof.
@@ -105,26 +105,26 @@ Proof.
 Qed.
 
 (** The image of a vertex is a vertex. *)
-Lemma AutStruct_bounded : forall g i j,
-  AutStruct g i j -> i < num_vertices g /\ j < num_vertices g.
+Lemma Aut_bounded : forall g i j,
+  Aut g i j -> i < num_vertices g /\ j < num_vertices g.
 Proof.
   intros g i j (Hi & phi & (Hr & _) & <-). auto.
 Qed.
 
-Theorem AutStruct_refl : forall g, refl_on (num_vertices g) (AutStruct g).
+Theorem Aut_refl : forall g, refl_on (num_vertices g) (Aut g).
 Proof.
   intros g i Hi. split; [exact Hi |].
   exists (fun i => i). split; [apply id_automorphism | reflexivity].
 Qed.
 
-Theorem AutStruct_sym : forall g, sym_on (num_vertices g) (AutStruct g).
+Theorem Aut_sym : forall g, sym_on (num_vertices g) (Aut g).
 Proof.
   intros g i j Hi Hj (_ & phi & Haut & <-). split; [exact Hj |].
   exists (inv_aut g phi). split; [now apply inv_automorphism |].
   now apply inv_aut_left.
 Qed.
 
-Theorem AutStruct_trans : forall g, trans_on (num_vertices g) (AutStruct g).
+Theorem Aut_trans : forall g, trans_on (num_vertices g) (Aut g).
 Proof.
   intros g i j l Hi _ _ (_ & phi & H1 & <-) (_ & psi & H2 & <-).
   split; [exact Hi |]. exists (fun x => psi (phi x)).
@@ -203,11 +203,11 @@ Proof.
 Qed.
 
 (** Automorphic vertices are both on a triangle or both not. *)
-Theorem AutStruct_in_triangle : forall g i j,
-  AutStruct g i j -> (in_triangle g i <-> in_triangle g j).
+Theorem Aut_in_triangle : forall g i j,
+  Aut g i j -> (in_triangle g i <-> in_triangle g j).
 Proof.
-  intros g i j H. destruct (AutStruct_bounded g i j H) as [Hi Hj].
-  pose proof (AutStruct_sym g i j Hi Hj H) as H'.
+  intros g i j H. destruct (Aut_bounded g i j H) as [Hi Hj].
+  pose proof (Aut_sym g i j Hi Hj H) as H'.
   destruct H as (_ & phi & Haut & <-).
   destruct H' as (_ & psi & Haut' & Epsi).
   split; intros Ht.

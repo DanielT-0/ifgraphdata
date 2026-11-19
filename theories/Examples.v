@@ -7,7 +7,7 @@
     with the structural notion WLstruct (thesis Sec. 6.5). At the end,
     separate from the running example: a small dataset for Fairness
     Through Unawareness, and a triangle next to a 4-cycle that shows
-    that the AutStruct check via WL is not complete (thesis Sec. 7.6).
+    that the Aut check via WL is not complete (thesis Sec. 7.6).
 
     This file comes last in the build. No file in [theories/] other
     than later example files may import it. *)
@@ -478,9 +478,9 @@ Proof.
 Qed.
 
 (** 0 lies on a triangle, 3 does not, so they are not automorphic. *)
-Lemma ex_c3c4_not_aut : ~ AutStruct g_c3c4 0 3.
+Lemma ex_c3c4_not_aut : ~ Aut g_c3c4 0 3.
 Proof.
-  intros H. apply AutStruct_in_triangle in H.
+  intros H. apply Aut_in_triangle in H.
   assert (H0 : in_triangle g_c3c4 0) by (apply in_triangleb_iff; reflexivity).
   apply H, in_triangleb_iff in H0. discriminate.
 Qed.
@@ -493,12 +493,12 @@ Proof.
   do 7 (destruct i as [| i]; [reflexivity |]). lia.
 Qed.
 
-(** The dataset is AutStruct-fair ... *)
-Lemma ex_c3c4_aut_fair : fair_ds D_c3c4 (AutStruct g_c3c4).
+(** The dataset is Aut-fair ... *)
+Lemma ex_c3c4_aut_fair : fair_ds D_c3c4 (Aut g_c3c4).
 Proof.
   intros i j Hi Hj H.
   rewrite (c3c4_label_triangle i Hi), (c3c4_label_triangle j Hj).
-  apply AutStruct_in_triangle in H.
+  apply Aut_in_triangle in H.
   destruct (in_triangleb_spec g_c3c4 i), (in_triangleb_spec g_c3c4 j);
     tauto || reflexivity.
 Qed.

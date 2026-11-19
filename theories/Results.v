@@ -65,17 +65,17 @@ Print Assumptions WL_trans.
 (* ================================================================= *)
 (** ** Automorphic equivalence and WL *)
 
-Check AutStruct_sub_WLstruct.
-Print Assumptions AutStruct_sub_WLstruct.
+Check Aut_sub_WLstruct.
+Print Assumptions Aut_sub_WLstruct.
 
-Check WLstruct_fair_AutStruct_fair.
-Print Assumptions WLstruct_fair_AutStruct_fair.
+Check WLstruct_fair_Aut_fair.
+Print Assumptions WLstruct_fair_Aut_fair.
 
 Check WLstruct_regular.
 Print Assumptions WLstruct_regular.
 
 (* ================================================================= *)
-(** ** AutStruct check via WL (sound, not complete) *)
+(** ** Aut check via WL (sound, not complete) *)
 
 Check certify_aut_correct.
 Print Assumptions certify_aut_correct.

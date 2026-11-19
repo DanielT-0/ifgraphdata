@@ -9,3 +9,4 @@
 - `theories/Examples.v` comes last in `_RocqProject`. No file in `theories/` other than later example files may import it.
 - Port lemmas from the old prototype one at a time, only when asked.
 - Small commits with clear messages.
+- Keep commit messages succinct: After the subject line at most 2–3 short lines on what changed and why. Don't list every lemma or repeat what the diff shows; details belong in the report. The fixed AI-usage paragraph still ends every message.

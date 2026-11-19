@@ -2,12 +2,12 @@
 
     Structural automorphic equivalence and WL (thesis Sec. 7.6).
 
-    [AutStruct] has no decision procedure of its own here. Its check
+    [Aut] has no decision procedure of its own here. Its check
     reuses the WL check and adds one proof, the inclusion
-    [AutStruct g ⊆ WLstruct g k] for every [k]. The check is sound,
-    not complete: a [Fair] verdict proves [AutStruct]-fairness, an
+    [Aut g ⊆ WLstruct g k] for every [k]. The check is sound,
+    not complete: a [Fair] verdict proves [Aut]-fairness, an
     [Unfair] verdict is only a WL-violation ([Examples.v] has a dataset
-    that is [AutStruct]-fair and still gets [Unfair]).
+    that is [Aut]-fair and still gets [Unfair]).
 
     Part 1: the inclusion and the fairness corollary.
     Part 2: the check [certify_aut] and its correctness theorem. *)
@@ -19,7 +19,7 @@ From IFGraphData.StructuralNotions Require Import Automorphism WLSpec WLAlgorith
 
 (* ================================================================= *)
 (* ================================================================= *)
-(** * Part 1: AutStruct ⊆ WLstruct *)
+(** * Part 1: Aut ⊆ WLstruct *)
 
 (** [card] is invariant under permutation of the list. (Here, not in
     [WLSpec], because it needs Stdlib [Permutation].) *)
@@ -66,31 +66,31 @@ Proof.
     + exact (WL_trans_all g c0 k _ _ _ Hxphi H).
 Qed.
 
-Theorem AutStruct_sub_WLstruct : forall g k,
-  sub_on (num_vertices g) (AutStruct g) (WLstruct g k).
+Theorem Aut_sub_WLstruct : forall g k,
+  sub_on (num_vertices g) (Aut g) (WLstruct g k).
 Proof.
   intros g k i j Hi _ (_ & phi & Haut & <-).
   unfold WLstruct. apply aut_WL; auto.
 Qed.
 
-Corollary WLstruct_fair_AutStruct_fair : forall D k,
-  fair_ds D (WLstruct (ds_graph D) k) -> fair_ds D (AutStruct (ds_graph D)).
+Corollary WLstruct_fair_Aut_fair : forall D k,
+  fair_ds D (WLstruct (ds_graph D) k) -> fair_ds D (Aut (ds_graph D)).
 Proof.
-  intros D k. apply fair_antitone. apply AutStruct_sub_WLstruct.
+  intros D k. apply fair_antitone. apply Aut_sub_WLstruct.
 Qed.
 
 (* ================================================================= *)
 (* ================================================================= *)
 (** * Part 2: the check *)
 
-(** Check for AutStruct-fairness, obtained from the WL check. No new computation.
-    A Fair verdict proves AutStruct-fairness; an Unfair verdict is a WL-violation and
-    says nothing about AutStruct. Proof: check_wl_correct + the inclusion. *)
+(** Check for Aut-fairness, obtained from the WL check. No new computation.
+    A Fair verdict proves Aut-fairness; an Unfair verdict is a WL-violation and
+    says nothing about Aut. Proof: check_wl_correct + the inclusion. *)
 Definition certify_aut (D : dataset) (k : nat) : verdict := check_wl D k.
 
 Theorem certify_aut_correct : forall D k,
   match certify_aut D k with
-  | Fair       => wf_dataset D /\ fair_ds D (AutStruct (ds_graph D))
+  | Fair       => wf_dataset D /\ fair_ds D (Aut (ds_graph D))
   | Unfair i j => wf_dataset D /\
                   violation (num_vertices (ds_graph D)) (label D)
                             (WLstruct (ds_graph D) k) i j
@@ -101,5 +101,5 @@ Proof.
   pose proof (check_wl_correct D k) as H.
   destruct (check_wl D k); try exact H.
   destruct H as [Hwf Hf]. split; [exact Hwf |].
-  exact (WLstruct_fair_AutStruct_fair D k Hf).
+  exact (WLstruct_fair_Aut_fair D k Hf).
 Qed.

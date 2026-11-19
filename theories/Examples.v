@@ -2,7 +2,8 @@
 
     A small running example, one ill-formed graph per
     well-formedness condition, and the checker run on the running
-    example with the feature notion (thesis Ch. 5 and Sec. 4.3) and
+    example with the attribute distance over all attributes (thesis
+    Ch. 5 and Sec. 4.3) and
     with the structural notion WLstruct (thesis Sec. 6.5). At the end,
     separate from the running example: a small dataset for Fairness
     Through Unawareness.
@@ -13,7 +14,7 @@
 From Stdlib Require Import List.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker Lists.
-From IFGraphData.AttributeNotions Require Import FeatureSim.
+From IFGraphData.AttributeNotions Require Import Attribute FTU.
 From IFGraphData.StructuralNotions Require Import WLSpec WLAlgorithm.
 
 (* ================================================================= *)
@@ -183,21 +184,21 @@ Proof. reflexivity. Qed.
 (* ================================================================= *)
 (** ** Checker on the running example
 
-    With [idx = [0; 1]] both attributes count. Each verdict is
-    computed, then turned into a statement about the relation by the
-    correctness theorems. *)
+    The distance is L1 over all attributes, [attr_dist l1 ex_graph].
+    Each verdict is computed, then turned into a statement about the
+    relation by the correctness theorem. *)
 
 (** Equal attributes, different labels: vertices 0 and 4. *)
 Example ex_unfair_eps0 :
-  check_dataset ex_dataset (featb ex_graph [0; 1] 0) = Unfair 0 4.
+  check_dist ex_dataset (attr_dist l1 ex_graph) 0 = Unfair 0 4.
 Proof. reflexivity. Qed.
 
 Example ex_violation_eps0 :
-  violation (num_vertices ex_graph) (label ex_dataset) (Feat ex_graph [0; 1] 0) 0 4.
+  violation (num_vertices ex_graph) (label ex_dataset)
+            (within (attr_dist l1 ex_graph) 0) 0 4.
 Proof.
-  apply (check_dataset_unfair ex_dataset _ (featb ex_graph [0; 1] 0)).
-  - apply feat_decides.
-  - reflexivity.
+  pose proof (check_dist_correct ex_dataset (attr_dist l1 ex_graph) 0) as H.
+  rewrite ex_unfair_eps0 in H. exact (proj2 H).
 Qed.
 
 (** The running example's graph with vertex 4 relabelled to 0, so
@@ -208,26 +209,26 @@ Definition ex_fair_dataset : dataset := {|
 |}.
 
 Example ex_fair_eps0 :
-  check_dataset ex_fair_dataset (featb ex_graph [0; 1] 0) = Fair.
+  check_dist ex_fair_dataset (attr_dist l1 ex_graph) 0 = Fair.
 Proof. reflexivity. Qed.
 
-Example ex_fair_ds_eps0 : fair_ds ex_fair_dataset (Feat ex_graph [0; 1] 0).
+Example ex_fair_ds_eps0 :
+  fair_ds ex_fair_dataset (within (attr_dist l1 ex_graph) 0).
 Proof.
-  apply (check_dataset_fair ex_fair_dataset _ (featb ex_graph [0; 1] 0)).
-  - apply feat_decides.
-  - reflexivity.
+  pose proof (check_dist_correct ex_fair_dataset (attr_dist l1 ex_graph) 0) as H.
+  rewrite ex_fair_eps0 in H. exact (proj2 H).
 Qed.
 
 (** A larger threshold makes more pairs similar: at [eps = 1] the
     same dataset is unfair, first at (0, 1) (distance 1). *)
 Example ex_unfair_eps1 :
-  check_dataset ex_fair_dataset (featb ex_graph [0; 1] 1) = Unfair 0 1.
+  check_dist ex_fair_dataset (attr_dist l1 ex_graph) 1 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
-(** One label too few: ill-formed, whatever the test. *)
-Example bad_labels_illformed : forall r,
-  check_dataset bad_labels r = IllFormed.
-Proof. intros r. reflexivity. Qed.
+(** One label too few: ill-formed, whatever the distance. *)
+Example bad_labels_illformed : forall d eps,
+  check_dist bad_labels d eps = IllFormed.
+Proof. intros d eps. reflexivity. Qed.
 
 (* ================================================================= *)
 (** ** WLstruct on the running example
@@ -361,7 +362,7 @@ Qed.
 
     A second dataset, separate from the running example. Four vertices
     with three attributes each; position 2 is the sensitive attribute.
-    There are no edges: the feature notion does not look at them.
+    There are no edges: the attribute notions do not look at them.
 
 <<
     vertex   attributes   label
@@ -375,10 +376,10 @@ Qed.
     sensitive position and are labelled differently. No two vertices
     have the same full vector.
 
-    FTU is one choice of the positions the distance uses, namely all
-    but the sensitive ones. It is one example notion: a metric in the
-    sense of Dwork et al. may also use the sensitive attribute, as the
-    checks with [idx = [0; 1; 2]] do. *)
+    FTU uses all positions but the sensitive ones. It is one example
+    notion: a metric in the sense of Dwork et al. may also use the
+    sensitive attribute, as the checks with [attr_dist l1] over all
+    attributes do. *)
 
 Definition ftu_graph : graph := {|
   dim   := 3;
@@ -398,32 +399,36 @@ Proof. apply wf_datasetb_iff. reflexivity. Qed.
 Example ftu_unaware : unaware 3 [2] = [0; 1].
 Proof. reflexivity. Qed.
 
-(** FTU, [eps = 0]: vertices 0 and 1 have equal views and different
-    labels. *)
-Example ftu_unfair_eps0 : check_feat D_ftu (unaware 3 [2]) 0 = Unfair 0 1.
+(** FTU, [eps = 0]: vertices 0 and 1 agree off the sensitive position
+    and are labelled differently. *)
+Example ftu_unfair_eps0 : check_ftu D_ftu [2] 0 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
 (** All attributes, [eps = 0]: no two vertices are similar, so the
     dataset is fair. *)
-Example ftu_all_fair_eps0 : check_feat D_ftu [0; 1; 2] 0 = Fair.
+Example ftu_all_fair_eps0 :
+  check_dist D_ftu (attr_dist l1 (ds_graph D_ftu)) 0 = Fair.
 Proof. reflexivity. Qed.
 
 (** All attributes, [eps = 1]: vertices 0 and 1 have distance 1 and
     are similar again. *)
-Example ftu_all_unfair_eps1 : check_feat D_ftu [0; 1; 2] 1 = Unfair 0 1.
+Example ftu_all_unfair_eps1 :
+  check_dist D_ftu (attr_dist l1 (ds_graph D_ftu)) 1 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
 (** From the computed verdict to a statement about the relation. *)
 Lemma ftu_violation_eps0 :
   violation (num_vertices (ds_graph D_ftu)) (label D_ftu)
-            (Feat (ds_graph D_ftu) (unaware 3 [2]) 0) 0 1.
+            (within (ftu_dist (ds_graph D_ftu) [2]) 0) 0 1.
 Proof.
-  pose proof (check_feat_correct D_ftu (unaware 3 [2]) 0) as H.
+  pose proof (check_ftu_correct D_ftu [2] 0) as H.
   rewrite ftu_unfair_eps0 in H. exact (proj2 H).
 Qed.
 
 (** And the fair verdict, through the iff. *)
-Lemma ftu_all_fair_ds_eps0 : fair_ds D_ftu (Feat (ds_graph D_ftu) [0; 1; 2] 0).
+Lemma ftu_all_fair_ds_eps0 :
+  fair_ds D_ftu (within (attr_dist l1 (ds_graph D_ftu)) 0).
 Proof.
-  apply (check_feat_fair_iff D_ftu [0; 1; 2] 0 D_ftu_wf). reflexivity.
+  apply (check_dist_fair_iff D_ftu (attr_dist l1 (ds_graph D_ftu)) 0 D_ftu_wf).
+  reflexivity.
 Qed.

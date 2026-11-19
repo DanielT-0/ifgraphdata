@@ -5,7 +5,8 @@ theories/Core/Similarity.v
 theories/Core/Fairness.v
 theories/Core/Checker.v
 theories/Core/Lists.v
-theories/AttributeNotions/FeatureSim.v
+theories/AttributeNotions/Attribute.v
+theories/AttributeNotions/FTU.v
 theories/StructuralNotions/WLSpec.v
 theories/StructuralNotions/WLAlgorithm.v
 theories/Examples.v

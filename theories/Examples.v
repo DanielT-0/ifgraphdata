@@ -239,19 +239,19 @@ Proof. intros d eps. reflexivity. Qed.
 (** Vertices 0 and 1 are similar in every round and labelled
     differently, so the dataset is unfair for every [k]. *)
 Example ex_wl_unfair_k0 :
-  check_dataset ex_dataset (wlstructb ex_graph 0) = Unfair 0 1.
+  check_wl ex_dataset 0 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
 Example ex_wl_unfair_k1 :
-  check_dataset ex_dataset (wlstructb ex_graph 1) = Unfair 0 1.
+  check_wl ex_dataset 1 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
 Example ex_wl_unfair_k2 :
-  check_dataset ex_dataset (wlstructb ex_graph 2) = Unfair 0 1.
+  check_wl ex_dataset 2 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
 Example ex_wl_unfair_k3 :
-  check_dataset ex_dataset (wlstructb ex_graph 3) = Unfair 0 1.
+  check_wl ex_dataset 3 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
 (** The similarity classes per round, as 6 x 6 boolean matrices over
@@ -333,9 +333,8 @@ Proof. vm_compute. reflexivity. Qed.
 Example ex_wl_violation_k3 :
   violation (num_vertices ex_graph) (label ex_dataset) (WLstruct ex_graph 3) 0 1.
 Proof.
-  apply (check_dataset_unfair ex_dataset _ (wlstructb ex_graph 3)).
-  - apply WLstruct_decides.
-  - reflexivity.
+  pose proof (check_wl_correct ex_dataset 3) as H.
+  rewrite ex_wl_unfair_k3 in H. exact (proj2 H).
 Qed.
 
 (** The running example's graph with vertex 1 relabelled to 0. At
@@ -346,15 +345,13 @@ Definition ex_wl_fair_dataset : dataset := {|
   ds_labels := [0; 0; 0; 1; 1; 0]
 |}.
 
-Example ex_wl_fair_k3 :
-  check_dataset ex_wl_fair_dataset (wlstructb ex_graph 3) = Fair.
+Example ex_wl_fair_k3 : check_wl ex_wl_fair_dataset 3 = Fair.
 Proof. reflexivity. Qed.
 
 Example ex_wl_fair_ds_k3 : fair_ds ex_wl_fair_dataset (WLstruct ex_graph 3).
 Proof.
-  apply (check_dataset_fair ex_wl_fair_dataset _ (wlstructb ex_graph 3)).
-  - apply WLstruct_decides.
-  - reflexivity.
+  pose proof (check_wl_correct ex_wl_fair_dataset 3) as H.
+  rewrite ex_wl_fair_k3 in H. exact (proj2 H).
 Qed.
 
 (* ================================================================= *)

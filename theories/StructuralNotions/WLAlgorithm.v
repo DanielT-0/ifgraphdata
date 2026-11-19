@@ -10,11 +10,18 @@
     [k] rounds.
 
     Headline theorems: [wl_decides] and [WLstruct_decides]. The proof
-    goes through the boolean [wl_specb] of [WLSpec]. *)
+    goes through the boolean [wl_specb] of [WLSpec].
+
+    WL reaches the checker as a distance: [d_wl g k] is 0 if the
+    colours after [k] rounds agree and 1 otherwise; the colouring is
+    computed once per graph. The matching theorem [d_wl_iff_WLstruct]
+    says that [within (d_wl g k) 0] is [WLstruct g k] on the vertices.
+    The notion's check [check_wl D k] fixes [eps = 0]; its guarantees
+    are stated over [WLstruct], not over the algorithm's output. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
-From IFGraphData.Core Require Import Graph Similarity Checker Lists.
+From IFGraphData.Core Require Import Graph Similarity Fairness Checker Lists.
 From IFGraphData.StructuralNotions Require Import WLSpec.
 
 (* ================================================================= *)
@@ -157,3 +164,69 @@ Qed.
 Theorem WLstruct_decides : forall g k,
   decides (num_vertices g) (WLstruct g k) (wlstructb g k).
 Proof. intros g k. apply wl_decides. Qed.
+
+(* ================================================================= *)
+(** ** WL as a distance, and the check for WLstruct *)
+
+(** 0 if the colours after [k] rounds agree, else 1. The colouring is
+    computed once per graph, outside the per-pair function. *)
+Definition d_wl (g : graph) (k : nat) : dist :=
+  let c := wl_colouring g (fun _ => []) k in
+  fun i j => if col_at c i =? col_at c j then 0 else 1.
+
+(** The matching theorem: the distance at threshold 0 is the
+    specification on the vertices. *)
+Theorem d_wl_iff_WLstruct : forall g k i j,
+  i < num_vertices g -> j < num_vertices g ->
+  (within (d_wl g k) 0 i j <-> WLstruct g k i j).
+Proof.
+  intros g k i j Hi Hj. destruct (WLstruct_decides g k) as [Hs Hc].
+  unfold within.
+  change (d_wl g k i j) with (if wlstructb g k i j then 0 else 1).
+  split; intros H.
+  - apply (Hs i j Hi Hj). destruct (wlstructb g k i j); [reflexivity | lia].
+  - rewrite (Hc i j Hi Hj H). lia.
+Qed.
+
+Definition check_wl (D : dataset) (k : nat) : verdict :=
+  check_dist D (d_wl (ds_graph D) k) 0.
+
+(** Both inclusions between [within (d_wl g k) 0] and [WLstruct g k]
+    on the vertices. *)
+Lemma d_wl_sub_WLstruct : forall g k,
+  sub_on (num_vertices g) (within (d_wl g k) 0) (WLstruct g k).
+Proof. intros g k i j Hi Hj. now apply d_wl_iff_WLstruct. Qed.
+
+Lemma WLstruct_sub_d_wl : forall g k,
+  sub_on (num_vertices g) (WLstruct g k) (within (d_wl g k) 0).
+Proof. intros g k i j Hi Hj. now apply d_wl_iff_WLstruct. Qed.
+
+(** One guarantee per verdict, stated over the specification. *)
+Theorem check_wl_correct : forall D k,
+  match check_wl D k with
+  | Fair       => wf_dataset D /\ fair_ds D (WLstruct (ds_graph D) k)
+  | Unfair i j => wf_dataset D /\
+                  violation (num_vertices (ds_graph D)) (label D)
+                            (WLstruct (ds_graph D) k) i j
+  | IllFormed  => ~ wf_dataset D
+  end.
+Proof.
+  intros D k. unfold check_wl.
+  pose proof (check_dist_correct D (d_wl (ds_graph D) k) 0) as H.
+  destruct (check_dist D (d_wl (ds_graph D) k) 0).
+  - exact H.
+  - destruct H as [Hwf Hv]. split; [exact Hwf |].
+    exact (violation_sub_on _ _ _ _ _ _ (d_wl_sub_WLstruct _ k) Hv).
+  - destruct H as [Hwf Hf]. split; [exact Hwf |].
+    exact (fair_antitone _ _ _ _ (WLstruct_sub_d_wl _ k) Hf).
+Qed.
+
+Theorem check_wl_fair_iff : forall D k, wf_dataset D ->
+  (check_wl D k = Fair <-> fair_ds D (WLstruct (ds_graph D) k)).
+Proof.
+  intros D k Hwf. unfold check_wl, fair_ds.
+  rewrite (check_dist_fair_iff D (d_wl (ds_graph D) k) 0 Hwf). unfold fair_ds.
+  split; apply fair_antitone.
+  - apply WLstruct_sub_d_wl.
+  - apply d_wl_sub_WLstruct.
+Qed.

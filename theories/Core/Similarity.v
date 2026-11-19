@@ -15,7 +15,7 @@
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
-From IFGraphData Require Import Graph.
+From IFGraphData.Core Require Import Graph.
 
 (* ================================================================= *)
 (** ** Relations and boolean tests *)

@@ -12,11 +12,11 @@
     [WL] is an equivalence relation that gets finer with every round.
 
     The definitions mention no colour names, no sorting and no
-    relabelling; these belong to the implementation ([WLColour]). *)
+    relabelling; these belong to the implementation ([WLAlgorithm]). *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
-From IFGraphData Require Import Graph Similarity ListAux.
+From IFGraphData.Core Require Import Graph Similarity Lists.
 
 (* ================================================================= *)
 (* ================================================================= *)

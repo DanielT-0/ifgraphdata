@@ -1,4 +1,4 @@
-(** * ListAux
+(** * Lists
 
     Generic list functions and lemmas used by the WL files: counting,
     boolean equality of [nat] lists, deduplication and indexing of

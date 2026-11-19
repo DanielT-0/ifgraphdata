@@ -23,7 +23,7 @@
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
-From IFGraphData Require Import Graph Similarity Fairness Checker.
+From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
 
 (* ================================================================= *)
 (** ** Absolute difference *)

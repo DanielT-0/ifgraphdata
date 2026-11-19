@@ -9,7 +9,7 @@
     both parts. *)
 
 From Stdlib Require Import Arith List.
-From IFGraphData Require Import Graph Similarity.
+From IFGraphData.Core Require Import Graph Similarity.
 
 Definition fair (n : nat) (label : nat -> nat) (R : rel) : Prop :=
   forall i j, i < n -> j < n -> R i j -> label i = label j.

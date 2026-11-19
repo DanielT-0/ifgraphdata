@@ -1,4 +1,4 @@
-(** * WLColour
+(** * WLAlgorithm
 
     Colour refinement by iteration (thesis Sec. 6.2) and its
     correctness against the specification [WL] (Sec. 6.3).
@@ -14,7 +14,8 @@
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
-From IFGraphData Require Import Graph Similarity ListAux WLSpec.
+From IFGraphData.Core Require Import Graph Similarity Lists.
+From IFGraphData.StructuralNotions Require Import WLSpec.
 
 (* ================================================================= *)
 (** ** Implementation *)

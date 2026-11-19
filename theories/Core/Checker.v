@@ -17,7 +17,7 @@
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
-From IFGraphData Require Import Graph Similarity Fairness.
+From IFGraphData.Core Require Import Graph Similarity Fairness.
 
 Section Checker.
   Variable n : nat.

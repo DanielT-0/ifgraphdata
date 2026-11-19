@@ -12,8 +12,9 @@
 
 From Stdlib Require Import List.
 Import ListNotations.
-From IFGraphData Require Import Graph Similarity Fairness Checker FeatureSim.
-From IFGraphData Require Import ListAux WLSpec WLColour.
+From IFGraphData.Core Require Import Graph Similarity Fairness Checker Lists.
+From IFGraphData.AttributeNotions Require Import FeatureSim.
+From IFGraphData.StructuralNotions Require Import WLSpec WLAlgorithm.
 
 (* ================================================================= *)
 (** ** Running example

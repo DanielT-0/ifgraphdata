@@ -6,16 +6,17 @@
     Ch. 5 and Sec. 4.3) and
     with the structural notion WLstruct (thesis Sec. 6.5). At the end,
     separate from the running example: a small dataset for Fairness
-    Through Unawareness.
+    Through Unawareness, and a triangle next to a 4-cycle that shows
+    that the AutStruct check via WL is not complete (thesis Sec. 7.6).
 
     This file comes last in the build. No file in [theories/] other
     than later example files may import it. *)
 
-From Stdlib Require Import List.
+From Stdlib Require Import List Lia.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker Lists.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
-From IFGraphData.StructuralNotions Require Import WLSpec WLAlgorithm.
+From IFGraphData.StructuralNotions Require Import WLSpec WLAlgorithm Automorphism AutViaWL.
 
 (* ================================================================= *)
 (** ** Running example
@@ -429,3 +430,109 @@ Proof.
   apply (check_dist_fair_iff D_ftu (attr_dist l1 (ds_graph D_ftu)) 0 D_ftu_wf).
   reflexivity.
 Qed.
+
+(* ================================================================= *)
+(** ** Automorphic equivalence vs. WL: a triangle and a 4-cycle
+
+    Seven vertices, all attributes [[0]]. A triangle 0-1-2 and,
+    disconnected from it, a 4-cycle 3-4-5-6. Every vertex has degree
+    2, so all pairs are WLstruct-similar in every round; but no
+    automorphism maps the triangle to the 4-cycle. The labels follow
+    the two components.
+
+<<
+      0         3---4
+     / \        |   |
+    1---2       6---5
+>>
+*)
+
+Definition g_c3c4 : graph := {|
+  dim   := 1;
+  attrs := [[0]; [0]; [0]; [0]; [0]; [0]; [0]];
+  edges := [(0, 1); (1, 2); (2, 0); (3, 4); (4, 5); (5, 6); (6, 3)]
+|}.
+
+Definition D_c3c4 : dataset := {|
+  ds_graph  := g_c3c4;
+  ds_labels := [0; 0; 0; 1; 1; 1; 1]
+|}.
+
+Example D_c3c4_wfb : wf_datasetb D_c3c4 = true.
+Proof. reflexivity. Qed.
+
+Lemma D_c3c4_wf : wf_dataset D_c3c4.
+Proof. apply wf_datasetb_iff. reflexivity. Qed.
+
+Lemma c3c4_degree : forall i, i < num_vertices g_c3c4 -> degree g_c3c4 i = 2.
+Proof.
+  intros i Hi. cbn in Hi.
+  do 7 (destruct i as [| i]; [reflexivity |]). lia.
+Qed.
+
+(** 0 (triangle) and 3 (4-cycle) are WLstruct-similar in every round. *)
+Lemma ex_c3c4_wl : forall k, WLstruct g_c3c4 k 0 3.
+Proof.
+  intros k. apply WLstruct_regular; [| cbn; lia | cbn; lia].
+  intros i j Hi Hj. now rewrite (c3c4_degree i Hi), (c3c4_degree j Hj).
+Qed.
+
+(** 0 lies on a triangle, 3 does not, so they are not automorphic. *)
+Lemma ex_c3c4_not_aut : ~ AutStruct g_c3c4 0 3.
+Proof.
+  intros H. apply AutStruct_in_triangle in H.
+  assert (H0 : in_triangle g_c3c4 0) by (apply in_triangleb_iff; reflexivity).
+  apply H, in_triangleb_iff in H0. discriminate.
+Qed.
+
+(** The label is 0 exactly on the triangle. *)
+Lemma c3c4_label_triangle : forall i, i < num_vertices (ds_graph D_c3c4) ->
+  label D_c3c4 i = if in_triangleb g_c3c4 i then 0 else 1.
+Proof.
+  intros i Hi. cbn in Hi.
+  do 7 (destruct i as [| i]; [reflexivity |]). lia.
+Qed.
+
+(** The dataset is AutStruct-fair ... *)
+Lemma ex_c3c4_aut_fair : fair_ds D_c3c4 (AutStruct g_c3c4).
+Proof.
+  intros i j Hi Hj H.
+  rewrite (c3c4_label_triangle i Hi), (c3c4_label_triangle j Hj).
+  apply AutStruct_in_triangle in H.
+  destruct (in_triangleb_spec g_c3c4 i), (in_triangleb_spec g_c3c4 j);
+    tauto || reflexivity.
+Qed.
+
+(** ... yet the check cannot show it: [certify_aut] answers [Unfair]
+    for every [k], since the dataset is not WLstruct-fair. *)
+Lemma ex_c3c4_wl_unfair : forall k, ~ fair_ds D_c3c4 (WLstruct g_c3c4 k).
+Proof.
+  intros k H. specialize (H 0 3 ltac:(cbn; lia) ltac:(cbn; lia)
+                                (ex_c3c4_wl k)).
+  discriminate.
+Qed.
+
+Lemma ex_c3c4_certify : forall k, exists i j, certify_aut D_c3c4 k = Unfair i j.
+Proof.
+  intros k. pose proof (check_wl_correct D_c3c4 k) as H.
+  unfold certify_aut. destruct (check_wl D_c3c4 k) as [| i j |].
+  - exfalso. exact (H D_c3c4_wf).
+  - now exists i, j.
+  - exfalso. exact (ex_c3c4_wl_unfair k (proj2 H)).
+Qed.
+
+(** The reported pair for k = 1, 2, 3. *)
+Example ex_c3c4_certify_1 : certify_aut D_c3c4 1 = Unfair 0 3.
+Proof. reflexivity. Qed.
+
+Example ex_c3c4_certify_2 : certify_aut D_c3c4 2 = Unfair 0 3.
+Proof. reflexivity. Qed.
+
+Example ex_c3c4_certify_3 : certify_aut D_c3c4 3 = Unfair 0 3.
+Proof. reflexivity. Qed.
+
+Print Assumptions ex_c3c4_wl.
+Print Assumptions ex_c3c4_not_aut.
+Print Assumptions ex_c3c4_aut_fair.
+Print Assumptions ex_c3c4_wl_unfair.
+Print Assumptions ex_c3c4_certify.

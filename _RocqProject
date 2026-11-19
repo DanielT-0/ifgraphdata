@@ -10,5 +10,6 @@ theories/AttributeNotions/FTU.v
 theories/StructuralNotions/WLSpec.v
 theories/StructuralNotions/WLAlgorithm.v
 theories/StructuralNotions/Automorphism.v
+theories/StructuralNotions/AutViaWL.v
 theories/Results.v
 theories/Examples.v

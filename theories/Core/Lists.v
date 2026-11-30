@@ -1,6 +1,6 @@
 (** * Lists
 
-    Generic list functions and lemmas used by the WL files: counting,
+    Generic list functions and lemmas used by the colour refinement files: counting,
     boolean equality of [nat] lists, deduplication and indexing of
     lists of [nat] lists. No graph notions. *)
 

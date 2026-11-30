@@ -4,10 +4,10 @@
     well-formedness condition, and the checker run on the running
     example with the attribute distance over all attributes (thesis
     Ch. 5 and Sec. 4.3) and
-    with the structural notion WLstruct (thesis Sec. 6.5). At the end,
+    with the structural notion CR (thesis Sec. 6.5). At the end,
     separate from the running example: a small dataset for Fairness
     Through Unawareness, and a triangle next to a 4-cycle that shows
-    that the Aut check via WL is not complete (thesis Sec. 7.6).
+    that the Aut check via colour refinement is not complete (thesis Sec. 7.6).
 
     This file comes last in the build. No file in [theories/] other
     than later example files may import it. *)
@@ -16,7 +16,7 @@ From Stdlib Require Import List Lia.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker Lists.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
-From IFGraphData.StructuralNotions Require Import WLSpec WLAlgorithm Automorphism AutViaWL.
+From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm Automorphism AutViaCR.
 
 (* ================================================================= *)
 (** ** Running example
@@ -232,43 +232,43 @@ Example bad_labels_illformed : forall d eps,
 Proof. intros d eps. reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** WLstruct on the running example
+(** ** CR on the running example
 
     Colour refinement from one uniform colour (thesis Sec. 6.5). The
     expected values were computed by hand. *)
 
 (** Vertices 0 and 1 are similar in every round and labelled
     differently, so the dataset is unfair for every [k]. *)
-Example ex_wl_unfair_k0 :
-  check_wl ex_dataset 0 = Unfair 0 1.
+Example ex_cr_unfair_k0 :
+  check_cr ex_dataset 0 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
-Example ex_wl_unfair_k1 :
-  check_wl ex_dataset 1 = Unfair 0 1.
+Example ex_cr_unfair_k1 :
+  check_cr ex_dataset 1 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
-Example ex_wl_unfair_k2 :
-  check_wl ex_dataset 2 = Unfair 0 1.
+Example ex_cr_unfair_k2 :
+  check_cr ex_dataset 2 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
-Example ex_wl_unfair_k3 :
-  check_wl ex_dataset 3 = Unfair 0 1.
+Example ex_cr_unfair_k3 :
+  check_cr ex_dataset 3 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
 (** The similarity classes per round, as 6 x 6 boolean matrices over
     [all_pairs] (row [i], column [j]). *)
-Definition wl_matrix (k : nat) : list bool :=
-  map (fun '(i, j) => wlstructb ex_graph k i j) all_pairs.
+Definition cr_matrix (k : nat) : list bool :=
+  map (fun '(i, j) => crb ex_graph k i j) all_pairs.
 
 Local Notation T := true.
 Local Notation F := false.
 
 (** [k = 0]: all pairs. *)
-Example ex_wl_classes_k0 : wl_matrix 0 = repeat true 36.
+Example ex_cr_classes_k0 : cr_matrix 0 = repeat true 36.
 Proof. reflexivity. Qed.
 
 (** [k = 1] (degrees): {0, 1, 3, 4}, {2}, {5}. *)
-Example ex_wl_classes_k1 : wl_matrix 1 =
+Example ex_cr_classes_k1 : cr_matrix 1 =
   [ T; T; F; T; T; F;
     T; T; F; T; T; F;
     F; F; T; F; F; F;
@@ -278,7 +278,7 @@ Example ex_wl_classes_k1 : wl_matrix 1 =
 Proof. reflexivity. Qed.
 
 (** [k = 2]: {0, 1, 3}, {2}, {4}, {5}. *)
-Example ex_wl_classes_k2 : wl_matrix 2 =
+Example ex_cr_classes_k2 : cr_matrix 2 =
   [ T; T; F; T; F; F;
     T; T; F; T; F; F;
     F; F; T; F; F; F;
@@ -288,7 +288,7 @@ Example ex_wl_classes_k2 : wl_matrix 2 =
 Proof. reflexivity. Qed.
 
 (** [k = 3]: {0, 1}, {2}, {3}, {4}, {5}. *)
-Example ex_wl_classes_k3 : wl_matrix 3 =
+Example ex_cr_classes_k3 : cr_matrix 3 =
   [ T; T; F; F; F; F;
     T; T; F; F; F; F;
     F; F; T; F; F; F;
@@ -298,16 +298,16 @@ Example ex_wl_classes_k3 : wl_matrix 3 =
 Proof. reflexivity. Qed.
 
 (** [k = 4]: unchanged. *)
-Example ex_wl_classes_k4 : wl_matrix 4 = wl_matrix 3.
+Example ex_cr_classes_k4 : cr_matrix 4 = cr_matrix 3.
 Proof. reflexivity. Qed.
 
 (** Vertices 0 and 4 have equal attributes but different structure.
     Both have degree 2, so they are still similar at [k = 1]; they
     split at [k = 2] (vertex 4 has a neighbour of degree 1). *)
-Example ex_wl_0_4_k1 : wlstructb ex_graph 1 0 4 = true.
+Example ex_cr_0_4_k1 : crb ex_graph 1 0 4 = true.
 Proof. reflexivity. Qed.
 
-Example ex_wl_0_4_k2 : wlstructb ex_graph 2 0 4 = false.
+Example ex_cr_0_4_k2 : crb ex_graph 2 0 4 = false.
 Proof. reflexivity. Qed.
 
 (** The same at the level of the relation: at [k = 1] the two are
@@ -315,44 +315,44 @@ Proof. reflexivity. Qed.
 Example ex_degree_0_4 : degree ex_graph 0 = 2 /\ degree ex_graph 4 = 2.
 Proof. split; reflexivity. Qed.
 
-Example ex_WLstruct_0_4_k1 : WLstruct ex_graph 1 0 4.
-Proof. apply WLstruct_1_degree. reflexivity. Qed.
+Example ex_CR_0_4_k1 : CR ex_graph 1 0 4.
+Proof. apply CR_1_degree. reflexivity. Qed.
 
 (** The boolean specification and the colour test agree on all pairs
     for the uniform colouring. *)
-Definition wl_spec_matrix (k : nat) : list bool :=
-  map (fun '(i, j) => wl_specb ex_graph (fun _ => []) k i j) all_pairs.
+Definition cr_spec_matrix (k : nat) : list bool :=
+  map (fun '(i, j) => cr_specb ex_graph (fun _ => []) k i j) all_pairs.
 
-Definition wlb_matrix (k : nat) : list bool :=
-  map (fun '(i, j) => wlb ex_graph (fun _ => []) k i j) all_pairs.
+Definition crfromb_matrix (k : nat) : list bool :=
+  map (fun '(i, j) => crfromb ex_graph (fun _ => []) k i j) all_pairs.
 
-Example ex_wl_spec_agrees :
-  map wl_spec_matrix [0; 1; 2; 3] = map wlb_matrix [0; 1; 2; 3].
+Example ex_cr_spec_agrees :
+  map cr_spec_matrix [0; 1; 2; 3] = map crfromb_matrix [0; 1; 2; 3].
 Proof. vm_compute. reflexivity. Qed.
 
 (** From the computed verdict to a statement about the relation. *)
-Example ex_wl_violation_k3 :
-  violation (num_vertices ex_graph) (label ex_dataset) (WLstruct ex_graph 3) 0 1.
+Example ex_cr_violation_k3 :
+  violation (num_vertices ex_graph) (label ex_dataset) (CR ex_graph 3) 0 1.
 Proof.
-  pose proof (check_wl_correct ex_dataset 3) as H.
-  rewrite ex_wl_unfair_k3 in H. exact (proj2 H).
+  pose proof (check_cr_correct ex_dataset 3) as H.
+  rewrite ex_cr_unfair_k3 in H. exact (proj2 H).
 Qed.
 
 (** The running example's graph with vertex 1 relabelled to 0. At
     [k = 3] the only similar pair of distinct vertices is (0, 1), so
     this dataset is fair. *)
-Definition ex_wl_fair_dataset : dataset := {|
+Definition ex_cr_fair_dataset : dataset := {|
   ds_graph  := ex_graph;
   ds_labels := [0; 0; 0; 1; 1; 0]
 |}.
 
-Example ex_wl_fair_k3 : check_wl ex_wl_fair_dataset 3 = Fair.
+Example ex_cr_fair_k3 : check_cr ex_cr_fair_dataset 3 = Fair.
 Proof. reflexivity. Qed.
 
-Example ex_wl_fair_ds_k3 : fair_ds ex_wl_fair_dataset (WLstruct ex_graph 3).
+Example ex_cr_fair_ds_k3 : fair_ds ex_cr_fair_dataset (CR ex_graph 3).
 Proof.
-  pose proof (check_wl_correct ex_wl_fair_dataset 3) as H.
-  rewrite ex_wl_fair_k3 in H. exact (proj2 H).
+  pose proof (check_cr_correct ex_cr_fair_dataset 3) as H.
+  rewrite ex_cr_fair_k3 in H. exact (proj2 H).
 Qed.
 
 (* ================================================================= *)
@@ -432,11 +432,11 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Automorphic equivalence vs. WL: a triangle and a 4-cycle
+(** ** Automorphic equivalence vs. colour refinement: a triangle and a 4-cycle
 
     Seven vertices, all attributes [[0]]. A triangle 0-1-2 and,
     disconnected from it, a 4-cycle 3-4-5-6. Every vertex has degree
-    2, so all pairs are WLstruct-similar in every round; but no
+    2, so all pairs are CR-similar in every round; but no
     automorphism maps the triangle to the 4-cycle. The labels follow
     the two components.
 
@@ -470,10 +470,10 @@ Proof.
   do 7 (destruct i as [| i]; [reflexivity |]). lia.
 Qed.
 
-(** 0 (triangle) and 3 (4-cycle) are WLstruct-similar in every round. *)
-Lemma ex_c3c4_wl : forall k, WLstruct g_c3c4 k 0 3.
+(** 0 (triangle) and 3 (4-cycle) are CR-similar in every round. *)
+Lemma ex_c3c4_cr : forall k, CR g_c3c4 k 0 3.
 Proof.
-  intros k. apply WLstruct_regular; [| cbn; lia | cbn; lia].
+  intros k. apply CR_regular; [| cbn; lia | cbn; lia].
   intros i j Hi Hj. now rewrite (c3c4_degree i Hi), (c3c4_degree j Hj).
 Qed.
 
@@ -504,21 +504,21 @@ Proof.
 Qed.
 
 (** ... yet the check cannot show it: [certify_aut] answers [Unfair]
-    for every [k], since the dataset is not WLstruct-fair. *)
-Lemma ex_c3c4_wl_unfair : forall k, ~ fair_ds D_c3c4 (WLstruct g_c3c4 k).
+    for every [k], since the dataset is not CR-fair. *)
+Lemma ex_c3c4_cr_unfair : forall k, ~ fair_ds D_c3c4 (CR g_c3c4 k).
 Proof.
   intros k H. specialize (H 0 3 ltac:(cbn; lia) ltac:(cbn; lia)
-                                (ex_c3c4_wl k)).
+                                (ex_c3c4_cr k)).
   discriminate.
 Qed.
 
 Lemma ex_c3c4_certify : forall k, exists i j, certify_aut D_c3c4 k = Unfair i j.
 Proof.
-  intros k. pose proof (check_wl_correct D_c3c4 k) as H.
-  unfold certify_aut. destruct (check_wl D_c3c4 k) as [| i j |].
+  intros k. pose proof (check_cr_correct D_c3c4 k) as H.
+  unfold certify_aut. destruct (check_cr D_c3c4 k) as [| i j |].
   - exfalso. exact (H D_c3c4_wf).
   - now exists i, j.
-  - exfalso. exact (ex_c3c4_wl_unfair k (proj2 H)).
+  - exfalso. exact (ex_c3c4_cr_unfair k (proj2 H)).
 Qed.
 
 (** The reported pair for k = 1, 2, 3. *)
@@ -531,8 +531,8 @@ Proof. reflexivity. Qed.
 Example ex_c3c4_certify_3 : certify_aut D_c3c4 3 = Unfair 0 3.
 Proof. reflexivity. Qed.
 
-Print Assumptions ex_c3c4_wl.
+Print Assumptions ex_c3c4_cr.
 Print Assumptions ex_c3c4_not_aut.
 Print Assumptions ex_c3c4_aut_fair.
-Print Assumptions ex_c3c4_wl_unfair.
+Print Assumptions ex_c3c4_cr_unfair.
 Print Assumptions ex_c3c4_certify.

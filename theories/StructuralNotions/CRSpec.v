@@ -1,18 +1,18 @@
-(** * WLSpec
+(** * CRSpec
 
     Colour refinement (1-WL) as a similarity relation: the
     specification (thesis Sec. 6.1) and its properties (Sec. 6.4).
 
     Part A holds the trusted definitions: the counting predicate
-    [card], the relation [WL] by recursion on the number of rounds,
+    [card], the relation [CRfrom] by recursion on the number of rounds,
     parametric in the initial colouring [c0], and its only instance
-    [WLstruct] (uniform initial colour).
+    [CR] (uniform initial colour).
 
-    Part B is proved: a boolean function [wl_specb] decides [WL], and
-    [WL] is an equivalence relation that gets finer with every round.
+    Part B is proved: a boolean function [cr_specb] decides [CRfrom], and
+    [CRfrom] is an equivalence relation that gets finer with every round.
 
     The definitions mention no colour names, no sorting and no
-    relabelling; these belong to the implementation ([WLAlgorithm]). *)
+    relabelling; these belong to the implementation ([CRAlgorithm]). *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
@@ -28,21 +28,21 @@ Inductive card (P : nat -> Prop) : list nat -> nat -> Prop :=
 | card_in  : forall x l m,   P x -> card P l m -> card P (x :: l) (S m)
 | card_out : forall x l m, ~ P x -> card P l m -> card P (x :: l) m.
 
-(** [WL g c0 k i j]: [i] and [j] are similar after [k] rounds.
+(** [CRfrom g c0 k i j]: [i] and [j] are similar after [k] rounds.
     Round 0: equal initial colours. Round k+1: similar in round k and,
     for every vertex [v], equally many neighbours that are k-similar
     to [v]. *)
-Fixpoint WL (g : graph) (c0 : nat -> list nat) (k : nat) (i j : nat) : Prop :=
+Fixpoint CRfrom (g : graph) (c0 : nat -> list nat) (k : nat) (i j : nat) : Prop :=
   match k with
   | 0    => c0 i = c0 j
-  | S k' => WL g c0 k' i j /\
+  | S k' => CRfrom g c0 k' i j /\
       forall v, v < num_vertices g -> exists m,
-        card (fun u => WL g c0 k' u v) (neighbours g i) m /\
-        card (fun u => WL g c0 k' u v) (neighbours g j) m
+        card (fun u => CRfrom g c0 k' u v) (neighbours g i) m /\
+        card (fun u => CRfrom g c0 k' u v) (neighbours g j) m
   end.
 
 (** The structural notion: all vertices start with the same colour. *)
-Definition WLstruct (g : graph) (k : nat) : rel := WL g (fun _ => []) k.
+Definition CR (g : graph) (k : nat) : rel := CRfrom g (fun _ => []) k.
 
 (* ================================================================= *)
 (* ================================================================= *)
@@ -85,34 +85,34 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** A boolean function that decides [WL] *)
+(** ** A boolean function that decides [CRfrom] *)
 
-(** The clauses of [WL], with boolean counts. *)
-Fixpoint wl_specb (g : graph) (c0 : nat -> list nat) (k : nat) (i j : nat)
+(** The clauses of [CRfrom], with boolean counts. *)
+Fixpoint cr_specb (g : graph) (c0 : nat -> list nat) (k : nat) (i j : nat)
   : bool :=
   match k with
   | 0 => list_eqb (c0 i) (c0 j)
   | S k' =>
-      wl_specb g c0 k' i j &&
+      cr_specb g c0 k' i j &&
       forallb (fun v =>
-        count (fun u => wl_specb g c0 k' u v) (neighbours g i) =?
-        count (fun u => wl_specb g c0 k' u v) (neighbours g j))
+        count (fun u => cr_specb g c0 k' u v) (neighbours g i) =?
+        count (fun u => cr_specb g c0 k' u v) (neighbours g j))
         (seq 0 (num_vertices g))
   end.
 
-Theorem wl_specb_iff : forall g c0 k i j,
-  wl_specb g c0 k i j = true <-> WL g c0 k i j.
+Theorem cr_specb_iff : forall g c0 k i j,
+  cr_specb g c0 k i j = true <-> CRfrom g c0 k i j.
 Proof.
   intros g c0 k. induction k as [| k IH]; intros i j.
   - simpl. apply list_eqb_true_iff.
-  - cbn [wl_specb WL]. rewrite andb_true_iff, forallb_forall, IH.
+  - cbn [cr_specb CRfrom]. rewrite andb_true_iff, forallb_forall, IH.
     assert (Hcard : forall v l m,
-      card (fun u => WL g c0 k u v) l m
-      <-> count (fun u => wl_specb g c0 k u v) l = m).
+      card (fun u => CRfrom g c0 k u v) l m
+      <-> count (fun u => cr_specb g c0 k u v) l = m).
     { intros v l m. apply card_count_iff. intros x _. apply IH. }
     split; intros [H1 H2]; (split; [exact H1 |]).
     + intros v Hv.
-      exists (count (fun u => wl_specb g c0 k u v) (neighbours g i)).
+      exists (count (fun u => cr_specb g c0 k u v) (neighbours g i)).
       rewrite !Hcard. split; [reflexivity |].
       symmetry. apply Nat.eqb_eq. apply H2. apply in_seq. lia.
     + intros v Hv. apply in_seq in Hv.
@@ -129,19 +129,19 @@ Section Properties.
 
   (** The three laws hold for all vertices, in range or not. *)
 
-  Lemma WL_refl_all : forall k i, WL g c0 k i i.
+  Lemma CRfrom_refl_all : forall k i, CRfrom g c0 k i i.
   Proof.
     induction k as [| k IH]; intros i; simpl.
     - reflexivity.
     - split; [apply IH |]. intros v _.
-      exists (count (fun u => wl_specb g c0 k u v) (neighbours g i)).
-      assert (H : card (fun u => WL g c0 k u v) (neighbours g i)
-                    (count (fun u => wl_specb g c0 k u v) (neighbours g i)))
-        by (apply card_count; intros x _; apply wl_specb_iff).
+      exists (count (fun u => cr_specb g c0 k u v) (neighbours g i)).
+      assert (H : card (fun u => CRfrom g c0 k u v) (neighbours g i)
+                    (count (fun u => cr_specb g c0 k u v) (neighbours g i)))
+        by (apply card_count; intros x _; apply cr_specb_iff).
       split; exact H.
   Qed.
 
-  Lemma WL_sym_all : forall k i j, WL g c0 k i j -> WL g c0 k j i.
+  Lemma CRfrom_sym_all : forall k i j, CRfrom g c0 k i j -> CRfrom g c0 k j i.
   Proof.
     induction k as [| k IH]; intros i j; simpl.
     - intros H. now symmetry.
@@ -149,8 +149,8 @@ Section Properties.
       intros v Hv. destruct (H2 v Hv) as (m & Hi & Hj). now exists m.
   Qed.
 
-  Lemma WL_trans_all : forall k i j l,
-    WL g c0 k i j -> WL g c0 k j l -> WL g c0 k i l.
+  Lemma CRfrom_trans_all : forall k i j l,
+    CRfrom g c0 k i j -> CRfrom g c0 k j l -> CRfrom g c0 k i l.
   Proof.
     induction k as [| k IH]; intros i j l; simpl.
     - intros H1 H2. now rewrite H1.
@@ -162,32 +162,32 @@ Section Properties.
       now rewrite (card_fun _ _ _ _ Hj Hj').
   Qed.
 
-  (** [WL] is an equivalence relation on the vertices. *)
+  (** [CRfrom] is an equivalence relation on the vertices. *)
 
-  Theorem WL_refl : forall k, refl_on (num_vertices g) (WL g c0 k).
-  Proof. intros k i _. apply WL_refl_all. Qed.
+  Theorem CRfrom_refl : forall k, refl_on (num_vertices g) (CRfrom g c0 k).
+  Proof. intros k i _. apply CRfrom_refl_all. Qed.
 
-  Theorem WL_sym : forall k, sym_on (num_vertices g) (WL g c0 k).
-  Proof. intros k i j _ _. apply WL_sym_all. Qed.
+  Theorem CRfrom_sym : forall k, sym_on (num_vertices g) (CRfrom g c0 k).
+  Proof. intros k i j _ _. apply CRfrom_sym_all. Qed.
 
-  Theorem WL_trans : forall k, trans_on (num_vertices g) (WL g c0 k).
-  Proof. intros k i j l _ _ _. apply WL_trans_all. Qed.
+  Theorem CRfrom_trans : forall k, trans_on (num_vertices g) (CRfrom g c0 k).
+  Proof. intros k i j l _ _ _. apply CRfrom_trans_all. Qed.
 
   (** Each round refines the previous one. *)
-  Theorem WL_refines : forall k,
-    sub_on (num_vertices g) (WL g c0 (S k)) (WL g c0 k).
+  Theorem CRfrom_refines : forall k,
+    sub_on (num_vertices g) (CRfrom g c0 (S k)) (CRfrom g c0 k).
   Proof. intros k i j _ _ H. exact (proj1 H). Qed.
 
-  Theorem WL_refines_le : forall k k',
-    k <= k' -> sub_on (num_vertices g) (WL g c0 k') (WL g c0 k).
+  Theorem CRfrom_refines_le : forall k k',
+    k <= k' -> sub_on (num_vertices g) (CRfrom g c0 k') (CRfrom g c0 k).
   Proof.
     intros k k' Hle. induction Hle as [| k' _ IH].
     - apply sub_on_refl.
-    - exact (sub_on_trans _ _ _ _ (WL_refines k') IH).
+    - exact (sub_on_trans _ _ _ _ (CRfrom_refines k') IH).
   Qed.
 
   (** Similar vertices have the same initial colour. *)
-  Theorem WL_init : forall k i j, WL g c0 k i j -> c0 i = c0 j.
+  Theorem CRfrom_init : forall k i j, CRfrom g c0 k i j -> c0 i = c0 j.
   Proof.
     induction k as [| k IH]; intros i j H.
     - exact H.
@@ -197,7 +197,7 @@ Section Properties.
 End Properties.
 
 (** Round 0 of the structural notion relates all pairs. *)
-Theorem WLstruct_0 : forall g i j, WLstruct g 0 i j.
+Theorem CR_0 : forall g i j, CR g 0 i j.
 Proof. reflexivity. Qed.
 
 (** If every element satisfies [P], the count is the length. *)
@@ -216,10 +216,10 @@ Qed.
 (** Round 1 of the structural notion is exactly equal degree. This
     holds for all [i], [j], in range or not: without vertices every
     degree is 0. *)
-Theorem WLstruct_1_degree : forall g i j,
-  WLstruct g 1 i j <-> degree g i = degree g j.
+Theorem CR_1_degree : forall g i j,
+  CR g 1 i j <-> degree g i = degree g j.
 Proof.
-  intros g i j. unfold WLstruct, degree. cbn [WL]. split.
+  intros g i j. unfold CR, degree. cbn [CRfrom]. split.
   - intros [_ H]. destruct (num_vertices g) as [| n] eqn:En.
     + unfold neighbours. rewrite En. reflexivity.
     + destruct (H 0) as (m & Hi & Hj); [lia |].
@@ -279,17 +279,17 @@ Qed.
 (** ** Regular graphs *)
 
 (** On a graph where all vertices have the same degree, every pair of
-    vertices is [WLstruct]-similar in every round. *)
-Theorem WLstruct_regular : forall g,
+    vertices is [CR]-similar in every round. *)
+Theorem CR_regular : forall g,
   (forall i j, i < num_vertices g -> j < num_vertices g ->
      degree g i = degree g j) ->
-  forall k i j, i < num_vertices g -> j < num_vertices g -> WLstruct g k i j.
+  forall k i j, i < num_vertices g -> j < num_vertices g -> CR g k i j.
 Proof.
-  intros g Hdeg k. unfold WLstruct. induction k as [| k IH]; intros i j Hi Hj.
+  intros g Hdeg k. unfold CR. induction k as [| k IH]; intros i j Hi Hj.
   - reflexivity.
-  - cbn [WL]. split; [now apply IH |]. intros v Hv.
+  - cbn [CRfrom]. split; [now apply IH |]. intros v Hv.
     exists (degree g i).
-    assert (Hn : forall w, card (fun u => WL g (fun _ => []) k u v)
+    assert (Hn : forall w, card (fun u => CRfrom g (fun _ => []) k u v)
                               (neighbours g w) (degree g w)).
     { intros w. apply card_all_in; [| reflexivity].
       intros u Hu. apply in_neighbours_iff in Hu as [Hu _]. now apply IH. }

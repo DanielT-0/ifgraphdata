@@ -2,7 +2,7 @@
 
     Structural automorphic equivalence (thesis Sec. 7.6): two vertices
     are equivalent if some automorphism of the graph maps one to the
-    other. Attributes are ignored. Nothing here refers to WL.
+    other. Attributes are ignored. Nothing here refers to colour refinement.
 
     Part A holds the trusted definitions [is_automorphism] and
     [Aut]. Part B is proved: [Aut] is an equivalence on

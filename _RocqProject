@@ -7,9 +7,9 @@ theories/Core/Checker.v
 theories/Core/Lists.v
 theories/AttributeNotions/Attribute.v
 theories/AttributeNotions/FTU.v
-theories/StructuralNotions/WLSpec.v
-theories/StructuralNotions/WLAlgorithm.v
+theories/StructuralNotions/CRSpec.v
+theories/StructuralNotions/CRAlgorithm.v
 theories/StructuralNotions/Automorphism.v
-theories/StructuralNotions/AutViaWL.v
+theories/StructuralNotions/AutViaCR.v
 theories/Results.v
 theories/Examples.v

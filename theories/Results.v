@@ -9,7 +9,7 @@
 
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
-From IFGraphData.StructuralNotions Require Import WLSpec WLAlgorithm Automorphism AutViaWL.
+From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm Automorphism AutViaCR.
 
 (* ================================================================= *)
 (** ** C2: the checker (distance + threshold) *)
@@ -39,43 +39,43 @@ Check ftu_dist_sens_irrelevant.
 Print Assumptions ftu_dist_sens_irrelevant.
 
 (* ================================================================= *)
-(** ** C3: WL (structural notion) *)
+(** ** C3: colour refinement (structural notion) *)
 
-Check d_wl_iff_WLstruct.
-Print Assumptions d_wl_iff_WLstruct.
+Check d_cr_iff_CR.
+Print Assumptions d_cr_iff_CR.
 
-Check check_wl_correct.
-Print Assumptions check_wl_correct.
+Check check_cr_correct.
+Print Assumptions check_cr_correct.
 
-Check check_wl_fair_iff.
-Print Assumptions check_wl_fair_iff.
+Check check_cr_fair_iff.
+Print Assumptions check_cr_fair_iff.
 
-Check wl_decides.
-Print Assumptions wl_decides.
+Check crfrom_decides.
+Print Assumptions crfrom_decides.
 
-Check wl_specb_iff.
-Print Assumptions wl_specb_iff.
+Check cr_specb_iff.
+Print Assumptions cr_specb_iff.
 
-Check WLstruct_1_degree.
-Print Assumptions WLstruct_1_degree.
+Check CR_1_degree.
+Print Assumptions CR_1_degree.
 
-Check WL_trans.
-Print Assumptions WL_trans.
-
-(* ================================================================= *)
-(** ** Automorphic equivalence and WL *)
-
-Check Aut_sub_WLstruct.
-Print Assumptions Aut_sub_WLstruct.
-
-Check WLstruct_fair_Aut_fair.
-Print Assumptions WLstruct_fair_Aut_fair.
-
-Check WLstruct_regular.
-Print Assumptions WLstruct_regular.
+Check CRfrom_trans.
+Print Assumptions CRfrom_trans.
 
 (* ================================================================= *)
-(** ** Aut check via WL (sound, not complete) *)
+(** ** Automorphic equivalence and colour refinement *)
+
+Check Aut_sub_CR.
+Print Assumptions Aut_sub_CR.
+
+Check CR_fair_Aut_fair.
+Print Assumptions CR_fair_Aut_fair.
+
+Check CR_regular.
+Print Assumptions CR_regular.
+
+(* ================================================================= *)
+(** ** Aut check via colour refinement (sound, not complete) *)
 
 Check certify_aut_correct.
 Print Assumptions certify_aut_correct.

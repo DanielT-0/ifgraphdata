@@ -185,20 +185,21 @@ Proof. reflexivity. Qed.
 (* ================================================================= *)
 (** ** Checker on the running example
 
-    The distance is L1 over all attributes, [attr_dist l1 ex_graph].
+    The distance is the sum of absolute differences over all
+    attributes, [attr_dist sum_abs_diff ex_graph].
     Each verdict is computed, then turned into a statement about the
     relation by the correctness theorem. *)
 
 (** Equal attributes, different labels: vertices 0 and 4. *)
 Example ex_unfair_eps0 :
-  check_dist ex_dataset (attr_dist l1 ex_graph) 0 = Unfair 0 4.
+  check_dist ex_dataset (attr_dist sum_abs_diff ex_graph) 0 = Unfair 0 4.
 Proof. reflexivity. Qed.
 
 Example ex_violation_eps0 :
   violation (num_vertices ex_graph) (label ex_dataset)
-            (within (attr_dist l1 ex_graph) 0) 0 4.
+            (within (attr_dist sum_abs_diff ex_graph) 0) 0 4.
 Proof.
-  pose proof (check_dist_correct ex_dataset (attr_dist l1 ex_graph) 0) as H.
+  pose proof (check_dist_correct ex_dataset (attr_dist sum_abs_diff ex_graph) 0) as H.
   rewrite ex_unfair_eps0 in H. exact (proj2 H).
 Qed.
 
@@ -210,20 +211,20 @@ Definition ex_fair_dataset : dataset := {|
 |}.
 
 Example ex_fair_eps0 :
-  check_dist ex_fair_dataset (attr_dist l1 ex_graph) 0 = Fair.
+  check_dist ex_fair_dataset (attr_dist sum_abs_diff ex_graph) 0 = Fair.
 Proof. reflexivity. Qed.
 
 Example ex_fair_ds_eps0 :
-  fair_ds ex_fair_dataset (within (attr_dist l1 ex_graph) 0).
+  fair_ds ex_fair_dataset (within (attr_dist sum_abs_diff ex_graph) 0).
 Proof.
-  pose proof (check_dist_correct ex_fair_dataset (attr_dist l1 ex_graph) 0) as H.
+  pose proof (check_dist_correct ex_fair_dataset (attr_dist sum_abs_diff ex_graph) 0) as H.
   rewrite ex_fair_eps0 in H. exact (proj2 H).
 Qed.
 
 (** A larger threshold makes more pairs similar: at [eps = 1] the
     same dataset is unfair, first at (0, 1) (distance 1). *)
 Example ex_unfair_eps1 :
-  check_dist ex_fair_dataset (attr_dist l1 ex_graph) 1 = Unfair 0 1.
+  check_dist ex_fair_dataset (attr_dist sum_abs_diff ex_graph) 1 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
 (** One label too few: ill-formed, whatever the distance. *)
@@ -376,7 +377,7 @@ Qed.
 
     FTU uses all positions but the sensitive ones. It is one example
     notion: a metric in the sense of Dwork et al. may also use the
-    sensitive attribute, as the checks with [attr_dist l1] over all
+    sensitive attribute, as the checks with [attr_dist sum_abs_diff] over all
     attributes do. *)
 
 Definition ftu_graph : graph := {|
@@ -399,35 +400,35 @@ Proof. reflexivity. Qed.
 
 (** FTU, [eps = 0]: vertices 0 and 1 agree off the sensitive position
     and are labelled differently. *)
-Example ftu_unfair_eps0 : check_ftu D_ftu [2] 0 = Unfair 0 1.
+Example ftu_unfair_eps0 : check_ftu D_ftu sum_abs_diff [2] 0 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
 (** All attributes, [eps = 0]: no two vertices are similar, so the
     dataset is fair. *)
 Example ftu_all_fair_eps0 :
-  check_dist D_ftu (attr_dist l1 (ds_graph D_ftu)) 0 = Fair.
+  check_dist D_ftu (attr_dist sum_abs_diff (ds_graph D_ftu)) 0 = Fair.
 Proof. reflexivity. Qed.
 
 (** All attributes, [eps = 1]: vertices 0 and 1 have distance 1 and
     are similar again. *)
 Example ftu_all_unfair_eps1 :
-  check_dist D_ftu (attr_dist l1 (ds_graph D_ftu)) 1 = Unfair 0 1.
+  check_dist D_ftu (attr_dist sum_abs_diff (ds_graph D_ftu)) 1 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
 (** From the computed verdict to a statement about the relation. *)
 Lemma ftu_violation_eps0 :
   violation (num_vertices (ds_graph D_ftu)) (label D_ftu)
-            (within (ftu_dist (ds_graph D_ftu) [2]) 0) 0 1.
+            (within (ftu_dist (ds_graph D_ftu) sum_abs_diff [2]) 0) 0 1.
 Proof.
-  pose proof (check_ftu_correct D_ftu [2] 0) as H.
+  pose proof (check_ftu_correct D_ftu sum_abs_diff [2] 0) as H.
   rewrite ftu_unfair_eps0 in H. exact (proj2 H).
 Qed.
 
 (** And the fair verdict, through the iff. *)
 Lemma ftu_all_fair_ds_eps0 :
-  fair_ds D_ftu (within (attr_dist l1 (ds_graph D_ftu)) 0).
+  fair_ds D_ftu (within (attr_dist sum_abs_diff (ds_graph D_ftu)) 0).
 Proof.
-  apply (check_dist_fair_iff D_ftu (attr_dist l1 (ds_graph D_ftu)) 0 D_ftu_wf).
+  apply (check_dist_fair_iff D_ftu (attr_dist sum_abs_diff (ds_graph D_ftu)) 0 D_ftu_wf).
   reflexivity.
 Qed.
 

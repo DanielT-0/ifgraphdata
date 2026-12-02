@@ -74,3 +74,12 @@ Lemma within_mono : forall n d eps eps',
 Proof.
   intros n d eps eps' Hle i j _ _ H. unfold within in *. lia.
 Qed.
+
+(** At eps = 0 a distance with the triangle inequality gives a
+    transitive relation (with zero diagonal and symmetry: an equivalence). *)
+Lemma within_0_trans : forall n d,
+  dist_triangle n d -> trans_on n (within d 0).
+Proof.
+  intros n d Ht i j k Hi Hj Hk Hij Hjk. unfold within in *.
+  pose proof (Ht i j k Hi Hj Hk). lia.
+Qed.

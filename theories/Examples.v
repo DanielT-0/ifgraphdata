@@ -433,6 +433,24 @@ Proof.
 Qed.
 
 (* ================================================================= *)
+(** ** The comparison functions
+
+    The vectors of vertices 0 and 3 of [D_ftu], [[1; 0; 0]] and
+    [[3; 3; 1]], differ by 2, 3 and 1. With [within] and threshold
+    [eps]: [sum_abs_diff] bounds the total difference by [eps],
+    [max_abs_diff] keeps every attribute within [eps], and
+    [count_diff] lets at most [eps] attributes differ. *)
+
+Example cmp_sum_abs_diff : sum_abs_diff [1; 0; 0] [3; 3; 1] = 6.
+Proof. reflexivity. Qed.
+
+Example cmp_max_abs_diff : max_abs_diff [1; 0; 0] [3; 3; 1] = 3.
+Proof. reflexivity. Qed.
+
+Example cmp_count_diff : count_diff [1; 0; 0] [3; 3; 1] = 3.
+Proof. reflexivity. Qed.
+
+(* ================================================================= *)
 (** ** Automorphic equivalence vs. colour refinement: a triangle and a 4-cycle
 
     Seven vertices, all attributes [[0]]. A triangle 0-1-2 and,

@@ -322,7 +322,7 @@ Proof. apply CR_1_degree. reflexivity. Qed.
 (** The boolean specification and the colour test agree on all pairs
     for the uniform colouring. *)
 Definition cr_spec_matrix (k : nat) : list bool :=
-  map (fun '(i, j) => cr_specb ex_graph (fun _ => []) k i j) all_pairs.
+  map (fun '(i, j) => cr_spec ex_graph (fun _ => []) k i j) all_pairs.
 
 Definition crfromb_matrix (k : nat) : list bool :=
   map (fun '(i, j) => crfromb ex_graph (fun _ => []) k i j) all_pairs.

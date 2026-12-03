@@ -53,8 +53,8 @@ Print Assumptions check_cr_fair_iff.
 Check crfrom_decides.
 Print Assumptions crfrom_decides.
 
-Check cr_specb_iff.
-Print Assumptions cr_specb_iff.
+Check cr_spec_iff.
+Print Assumptions cr_spec_iff.
 
 Check CR_1_degree.
 Print Assumptions CR_1_degree.

@@ -1,7 +1,7 @@
 (** * CRAlgorithm
 
-    Colour refinement by iteration (thesis Sec. 6.2) and its
-    correctness against the specification [CRfrom] (Sec. 6.3).
+    Colour refinement by iteration and its
+    correctness against the specification [cr_spec] (thesis Ch. 5).
 
     Colours are natural numbers. One round gives every vertex a
     signature, its own colour followed by one neighbour count per
@@ -9,8 +9,8 @@
     a number ([relabel]). The test [crfromb] compares the colours after
     [k] rounds.
 
-    Headline theorems: [crfrom_decides] and [CR_decides]. The proof
-    goes through the boolean [cr_specb] of [CRSpec].
+    Headline theorems: [crfrom_decides] and [CR_decides]. Both are stated
+    against the trusted [cr_spec] of [CRSpec].
 
     Colour refinement reaches the checker as a distance: [d_cr g k] is 0 if the
     colours after [k] rounds agree and 1 otherwise; the colouring is
@@ -141,24 +141,24 @@ Qed.
 (* ================================================================= *)
 (** ** Correctness *)
 
-(** The colour test agrees with [cr_specb] on the vertices. *)
+(** The colour test agrees with [cr_spec] on the vertices. *)
 Theorem cr_colouring_correct : forall g c0 k v w,
   v < num_vertices g -> w < num_vertices g ->
-  crfromb g c0 k v w = cr_specb g c0 k v w.
+  crfromb g c0 k v w = cr_spec g c0 k v w.
 Proof.
   intros g c0 k. unfold crfromb.
-  induction k as [| k IH]; intros v w Hv Hw; cbn [cr_colouring cr_specb].
+  induction k as [| k IH]; intros v w Hv Hw; cbn [cr_colouring cr_spec].
   - now apply relabel_tab_eq.
   - now apply step_correct.
 Qed.
 
 (** The colour test decides the specification. *)
 Theorem crfrom_decides : forall g c0 k,
-  decides (num_vertices g) (CRfrom g c0 k) (crfromb g c0 k).
+  decides (num_vertices g) (fun i j => cr_spec g c0 k i j = true) (crfromb g c0 k).
 Proof.
   intros g c0 k. split; intros i j Hi Hj H.
-  - apply cr_specb_iff. now rewrite <- cr_colouring_correct.
-  - rewrite cr_colouring_correct by assumption. now apply cr_specb_iff.
+  - now rewrite <- cr_colouring_correct.
+  - now rewrite cr_colouring_correct.
 Qed.
 
 Theorem CR_decides : forall g k,

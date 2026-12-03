@@ -52,10 +52,10 @@ Proof.
   - simpl. symmetry. now apply Hc0.
   - cbn [CRfrom]. split; [now apply IH |]. intros v Hv.
     set (P := fun x => CRfrom g c0 k x v).
-    exists (count (fun x => cr_specb g c0 k x v) (neighbours g u)).
+    exists (count (fun x => cr_spec g c0 k x v) (neighbours g u)).
     assert (Hu' : card P (neighbours g u)
-                    (count (fun x => cr_specb g c0 k x v) (neighbours g u)))
-      by (apply card_count; intros x _; apply cr_specb_iff).
+                    (count (fun x => cr_spec g c0 k x v) (neighbours g u)))
+      by (apply card_count; intros x _; apply cr_spec_iff).
     split; [exact Hu' |].
     apply (card_perm P (map phi (neighbours g u))).
     { apply Permutation_sym. now apply aut_neighbours. }
@@ -70,7 +70,7 @@ Theorem Aut_sub_CR : forall g k,
   sub_on (num_vertices g) (Aut g) (CR g k).
 Proof.
   intros g k i j Hi _ (_ & phi & Haut & <-).
-  unfold CR. apply aut_CRfrom; auto.
+  apply CR_iff. apply aut_CRfrom; auto.
 Qed.
 
 Corollary CR_fair_Aut_fair : forall D k,

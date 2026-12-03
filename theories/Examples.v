@@ -403,6 +403,10 @@ Proof. reflexivity. Qed.
 Example ftu_unfair_eps0 : check_ftu D_ftu sum_abs_diff [2] 0 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
+(** Position 3 is not an attribute position ([dim = 3]): ill-formed. *)
+Example ftu_bad_sens : check_ftu D_ftu sum_abs_diff [3] 0 = IllFormed.
+Proof. reflexivity. Qed.
+
 (** All attributes, [eps = 0]: no two vertices are similar, so the
     dataset is fair. *)
 Example ftu_all_fair_eps0 :
@@ -421,7 +425,7 @@ Lemma ftu_violation_eps0 :
             (within (ftu_dist sum_abs_diff [2] (ds_graph D_ftu)) 0) 0 1.
 Proof.
   pose proof (check_ftu_correct D_ftu sum_abs_diff [2] 0) as H.
-  rewrite ftu_unfair_eps0 in H. exact (proj2 H).
+  rewrite ftu_unfair_eps0 in H. exact (proj2 (proj2 H)).
 Qed.
 
 (** And the fair verdict, through the iff. *)

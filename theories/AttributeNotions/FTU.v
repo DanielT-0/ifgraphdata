@@ -40,9 +40,11 @@ Definition unaware (dim : nat) (sens : list nat) : list nat :=
 Definition ftu_dist (f : attr_cmp) (sens : list nat) (g : graph) : dist :=
   attr_dist (apply_on f (unaware (dim g) sens)) g.
 
-(** Two attribute vectors agree off the sensitive positions. *)
-Definition agree_off (dim : nat) (sens : list nat) (x x' : list nat) : Prop :=
-  forall k, k < dim -> ~ In k sens -> nth k x 0 = nth k x' 0.
+(** Inputs: [sens]: sensitive attribute positions; [x], [x']:
+    attribute vectors. The two vectors are equal at every position
+    outside [sens]. *)
+Definition same_except (sens : list nat) (x x' : list nat) : Prop :=
+  forall k, ~ In k sens -> nth k x 0 = nth k x' 0.
 
 (* ================================================================= *)
 (* ================================================================= *)
@@ -81,26 +83,26 @@ Proof. intros f sens g Hf. apply attr_dist_apply_on_triangle, Hf. Qed.
 (* ================================================================= *)
 (** ** Sensitive attributes do not matter *)
 
-Lemma project_agree_off : forall dim sens x x',
-  agree_off dim sens x x' ->
+Lemma project_same_except : forall dim sens x x',
+  same_except sens x x' ->
   project (unaware dim sens) x = project (unaware dim sens) x'.
 Proof.
   intros dim sens x x' H. unfold project. apply map_ext_in.
-  intros k Hk. apply in_unaware_iff in Hk as [Hk Hs]. exact (H k Hk Hs).
+  intros k Hk. apply in_unaware_iff in Hk as [_ Hs]. exact (H k Hs).
 Qed.
 
 (** Two graphs of the same dimension whose attribute vectors of [i]
-    and [j] agree off the sensitive positions give the same FTU
-    distance of [i] and [j]. *)
+    and [j] are the same except at the sensitive positions give the
+    same FTU distance of [i] and [j]. *)
 Lemma ftu_dist_sens_irrelevant : forall g g' f sens i j,
   dim g = dim g' ->
-  agree_off (dim g) sens (attr g i) (attr g' i) ->
-  agree_off (dim g) sens (attr g j) (attr g' j) ->
+  same_except sens (attr g i) (attr g' i) ->
+  same_except sens (attr g j) (attr g' j) ->
   ftu_dist f sens g i j = ftu_dist f sens g' i j.
 Proof.
   intros g g' f sens i j Hdim Hi Hj. unfold ftu_dist, attr_dist, apply_on.
   rewrite <- Hdim.
-  now rewrite (project_agree_off _ _ _ _ Hi), (project_agree_off _ _ _ _ Hj).
+  now rewrite (project_same_except _ _ _ _ Hi), (project_same_except _ _ _ _ Hj).
 Qed.
 
 (* ================================================================= *)
@@ -108,32 +110,66 @@ Qed.
 (** * Part C: the check for FTU
 
     Dataset, comparison function, sensitive positions and threshold
-    in, verdict out. A pair
-    is a violation iff it is similar (FTU distance at most [eps]) and
-    labelled differently; pairs further apart impose nothing. *)
+    in, verdict out. The check first tests that every sensitive
+    position is an attribute position ([s < dim]); if not, the input
+    is ill-formed. Otherwise a pair is a violation iff it is similar
+    (FTU distance at most [eps]) and labelled differently; pairs
+    further apart impose nothing. *)
 
+(** Inputs: [D]: dataset; [f]: comparison function; [sens]:
+    sensitive attribute positions; [eps]: threshold. *)
 Definition check_ftu (D : dataset) (f : attr_cmp)
                      (sens : list nat) (eps : nat) : verdict :=
-  check_dist D (ftu_dist f sens (ds_graph D)) eps.
+  if forallb (fun s => s <? dim (ds_graph D)) sens
+  then check_dist D (ftu_dist f sens (ds_graph D)) eps
+  else IllFormed.
+
+Lemma sens_valid_iff : forall n sens,
+  forallb (fun s => s <? n) sens = true <-> (forall s, In s sens -> s < n).
+Proof.
+  intros n sens. rewrite forallb_forall.
+  split; intros H s Hs; apply Nat.ltb_lt; auto.
+Qed.
+
+Lemma sens_invalid_iff : forall n sens,
+  forallb (fun s => s <? n) sens = false <-> (exists s, In s sens /\ n <= s).
+Proof.
+  intros n sens. rewrite <- not_true_iff_false, sens_valid_iff. split.
+  - intros H. induction sens as [| s rest IH].
+    + exfalso. apply H. intros s [].
+    + destruct (Nat.lt_ge_cases s n) as [Hs | Hs].
+      * destruct IH as (s' & Hin & Hle).
+        { intros H'. apply H. intros x [<- | Hx]; auto. }
+        exists s'. split; [now right | exact Hle].
+      * exists s. split; [now left | exact Hs].
+  - intros (s & Hin & Hle) H. specialize (H s Hin). lia.
+Qed.
 
 (** One guarantee per verdict. *)
 Theorem check_ftu_correct : forall D f sens eps,
   match check_ftu D f sens eps with
-  | Fair       => wf_dataset D /\ fair_ds D (within (ftu_dist f sens (ds_graph D)) eps)
-  | Unfair i j => wf_dataset D /\
+  | Fair       => wf_dataset D /\ (forall s, In s sens -> s < dim (ds_graph D)) /\
+                  fair_ds D (within (ftu_dist f sens (ds_graph D)) eps)
+  | Unfair i j => wf_dataset D /\ (forall s, In s sens -> s < dim (ds_graph D)) /\
                   violation (num_vertices (ds_graph D)) (label D)
                             (within (ftu_dist f sens (ds_graph D)) eps) i j
-  | IllFormed  => ~ wf_dataset D
+  | IllFormed  => ~ wf_dataset D \/ exists s, In s sens /\ dim (ds_graph D) <= s
   end.
 Proof.
-  intros D f sens eps.
-  exact (check_dist_correct D (ftu_dist f sens (ds_graph D)) eps).
+  intros D f sens eps. unfold check_ftu.
+  destruct (forallb (fun s => s <? dim (ds_graph D)) sens) eqn:Hs.
+  - rewrite sens_valid_iff in Hs.
+    pose proof (check_dist_correct D (ftu_dist f sens (ds_graph D)) eps) as H.
+    destruct (check_dist D (ftu_dist f sens (ds_graph D)) eps); try tauto.
+  - right. now apply sens_invalid_iff.
 Qed.
 
-Theorem check_ftu_fair_iff : forall D f sens eps, wf_dataset D ->
+Theorem check_ftu_fair_iff : forall D f sens eps,
+  wf_dataset D -> (forall s, In s sens -> s < dim (ds_graph D)) ->
   (check_ftu D f sens eps = Fair <->
    fair_ds D (within (ftu_dist f sens (ds_graph D)) eps)).
 Proof.
-  intros D f sens eps Hwf.
+  intros D f sens eps Hwf Hs. unfold check_ftu.
+  apply sens_valid_iff in Hs. rewrite Hs.
   exact (check_dist_fair_iff D (ftu_dist f sens (ds_graph D)) eps Hwf).
 Qed.

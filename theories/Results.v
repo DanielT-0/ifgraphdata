@@ -20,6 +20,12 @@ Print Assumptions check_dist_correct.
 Check check_dist_fair_iff.
 Print Assumptions check_dist_fair_iff.
 
+Check check_table_correct.
+Print Assumptions check_table_correct.
+
+Check check_table_fair_iff.
+Print Assumptions check_table_fair_iff.
+
 Check fair_union.
 Print Assumptions fair_union.
 

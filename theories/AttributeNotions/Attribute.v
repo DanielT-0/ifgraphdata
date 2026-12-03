@@ -45,25 +45,25 @@ Definition abs_diff (a b : nat) : nat := (a - b) + (b - a).
     [xs], [ys]. They truncate to the shorter list; the triangle law
     assumes equal lengths. *)
 
-(** Sum of the absolute differences, position by position. *)
-Definition sum_abs_diff : attr_cmp :=
-  fix sum_abs_diff (xs ys : list nat) {struct xs} : nat :=
+(** A comparison function ([attr_cmp]): the sum of the absolute
+    differences, position by position. *)
+Fixpoint sum_abs_diff (xs ys : list nat) : nat :=
   match xs, ys with
   | x :: xs', y :: ys' => abs_diff x y + sum_abs_diff xs' ys'
   | _, _ => 0
   end.
 
-(** Largest absolute difference at any position. *)
-Definition max_abs_diff : attr_cmp :=
-  fix max_abs_diff (xs ys : list nat) {struct xs} : nat :=
+(** A comparison function ([attr_cmp]): the largest absolute
+    difference at any position. *)
+Fixpoint max_abs_diff (xs ys : list nat) : nat :=
   match xs, ys with
   | x :: xs', y :: ys' => Nat.max (abs_diff x y) (max_abs_diff xs' ys')
   | _, _ => 0
   end.
 
-(** Number of positions where the vectors differ. *)
-Definition count_diff : attr_cmp :=
-  fix count_diff (xs ys : list nat) {struct xs} : nat :=
+(** A comparison function ([attr_cmp]): the number of positions
+    where the vectors differ. *)
+Fixpoint count_diff (xs ys : list nat) : nat :=
   match xs, ys with
   | x :: xs', y :: ys' => (if Nat.eqb x y then 0 else 1) + count_diff xs' ys'
   | _, _ => 0

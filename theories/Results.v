@@ -62,9 +62,6 @@ Print Assumptions CR_decides.
 Check CR_1_degree.
 Print Assumptions CR_1_degree.
 
-Check CRfrom_trans.
-Print Assumptions CRfrom_trans.
-
 Check CR_equiv.
 Print Assumptions CR_equiv.
 

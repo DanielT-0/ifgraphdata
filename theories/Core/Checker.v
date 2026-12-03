@@ -2,6 +2,11 @@
 
     The verified fairness checker (thesis Ch. 4).
 
+    Part A holds the only trusted definition: the type [verdict] of
+    the checker's answers. Everything else is Part B: either proved,
+    or (the search and the checks) covered by a theorem with one
+    guarantee per verdict, so it need not be trusted.
+
     Boolean tests are internal to this file. A test [brel] is a
     separate object from the relation [rel] it is meant to compute;
     that a test decides a relation on the vertices [i, j < n] is an
@@ -26,6 +31,20 @@
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness.
+
+(* ================================================================= *)
+(* ================================================================= *)
+(** * Part A: trusted definitions *)
+
+(** The checker's answer. Constructors: [IllFormed]: the input is
+    rejected; [Unfair i j]: the pair of vertices [i], [j] is reported
+    as a violation; [Fair]: no violation. *)
+Inductive verdict := IllFormed | Unfair (i j : nat) | Fair.
+
+(* ================================================================= *)
+(* ================================================================= *)
+(** * Part B: proved or covered by a per-verdict theorem
+    (nothing below is trusted) *)
 
 (* ================================================================= *)
 (** ** Boolean tests *)
@@ -177,8 +196,6 @@ End Checker.
     [check_dataset] takes a boolean test. It is not the user
     interface: users call [check_dist] below (or a notion's own
     [check_*], which goes through [check_dist]). *)
-
-Inductive verdict := IllFormed | Unfair (i j : nat) | Fair.
 
 (** Inputs: [D]: dataset; [r]: boolean similarity test. *)
 Definition check_dataset (D : dataset) (r : brel) : verdict :=

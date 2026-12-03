@@ -503,7 +503,7 @@ Qed.
 (** 0 lies on a triangle, 3 does not, so they are not automorphic. *)
 Lemma ex_c3c4_not_aut : ~ Aut g_c3c4 0 3.
 Proof.
-  intros H. apply Aut_in_triangle in H.
+  intros H. apply Aut_in_triangle in H; [| cbn; lia].
   assert (H0 : in_triangle g_c3c4 0) by (apply in_triangleb_iff; reflexivity).
   apply H, in_triangleb_iff in H0. discriminate.
 Qed.
@@ -521,7 +521,7 @@ Lemma ex_c3c4_aut_fair : fair_ds D_c3c4 (Aut g_c3c4).
 Proof.
   intros i j Hi Hj H.
   rewrite (c3c4_label_triangle i Hi), (c3c4_label_triangle j Hj).
-  apply Aut_in_triangle in H.
+  apply Aut_in_triangle in H; [| exact Hi].
   destruct (in_triangleb_spec g_c3c4 i), (in_triangleb_spec g_c3c4 j);
     tauto || reflexivity.
 Qed.

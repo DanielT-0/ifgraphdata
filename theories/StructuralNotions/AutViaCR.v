@@ -69,7 +69,7 @@ Qed.
 Theorem Aut_sub_CR : forall g k,
   sub_on (num_vertices g) (Aut g) (CR g k).
 Proof.
-  intros g k i j Hi _ (_ & phi & Haut & <-).
+  intros g k i j Hi _ (phi & Haut & <-).
   apply CR_iff. apply aut_CRfrom; auto.
 Qed.
 

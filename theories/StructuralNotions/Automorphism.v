@@ -29,7 +29,7 @@ Definition is_automorphism (g : graph) (phi : nat -> nat) : Prop :=
 
 (** Structural automorphic equivalence. *)
 Definition Aut (g : graph) : rel :=
-  fun i j => i < num_vertices g /\ exists phi, is_automorphism g phi /\ phi i = j.
+  fun i j => exists phi, is_automorphism g phi /\ phi i = j.
 
 (* ================================================================= *)
 (* ================================================================= *)
@@ -106,28 +106,28 @@ Qed.
 
 (** The image of a vertex is a vertex. *)
 Lemma Aut_bounded : forall g i j,
-  Aut g i j -> i < num_vertices g /\ j < num_vertices g.
+  i < num_vertices g -> Aut g i j -> j < num_vertices g.
 Proof.
-  intros g i j (Hi & phi & (Hr & _) & <-). auto.
+  intros g i j Hi (phi & (Hr & _) & <-). auto.
 Qed.
 
 Theorem Aut_refl : forall g, refl_on (num_vertices g) (Aut g).
 Proof.
-  intros g i Hi. split; [exact Hi |].
+  intros g i _.
   exists (fun i => i). split; [apply id_automorphism | reflexivity].
 Qed.
 
 Theorem Aut_sym : forall g, sym_on (num_vertices g) (Aut g).
 Proof.
-  intros g i j Hi Hj (_ & phi & Haut & <-). split; [exact Hj |].
+  intros g i j Hi _ (phi & Haut & <-).
   exists (inv_aut g phi). split; [now apply inv_automorphism |].
   now apply inv_aut_left.
 Qed.
 
 Theorem Aut_trans : forall g, trans_on (num_vertices g) (Aut g).
 Proof.
-  intros g i j l Hi _ _ (_ & phi & H1 & <-) (_ & psi & H2 & <-).
-  split; [exact Hi |]. exists (fun x => psi (phi x)).
+  intros g i j l _ _ _ (phi & H1 & <-) (psi & H2 & <-).
+  exists (fun x => psi (phi x)).
   split; [now apply compose_automorphism | reflexivity].
 Qed.
 
@@ -204,12 +204,12 @@ Qed.
 
 (** Automorphic vertices are both on a triangle or both not. *)
 Theorem Aut_in_triangle : forall g i j,
-  Aut g i j -> (in_triangle g i <-> in_triangle g j).
+  i < num_vertices g -> Aut g i j -> (in_triangle g i <-> in_triangle g j).
 Proof.
-  intros g i j H. destruct (Aut_bounded g i j H) as [Hi Hj].
+  intros g i j Hi H. pose proof (Aut_bounded g i j Hi H) as Hj.
   pose proof (Aut_sym g i j Hi Hj H) as H'.
-  destruct H as (_ & phi & Haut & <-).
-  destruct H' as (_ & psi & Haut' & Epsi).
+  destruct H as (phi & Haut & <-).
+  destruct H' as (psi & Haut' & Epsi).
   split; intros Ht.
   - now apply aut_in_triangle.
   - rewrite <- Epsi. now apply aut_in_triangle.

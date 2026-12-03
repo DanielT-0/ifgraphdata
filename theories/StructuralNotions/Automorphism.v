@@ -131,6 +131,12 @@ Proof.
   split; [now apply compose_automorphism | reflexivity].
 Qed.
 
+(** [Aut g] is an equivalence relation on the vertices. *)
+Theorem Aut_equiv : forall g, equiv_on (num_vertices g) (Aut g).
+Proof.
+  intros g. split; [apply Aut_refl | split; [apply Aut_sym | apply Aut_trans]].
+Qed.
+
 (* ================================================================= *)
 (** ** Neighbours *)
 

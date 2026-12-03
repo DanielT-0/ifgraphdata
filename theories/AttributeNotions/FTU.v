@@ -151,8 +151,7 @@ Theorem check_ftu_correct : forall D f sens eps,
   | Fair       => wf_dataset D /\ (forall s, In s sens -> s < dim (ds_graph D)) /\
                   fair_ds D (within (ftu_dist f sens (ds_graph D)) eps)
   | Unfair i j => wf_dataset D /\ (forall s, In s sens -> s < dim (ds_graph D)) /\
-                  violation (num_vertices (ds_graph D)) (label D)
-                            (within (ftu_dist f sens (ds_graph D)) eps) i j
+                  violation_ds D (within (ftu_dist f sens (ds_graph D)) eps) i j
   | IllFormed  => ~ wf_dataset D \/ exists s, In s sens /\ dim (ds_graph D) <= s
   end.
 Proof.

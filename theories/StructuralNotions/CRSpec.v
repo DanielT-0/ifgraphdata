@@ -210,6 +210,17 @@ Section Properties.
 
 End Properties.
 
+(** [CR g k] is an equivalence relation on the vertices. *)
+Theorem CR_equiv : forall g k, equiv_on (num_vertices g) (CR g k).
+Proof.
+  intros g k. repeat split.
+  - intros i Hi. apply CR_iff, CRfrom_refl, Hi.
+  - intros i j Hi Hj H. apply CR_iff. apply CR_iff in H.
+    exact (CRfrom_sym g _ k i j Hi Hj H).
+  - intros i j l Hi Hj Hl H1 H2. apply CR_iff. apply CR_iff in H1, H2.
+    exact (CRfrom_trans g _ k i j l Hi Hj Hl H1 H2).
+Qed.
+
 (** Round 0 of the structural notion relates all pairs. *)
 Theorem CR_0 : forall g i j, CR g 0 i j.
 Proof. reflexivity. Qed.

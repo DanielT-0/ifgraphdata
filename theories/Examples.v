@@ -196,8 +196,7 @@ Example ex_unfair_eps0 :
 Proof. reflexivity. Qed.
 
 Example ex_violation_eps0 :
-  violation (num_vertices ex_graph) (label ex_dataset)
-            (within (attr_dist sum_abs_diff ex_graph) 0) 0 4.
+  violation_ds ex_dataset (within (attr_dist sum_abs_diff ex_graph) 0) 0 4.
 Proof.
   pose proof (check_dist_correct ex_dataset (attr_dist sum_abs_diff ex_graph) 0) as H.
   rewrite ex_unfair_eps0 in H. exact (proj2 H).
@@ -333,7 +332,7 @@ Proof. vm_compute. reflexivity. Qed.
 
 (** From the computed verdict to a statement about the relation. *)
 Example ex_cr_violation_k3 :
-  violation (num_vertices ex_graph) (label ex_dataset) (CR ex_graph 3) 0 1.
+  violation_ds ex_dataset (CR ex_graph 3) 0 1.
 Proof.
   pose proof (check_cr_correct ex_dataset 3) as H.
   rewrite ex_cr_unfair_k3 in H. exact (proj2 H).
@@ -421,8 +420,7 @@ Proof. reflexivity. Qed.
 
 (** From the computed verdict to a statement about the relation. *)
 Lemma ftu_violation_eps0 :
-  violation (num_vertices (ds_graph D_ftu)) (label D_ftu)
-            (within (ftu_dist sum_abs_diff [2] (ds_graph D_ftu)) 0) 0 1.
+  violation_ds D_ftu (within (ftu_dist sum_abs_diff [2] (ds_graph D_ftu)) 0) 0 1.
 Proof.
   pose proof (check_ftu_correct D_ftu sum_abs_diff [2] 0) as H.
   rewrite ftu_unfair_eps0 in H. exact (proj2 (proj2 H)).
@@ -439,19 +437,19 @@ Qed.
 (* ================================================================= *)
 (** ** The comparison functions
 
-    The vectors of vertices 0 and 3 of [D_ftu], [[1; 0; 0]] and
-    [[3; 3; 1]], differ by 2, 3 and 1. With [within] and threshold
+    The vectors of vertices 0 and 2 of [D_ftu], [[1; 0; 0]] and
+    [[0; 3; 0]], differ by 1, 3 and 0. With [within] and threshold
     [eps]: [sum_abs_diff] bounds the total difference by [eps],
     [max_abs_diff] keeps every attribute within [eps], and
     [count_diff] lets at most [eps] attributes differ. *)
 
-Example cmp_sum_abs_diff : sum_abs_diff [1; 0; 0] [3; 3; 1] = 6.
+Example cmp_sum_abs_diff : sum_abs_diff [1; 0; 0] [0; 3; 0] = 4.
 Proof. reflexivity. Qed.
 
-Example cmp_max_abs_diff : max_abs_diff [1; 0; 0] [3; 3; 1] = 3.
+Example cmp_max_abs_diff : max_abs_diff [1; 0; 0] [0; 3; 0] = 3.
 Proof. reflexivity. Qed.
 
-Example cmp_count_diff : count_diff [1; 0; 0] [3; 3; 1] = 3.
+Example cmp_count_diff : count_diff [1; 0; 0] [0; 3; 0] = 2.
 Proof. reflexivity. Qed.
 
 (* ================================================================= *)

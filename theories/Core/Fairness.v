@@ -20,6 +20,9 @@ Definition violation (n : nat) (l : nat -> nat) (R : rel) (i j : nat) : Prop :=
 Definition fair_ds (D : dataset) (R : rel) : Prop :=
   fair (num_vertices (ds_graph D)) (label D) R.
 
+Definition violation_ds (D : dataset) (R : rel) (i j : nat) : Prop :=
+  violation (num_vertices (ds_graph D)) (label D) R i j.
+
 Lemma fair_iff_no_violation : forall n l R,
   fair n l R <-> forall i j, ~ violation n l R i j.
 Proof.

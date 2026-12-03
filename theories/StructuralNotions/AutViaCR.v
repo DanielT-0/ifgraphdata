@@ -92,8 +92,7 @@ Theorem certify_aut_correct : forall D k,
   match certify_aut D k with
   | Fair       => wf_dataset D /\ fair_ds D (Aut (ds_graph D))
   | Unfair i j => wf_dataset D /\
-                  violation (num_vertices (ds_graph D)) (label D)
-                            (CR (ds_graph D) k) i j
+                  violation_ds D (CR (ds_graph D) k) i j
   | IllFormed  => ~ wf_dataset D
   end.
 Proof.

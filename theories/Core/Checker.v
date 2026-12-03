@@ -203,7 +203,7 @@ Qed.
 Theorem check_dataset_unfair : forall D (R : rel) r i j,
   decides (num_vertices (ds_graph D)) R r ->
   check_dataset D r = Unfair i j ->
-  wf_dataset D /\ violation (num_vertices (ds_graph D)) (label D) R i j.
+  wf_dataset D /\ violation_ds D R i j.
 Proof.
   intros D R r i j [Hs _] H. unfold check_dataset in H.
   destruct (wf_datasetb D) eqn:Hwf; [| discriminate].
@@ -254,7 +254,7 @@ Theorem check_dist_correct : forall D d eps,
   match check_dist D d eps with
   | Fair       => wf_dataset D /\ fair_ds D (within d eps)
   | Unfair i j => wf_dataset D /\
-                  violation (num_vertices (ds_graph D)) (label D) (within d eps) i j
+                  violation_ds D (within d eps) i j
   | IllFormed  => ~ wf_dataset D
   end.
 Proof.

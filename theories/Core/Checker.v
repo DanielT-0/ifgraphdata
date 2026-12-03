@@ -2,8 +2,10 @@
 
     The verified fairness checker (thesis Ch. 4).
 
-    Part A holds the only trusted definition: the type [verdict] of
-    the checker's answers. Everything else is Part B: either proved,
+    Part A holds the trusted definitions: the type [verdict] of the
+    checker's answers, and for a distance given as a table, the
+    distance [table_dist] it reads and the shape [table_wf] it must
+    have. Everything else is Part B: either proved,
     or (the search and the checks) covered by a theorem with one
     guarantee per verdict, so it need not be trusted.
 
@@ -25,8 +27,12 @@
     also tests well-formedness of the input, so a verdict carries an
     end-to-end guarantee.
 
-    The user interface is [check_dist]: a dataset, a distance and a
-    threshold. Its theorems are stated over the relation alone. *)
+    The user interface is [check_dist]: a dataset, a distance (any
+    Rocq function) and a threshold; and [check_table]: the same with
+    the distance given as a table, whose shape is checked first, so
+    the out-of-range default of [table_dist] is never read on
+    accepted input. Their theorems are stated over the relation
+    alone. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
@@ -40,6 +46,17 @@ From IFGraphData.Core Require Import Graph Similarity Fairness.
     rejected; [Unfair i j]: the pair of vertices [i], [j] is reported
     as a violation; [Fair]: no violation. *)
 Inductive verdict := IllFormed | Unfair (i j : nat) | Fair.
+
+(** Inputs: [T]: distance table, row [i] holds the distances from
+    vertex [i]; [i], [j]: vertices. Entry [j] of row [i]; [0] out of
+    range (never read on a table accepted by [table_wf]). *)
+Definition table_dist (T : list (list nat)) : dist :=
+  fun i j => nth j (nth i T []) 0.
+
+(** Inputs: [n]: number of vertices; [T]: distance table. [T] has
+    [n] rows, each of length [n]. *)
+Definition table_wf (n : nat) (T : list (list nat)) : Prop :=
+  length T = n /\ forall row, In row T -> length row = n.
 
 (* ================================================================= *)
 (* ================================================================= *)
@@ -290,4 +307,60 @@ Theorem check_dist_fair_iff : forall D d eps, wf_dataset D ->
 Proof.
   intros D d eps Hwf. unfold check_dist.
   apply check_dataset_fair_iff; [apply withinb_decides | exact Hwf].
+Qed.
+
+(* ================================================================= *)
+(** ** Entry point for a distance given as a table
+
+    The distance is a table [T] (row [i] holds the distances from
+    vertex [i]), read by [table_dist]. A table that is too short
+    would make [table_dist] read its default [0] for the missing
+    entries, silently. So the check first tests the shape
+    ([table_wf]) and answers [IllFormed] if it fails. No laws are
+    required of the table (no symmetry, no zero distance to itself,
+    no triangle inequality). *)
+
+Definition table_wfb (n : nat) (T : list (list nat)) : bool :=
+  (length T =? n) && forallb (fun row => length row =? n) T.
+
+Lemma table_wfb_iff : forall n T, table_wfb n T = true <-> table_wf n T.
+Proof.
+  intros n T. unfold table_wfb, table_wf.
+  rewrite andb_true_iff, Nat.eqb_eq, forallb_forall.
+  split; intros [Hl H]; split; auto; intros row Hrow; specialize (H row Hrow).
+  - now apply Nat.eqb_eq.
+  - now apply Nat.eqb_eq.
+Qed.
+
+(** Inputs: [D]: dataset; [T]: distance table; [eps]: threshold. *)
+Definition check_table (D : dataset) (T : list (list nat)) (eps : nat) : verdict :=
+  if table_wfb (num_vertices (ds_graph D)) T
+  then check_dist D (table_dist T) eps
+  else IllFormed.
+
+(** One guarantee per verdict. *)
+Theorem check_table_correct : forall D T eps,
+  match check_table D T eps with
+  | Fair       => wf_dataset D /\ table_wf (num_vertices (ds_graph D)) T /\
+                  fair_ds D (within (table_dist T) eps)
+  | Unfair i j => wf_dataset D /\ table_wf (num_vertices (ds_graph D)) T /\
+                  violation_ds D (within (table_dist T) eps) i j
+  | IllFormed  => ~ wf_dataset D \/ ~ table_wf (num_vertices (ds_graph D)) T
+  end.
+Proof.
+  intros D T eps. unfold check_table.
+  destruct (table_wfb (num_vertices (ds_graph D)) T) eqn:Ht.
+  - apply table_wfb_iff in Ht.
+    pose proof (check_dist_correct D (table_dist T) eps) as H.
+    destruct (check_dist D (table_dist T) eps); tauto.
+  - right. intro Hwf. apply table_wfb_iff in Hwf. congruence.
+Qed.
+
+Theorem check_table_fair_iff : forall D T eps,
+  wf_dataset D -> table_wf (num_vertices (ds_graph D)) T ->
+  (check_table D T eps = Fair <-> fair_ds D (within (table_dist T) eps)).
+Proof.
+  intros D T eps Hwf Ht. unfold check_table.
+  apply table_wfb_iff in Ht. rewrite Ht.
+  exact (check_dist_fair_iff D (table_dist T) eps Hwf).
 Qed.

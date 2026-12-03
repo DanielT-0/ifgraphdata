@@ -37,7 +37,7 @@ Definition unaware (dim : nat) (sens : list nat) : list nat :=
   filter (fun k => negb (existsb (Nat.eqb k) sens)) (seq 0 dim).
 
 (** The FTU distance: [f] on the non-sensitive positions only. *)
-Definition ftu_dist (g : graph) (f : list nat -> list nat -> nat) (sens : list nat) : dist :=
+Definition ftu_dist (f : attr_cmp) (sens : list nat) (g : graph) : dist :=
   attr_dist (apply_on f (unaware (dim g) sens)) g.
 
 (** Two attribute vectors agree off the sensitive positions. *)
@@ -66,17 +66,17 @@ Qed.
     All projected vectors have the same length, so no well-formedness
     is needed. *)
 
-Lemma ftu_dist_zero_diag : forall g f sens,
-  vec_zero_diag f -> dist_zero_diag (num_vertices g) (ftu_dist g f sens).
-Proof. intros g f sens Hf. apply attr_dist_zero_diag, apply_on_zero_diag, Hf. Qed.
+Lemma ftu_dist_self_zero : forall f sens g,
+  attr_cmp_self_zero f -> dist_self_zero (num_vertices g) (ftu_dist f sens g).
+Proof. intros f sens g Hf. apply attr_dist_self_zero, apply_on_self_zero, Hf. Qed.
 
-Lemma ftu_dist_sym : forall g f sens,
-  vec_sym f -> dist_sym (num_vertices g) (ftu_dist g f sens).
-Proof. intros g f sens Hf. apply attr_dist_sym, apply_on_sym, Hf. Qed.
+Lemma ftu_dist_sym : forall f sens g,
+  attr_cmp_sym f -> dist_sym (num_vertices g) (ftu_dist f sens g).
+Proof. intros f sens g Hf. apply attr_dist_sym, apply_on_sym, Hf. Qed.
 
-Lemma ftu_dist_triangle : forall g f sens,
-  vec_triangle f -> dist_triangle (num_vertices g) (ftu_dist g f sens).
-Proof. intros g f sens Hf. apply attr_dist_apply_on_triangle, Hf. Qed.
+Lemma ftu_dist_triangle : forall f sens g,
+  attr_cmp_triangle f -> dist_triangle (num_vertices g) (ftu_dist f sens g).
+Proof. intros f sens g Hf. apply attr_dist_apply_on_triangle, Hf. Qed.
 
 (* ================================================================= *)
 (** ** Sensitive attributes do not matter *)
@@ -96,7 +96,7 @@ Lemma ftu_dist_sens_irrelevant : forall g g' f sens i j,
   dim g = dim g' ->
   agree_off (dim g) sens (attr g i) (attr g' i) ->
   agree_off (dim g) sens (attr g j) (attr g' j) ->
-  ftu_dist g f sens i j = ftu_dist g' f sens i j.
+  ftu_dist f sens g i j = ftu_dist f sens g' i j.
 Proof.
   intros g g' f sens i j Hdim Hi Hj. unfold ftu_dist, attr_dist, apply_on.
   rewrite <- Hdim.
@@ -112,28 +112,28 @@ Qed.
     is a violation iff it is similar (FTU distance at most [eps]) and
     labelled differently; pairs further apart impose nothing. *)
 
-Definition check_ftu (D : dataset) (f : list nat -> list nat -> nat)
+Definition check_ftu (D : dataset) (f : attr_cmp)
                      (sens : list nat) (eps : nat) : verdict :=
-  check_dist D (ftu_dist (ds_graph D) f sens) eps.
+  check_dist D (ftu_dist f sens (ds_graph D)) eps.
 
 (** One guarantee per verdict. *)
 Theorem check_ftu_correct : forall D f sens eps,
   match check_ftu D f sens eps with
-  | Fair       => wf_dataset D /\ fair_ds D (within (ftu_dist (ds_graph D) f sens) eps)
+  | Fair       => wf_dataset D /\ fair_ds D (within (ftu_dist f sens (ds_graph D)) eps)
   | Unfair i j => wf_dataset D /\
                   violation (num_vertices (ds_graph D)) (label D)
-                            (within (ftu_dist (ds_graph D) f sens) eps) i j
+                            (within (ftu_dist f sens (ds_graph D)) eps) i j
   | IllFormed  => ~ wf_dataset D
   end.
 Proof.
   intros D f sens eps.
-  exact (check_dist_correct D (ftu_dist (ds_graph D) f sens) eps).
+  exact (check_dist_correct D (ftu_dist f sens (ds_graph D)) eps).
 Qed.
 
 Theorem check_ftu_fair_iff : forall D f sens eps, wf_dataset D ->
   (check_ftu D f sens eps = Fair <->
-   fair_ds D (within (ftu_dist (ds_graph D) f sens) eps)).
+   fair_ds D (within (ftu_dist f sens (ds_graph D)) eps)).
 Proof.
   intros D f sens eps Hwf.
-  exact (check_dist_fair_iff D (ftu_dist (ds_graph D) f sens) eps Hwf).
+  exact (check_dist_fair_iff D (ftu_dist f sens (ds_graph D)) eps Hwf).
 Qed.

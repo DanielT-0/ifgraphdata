@@ -9,7 +9,7 @@
     Design choices:
     - Data first, computed views second. A graph is plain data: a
       dimension, one attribute vector per vertex, and an edge list.
-      The vertices are [0 .. n-1], where [n = length (attrs g)].
+      The vertices are [0 .. n-1], where [n = length (vertex_attrs g)].
       Adjacency, neighbours and degree are computed from that data.
     - Graphs are undirected: [adj] accepts an edge in either
       orientation.
@@ -33,15 +33,15 @@ Import ListNotations.
 
 Record graph := {
   dim   : nat;                 (* length of every attribute vector *)
-  attrs : list (list nat);     (* attrs[i] is the vector of vertex i *)
+  vertex_attrs : list (list nat);     (* vertex_attrs[i] is the vector of vertex i *)
   edges : list (nat * nat)     (* undirected; duplicates allowed *)
 }.
 
 (** Number of vertices. *)
-Definition num_vertices (g : graph) : nat := length (attrs g).
+Definition num_vertices (g : graph) : nat := length (vertex_attrs g).
 
 (** Attribute vector of vertex [i]; the empty list out of range. *)
-Definition attr (g : graph) (i : nat) : list nat := nth i (attrs g) [].
+Definition attr (g : graph) (i : nat) : list nat := nth i (vertex_attrs g) [].
 
 Record dataset := {
   ds_graph  : graph;
@@ -71,7 +71,7 @@ Definition degree (g : graph) (i : nat) : nat := length (neighbours g i).
 
 (** Every attribute vector has length [dim g]. *)
 Definition attrs_dim (g : graph) : Prop :=
-  forall v, In v (attrs g) -> length v = dim g.
+  forall v, In v (vertex_attrs g) -> length v = dim g.
 
 (** Every edge endpoint is a vertex. *)
 Definition edges_bounded (g : graph) : Prop :=
@@ -90,7 +90,7 @@ Definition wf_dataset (D : dataset) : Prop :=
 (** Computable versions, one per condition. *)
 
 Definition attrs_dimb (g : graph) : bool :=
-  forallb (fun v => length v =? dim g) (attrs g).
+  forallb (fun v => length v =? dim g) (vertex_attrs g).
 
 Definition edges_boundedb (g : graph) : bool :=
   forallb (fun '(i, j) => (i <? num_vertices g) && (j <? num_vertices g))

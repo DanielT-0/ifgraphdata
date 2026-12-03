@@ -49,7 +49,7 @@ Proof. intros n R S T HRS HST i j Hi Hj H. auto. Qed.
 Definition dist := nat -> nat -> nat.
 Definition within (d : dist) (eps : nat) : rel := fun i j => d i j <= eps.
 
-Definition dist_zero_diag (n : nat) (d : dist) : Prop :=
+Definition dist_self_zero (n : nat) (d : dist) : Prop :=
   forall i, i < n -> d i i = 0.
 Definition dist_sym (n : nat) (d : dist) : Prop :=
   forall i j, i < n -> j < n -> d i j = d j i.
@@ -57,7 +57,7 @@ Definition dist_triangle (n : nat) (d : dist) : Prop :=
   forall i j k, i < n -> j < n -> k < n -> d i k <= d i j + d j k.
 
 Lemma within_refl : forall n d eps,
-  dist_zero_diag n d -> refl_on n (within d eps).
+  dist_self_zero n d -> refl_on n (within d eps).
 Proof.
   intros n d eps Hz i Hi. unfold within. rewrite (Hz i Hi). lia.
 Qed.

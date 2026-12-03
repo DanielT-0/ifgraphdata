@@ -9,7 +9,7 @@
     [complete_for]). For a distance with a threshold the test is
     [withinb d eps], and [withinb_decides] discharges the obligation.
 
-    [find_violation n label r] scans all pairs [i, j < n] and returns
+    [find_violation n l r] scans all pairs [i, j < n] and returns
     the first pair that the test [r] calls similar but that is labelled
     differently. It is proved once, for every test [r] and every
     relation [R], assuming only that [r] relates to [R]:
@@ -52,14 +52,14 @@ Qed.
 
 Section Checker.
   Variable n : nat.
-  Variable label : nat -> nat.
+  Variable l : nat -> nat.
   Variable r : brel.
 
   (* ----------------------------------------------------------------- *)
   (** ** The search *)
 
   (** [bad i j]: the test says similar, the labels differ. *)
-  Definition bad (i j : nat) : bool := r i j && negb (label i =? label j).
+  Definition bad (i j : nat) : bool := r i j && negb (l i =? l j).
 
   (** First [j < n] with [bad i j], if any. *)
   Definition find_col (i : nat) : option nat := find (bad i) (seq 0 n).
@@ -81,7 +81,7 @@ Section Checker.
   (** ** Facts about the search (no relation involved) *)
 
   Lemma bad_iff : forall i j,
-    bad i j = true <-> r i j = true /\ label i <> label j.
+    bad i j = true <-> r i j = true /\ l i <> l j.
   Proof.
     intros i j. unfold bad.
     now rewrite andb_true_iff, negb_true_iff, Nat.eqb_neq.
@@ -115,7 +115,7 @@ Section Checker.
       differently. *)
   Lemma find_violation_some : forall i j,
     find_violation = Some (i, j) ->
-    i < n /\ j < n /\ r i j = true /\ label i <> label j.
+    i < n /\ j < n /\ r i j = true /\ l i <> l j.
   Proof.
     intros i j H. unfold find_violation in H.
     destruct (search_rows_some _ _ _ H) as (Hin & Hj & Hb).
@@ -127,10 +127,10 @@ Section Checker.
       pairs. *)
   Lemma find_violation_none : forall i j,
     find_violation = None -> i < n -> j < n -> r i j = true ->
-    label i = label j.
+    l i = l j.
   Proof.
     intros i j H Hi Hj Hr. unfold find_violation in H.
-    destruct (Nat.eq_dec (label i) (label j)) as [E | E]; [exact E |].
+    destruct (Nat.eq_dec (l i) (l j)) as [E | E]; [exact E |].
     exfalso.
     assert (Hin : In i (seq 0 n)) by (rewrite in_seq; lia).
     pose proof (search_rows_none _ H i j Hin Hj) as Hb.
@@ -144,7 +144,7 @@ Section Checker.
   (** A counterexample needs only soundness of the test. *)
   Theorem find_violation_sound : forall (R : rel) i j,
     sound_for n R r -> find_violation = Some (i, j) ->
-    violation n label R i j.
+    violation n l R i j.
   Proof.
     intros R i j Hs H.
     destruct (find_violation_some i j H) as (Hi & Hj & Hr & Hne).
@@ -153,19 +153,19 @@ Section Checker.
 
   (** A "fair" result needs only completeness of the test. *)
   Theorem find_violation_complete : forall (R : rel),
-    complete_for n R r -> find_violation = None -> fair n label R.
+    complete_for n R r -> find_violation = None -> fair n l R.
   Proof.
     intros R Hc H i j Hi Hj HR.
     exact (find_violation_none i j H Hi Hj (Hc i j Hi Hj HR)).
   Qed.
 
   Theorem find_violation_none_iff : forall (R : rel),
-    decides n R r -> (find_violation = None <-> fair n label R).
+    decides n R r -> (find_violation = None <-> fair n l R).
   Proof.
     intros R [Hs Hc]. split.
     - exact (find_violation_complete R Hc).
     - intros Hfair. destruct find_violation as [[i j] |] eqn:E; [| reflexivity].
-      exfalso. apply (proj1 (fair_iff_no_violation n label R) Hfair i j).
+      exfalso. apply (proj1 (fair_iff_no_violation n l R) Hfair i j).
       exact (find_violation_sound R i j Hs E).
   Qed.
 

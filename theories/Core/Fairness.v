@@ -11,41 +11,41 @@
 From Stdlib Require Import Arith List.
 From IFGraphData.Core Require Import Graph Similarity.
 
-Definition fair (n : nat) (label : nat -> nat) (R : rel) : Prop :=
-  forall i j, i < n -> j < n -> R i j -> label i = label j.
+Definition fair (n : nat) (l : nat -> nat) (R : rel) : Prop :=
+  forall i j, i < n -> j < n -> R i j -> l i = l j.
 
-Definition violation (n : nat) (label : nat -> nat) (R : rel) (i j : nat) : Prop :=
-  i < n /\ j < n /\ R i j /\ label i <> label j.
+Definition violation (n : nat) (l : nat -> nat) (R : rel) (i j : nat) : Prop :=
+  i < n /\ j < n /\ R i j /\ l i <> l j.
 
 Definition fair_ds (D : dataset) (R : rel) : Prop :=
   fair (num_vertices (ds_graph D)) (label D) R.
 
-Lemma fair_iff_no_violation : forall n label R,
-  fair n label R <-> forall i j, ~ violation n label R i j.
+Lemma fair_iff_no_violation : forall n l R,
+  fair n l R <-> forall i j, ~ violation n l R i j.
 Proof.
-  intros n label R. split.
+  intros n l R. split.
   - intros H i j (Hi & Hj & HR & Hne). exact (Hne (H i j Hi Hj HR)).
   - intros H i j Hi Hj HR.
-    destruct (Nat.eq_dec (label i) (label j)) as [E | E]; [exact E |].
+    destruct (Nat.eq_dec (l i) (l j)) as [E | E]; [exact E |].
     exfalso. exact (H i j (conj Hi (conj Hj (conj HR E)))).
 Qed.
 
-Lemma fair_antitone : forall n label R S,
-  sub_on n R S -> fair n label S -> fair n label R.
-Proof. intros n label R S Hsub H i j Hi Hj HR. auto. Qed.
+Lemma fair_antitone : forall n l R S,
+  sub_on n R S -> fair n l S -> fair n l R.
+Proof. intros n l R S Hsub H i j Hi Hj HR. auto. Qed.
 
-Lemma fair_union : forall n label R S,
-  fair n label (rel_union R S) <-> fair n label R /\ fair n label S.
+Lemma fair_union : forall n l R S,
+  fair n l (rel_union R S) <-> fair n l R /\ fair n l S.
 Proof.
-  intros n label R S. unfold rel_union. split.
+  intros n l R S. unfold rel_union. split.
   - intros H. split; intros i j Hi Hj HR; apply H; auto.
   - intros [HR HS] i j Hi Hj [H | H]; auto.
 Qed.
 
 (** A violation of a relation is a violation of every larger one. *)
-Lemma violation_sub_on : forall n label R S i j,
-  sub_on n R S -> violation n label R i j -> violation n label S i j.
+Lemma violation_sub_on : forall n l R S i j,
+  sub_on n R S -> violation n l R i j -> violation n l S i j.
 Proof.
-  intros n label R S i j Hsub (Hi & Hj & HR & Hne).
+  intros n l R S i j Hsub (Hi & Hj & HR & Hne).
   repeat split; auto.
 Qed.

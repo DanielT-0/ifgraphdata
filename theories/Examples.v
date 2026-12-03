@@ -33,7 +33,7 @@ From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm Automorphis
 
 Definition ex_graph : graph := {|
   dim   := 2;
-  attrs := [[1; 0]; [1; 1]; [0; 1]; [2; 1]; [1; 0]; [0; 2]];
+  vertex_attrs := [[1; 0]; [1; 1]; [0; 1]; [2; 1]; [1; 0]; [0; 2]];
   edges := [(0, 1); (1, 2); (0, 2); (2, 3); (3, 4); (4, 5)]
 |}.
 
@@ -90,7 +90,7 @@ Proof. reflexivity. Qed.
 
 Definition dup_graph : graph := {|
   dim   := 2;
-  attrs := attrs ex_graph;
+  vertex_attrs := vertex_attrs ex_graph;
   edges := edges ex_graph ++ [(2, 1)]
 |}.
 
@@ -127,7 +127,7 @@ Proof. reflexivity. Qed.
 (** Vertex 3 has an attribute vector of length 3 instead of 2. *)
 Definition bad_dim : graph := {|
   dim   := 2;
-  attrs := [[1; 0]; [1; 1]; [0; 1]; [2; 1; 7]; [1; 0]; [0; 2]];
+  vertex_attrs := [[1; 0]; [1; 1]; [0; 1]; [2; 1; 7]; [1; 0]; [0; 2]];
   edges := edges ex_graph
 |}.
 
@@ -142,7 +142,7 @@ Proof. reflexivity. Qed.
 (** Edge (5, 6) points to vertex 6, which does not exist. *)
 Definition bad_edge : graph := {|
   dim   := 2;
-  attrs := attrs ex_graph;
+  vertex_attrs := vertex_attrs ex_graph;
   edges := edges ex_graph ++ [(5, 6)]
 |}.
 
@@ -157,7 +157,7 @@ Proof. reflexivity. Qed.
 (** Edge (2, 2) is a self-loop. *)
 Definition bad_loop : graph := {|
   dim   := 2;
-  attrs := attrs ex_graph;
+  vertex_attrs := vertex_attrs ex_graph;
   edges := edges ex_graph ++ [(2, 2)]
 |}.
 
@@ -382,7 +382,7 @@ Qed.
 
 Definition ftu_graph : graph := {|
   dim   := 3;
-  attrs := [[1; 0; 0]; [1; 0; 1]; [0; 3; 0]; [3; 3; 1]];
+  vertex_attrs := [[1; 0; 0]; [1; 0; 1]; [0; 3; 0]; [3; 3; 1]];
   edges := []
 |}.
 
@@ -418,7 +418,7 @@ Proof. reflexivity. Qed.
 (** From the computed verdict to a statement about the relation. *)
 Lemma ftu_violation_eps0 :
   violation (num_vertices (ds_graph D_ftu)) (label D_ftu)
-            (within (ftu_dist (ds_graph D_ftu) sum_abs_diff [2]) 0) 0 1.
+            (within (ftu_dist sum_abs_diff [2] (ds_graph D_ftu)) 0) 0 1.
 Proof.
   pose proof (check_ftu_correct D_ftu sum_abs_diff [2] 0) as H.
   rewrite ftu_unfair_eps0 in H. exact (proj2 H).
@@ -468,7 +468,7 @@ Proof. reflexivity. Qed.
 
 Definition g_c3c4 : graph := {|
   dim   := 1;
-  attrs := [[0]; [0]; [0]; [0]; [0]; [0]; [0]];
+  vertex_attrs := [[0]; [0]; [0]; [0]; [0]; [0]; [0]];
   edges := [(0, 1); (1, 2); (2, 0); (3, 4); (4, 5); (5, 6); (6, 3)]
 |}.
 

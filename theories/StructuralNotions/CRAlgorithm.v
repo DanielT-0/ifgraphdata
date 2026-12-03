@@ -168,7 +168,8 @@ Proof. intros g k. apply crfrom_decides. Qed.
 (* ================================================================= *)
 (** ** Colour refinement as a distance, and the check for CR *)
 
-(** 0 if the colours after [k] rounds agree, else 1. The colouring is
+(** Inputs: [g]: graph; [k]: number of rounds.
+    0 if the colours after [k] rounds agree, else 1. The colouring is
     computed once per graph, outside the per-pair function. *)
 Definition d_cr (g : graph) (k : nat) : dist :=
   let c := cr_colouring g (fun _ => []) k in
@@ -188,6 +189,7 @@ Proof.
   - rewrite (Hc i j Hi Hj H). lia.
 Qed.
 
+(** Inputs: [D]: dataset; [k]: number of rounds. *)
 Definition check_cr (D : dataset) (k : nat) : verdict :=
   check_dist D (d_cr (ds_graph D) k) 0.
 

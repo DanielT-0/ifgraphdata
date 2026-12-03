@@ -1,6 +1,6 @@
 (** * AutViaCR
 
-    Structural automorphic equivalence and colour refinement (thesis Sec. 7.6).
+    Structural automorphic equivalence and colour refinement (thesis Ch. 6).
 
     [Aut] has no decision procedure of its own here. Its check
     reuses the CR check and adds one proof, the inclusion
@@ -83,7 +83,8 @@ Qed.
 (* ================================================================= *)
 (** * Part 2: the check *)
 
-(** Check for Aut-fairness, obtained from the CR check. No new computation.
+(** Inputs: [D]: dataset; [k]: number of rounds.
+    Check for Aut-fairness, obtained from the CR check. No new computation.
     A Fair verdict proves Aut-fairness; an Unfair verdict is a CR-violation and
     says nothing about Aut. Proof: check_cr_correct + the inclusion. *)
 Definition certify_aut (D : dataset) (k : nat) : verdict := check_cr D k.

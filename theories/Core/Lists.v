@@ -1,18 +1,42 @@
 (** * Lists
 
-    Generic list functions and lemmas used by the colour refinement files: counting,
-    boolean equality of [nat] lists, deduplication and indexing of
-    lists of [nat] lists. No graph notions. *)
+    Generic list functions and lemmas used by the colour refinement
+    files. No graph notions.
+
+    Part A holds the trusted definitions used by the CR specification
+    ([CRSpec.cr_spec]): counting and boolean equality of [nat] lists.
+
+    Part B is proved: their basic facts, and deduplication and
+    indexing of lists of [nat] lists, which only the implementation
+    ([CRAlgorithm]) uses. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
 
 (* ================================================================= *)
-(** ** Counting *)
+(* ================================================================= *)
+(** * Part A: trusted definitions *)
 
-(** Number of elements of [l] that satisfy [p]. *)
+(** Inputs: [p]: test on elements; [l]: list. Number of elements of
+    [l] that satisfy [p]. *)
 Definition count (p : nat -> bool) (l : list nat) : nat :=
   length (filter p l).
+
+(** Inputs: [l1], [l2]: lists. [true] iff the lists are equal,
+    element by element. *)
+Fixpoint list_eqb (l1 l2 : list nat) : bool :=
+  match l1, l2 with
+  | [], [] => true
+  | a :: t1, b :: t2 => (a =? b) && list_eqb t1 t2
+  | _, _ => false
+  end.
+
+(* ================================================================= *)
+(* ================================================================= *)
+(** * Part B: proved (nothing below is trusted) *)
+
+(* ================================================================= *)
+(** ** Counting *)
 
 Lemma count_ext : forall p q l,
   (forall u, In u l -> p u = q u) -> count p l = count q l.
@@ -22,13 +46,6 @@ Qed.
 
 (* ================================================================= *)
 (** ** Boolean equality of [nat] lists *)
-
-Fixpoint list_eqb (l1 l2 : list nat) : bool :=
-  match l1, l2 with
-  | [], [] => true
-  | a :: t1, b :: t2 => (a =? b) && list_eqb t1 t2
-  | _, _ => false
-  end.
 
 Lemma list_eqb_true_iff : forall l1 l2, list_eqb l1 l2 = true <-> l1 = l2.
 Proof.

@@ -1,6 +1,6 @@
 (** * Checker
 
-    The verified fairness checker (thesis Ch. 5).
+    The verified fairness checker (thesis Ch. 4).
 
     Boolean tests are internal to this file. A test [brel] is a
     separate object from the relation [rel] it is meant to compute;
@@ -180,6 +180,7 @@ End Checker.
 
 Inductive verdict := IllFormed | Unfair (i j : nat) | Fair.
 
+(** Inputs: [D]: dataset; [r]: boolean similarity test. *)
 Definition check_dataset (D : dataset) (r : brel) : verdict :=
   if wf_datasetb D then
     match find_violation (num_vertices (ds_graph D)) (label D) r with
@@ -246,6 +247,7 @@ Qed.
     the theorems below speak about the relation only. The checker
     still knows no particular notion: [d] is arbitrary. *)
 
+(** Inputs: [D]: dataset; [d]: distance; [eps]: threshold. *)
 Definition check_dist (D : dataset) (d : dist) (eps : nat) : verdict :=
   check_dataset D (withinb d eps).
 

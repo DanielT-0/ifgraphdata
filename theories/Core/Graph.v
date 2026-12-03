@@ -1,10 +1,13 @@
 (** * Graph
 
     Graphs and datasets, their well-formedness conditions, and basic
-    facts about adjacency and neighbourhoods.
+    facts about adjacency and neighbourhoods (thesis Ch. 4).
 
-    Interim spec: there is no thesis Chapter 2 yet. These definitions
-    are to be aligned with the thesis definitions once it is written.
+    Part A holds the trusted definitions: graphs and datasets, the
+    computed views (adjacency, neighbours, degree) and the
+    well-formedness predicates. Part B is proved: computable versions
+    of the well-formedness predicates with reflection lemmas, and
+    facts about adjacency and neighbours.
 
     Design choices:
     - Data first, computed views second. A graph is plain data: a
@@ -29,45 +32,64 @@ From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
 
 (* ================================================================= *)
+(* ================================================================= *)
+(** * Part A: trusted definitions *)
+
+(* ================================================================= *)
 (** ** Graphs and datasets *)
 
+(** Fields: [dim]: length of every attribute vector; [vertex_attrs]:
+    entry [i] is the attribute vector of vertex [i]; [edges]:
+    undirected edges, duplicates allowed. *)
 Record graph := {
-  dim   : nat;                 (* length of every attribute vector *)
-  vertex_attrs : list (list nat);     (* vertex_attrs[i] is the vector of vertex i *)
-  edges : list (nat * nat)     (* undirected; duplicates allowed *)
+  dim          : nat;
+  vertex_attrs : list (list nat);
+  edges        : list (nat * nat)
 }.
 
-(** Number of vertices. *)
+(** Inputs: [g]: graph. Number of vertices. *)
 Definition num_vertices (g : graph) : nat := length (vertex_attrs g).
 
-(** Attribute vector of vertex [i]; the empty list out of range. *)
+(** Inputs: [g]: graph; [i]: vertex. Attribute vector of [i]; the
+    empty list out of range. *)
 Definition attr (g : graph) (i : nat) : list nat := nth i (vertex_attrs g) [].
 
+(** Fields: [ds_graph]: graph; [ds_labels]: entry [i] is the label of
+    vertex [i]. *)
 Record dataset := {
   ds_graph  : graph;
-  ds_labels : list nat         (* ds_labels[i] is the label of vertex i *)
+  ds_labels : list nat
 }.
 
-(** Label of vertex [i]; [0] out of range. *)
+(** Inputs: [D]: dataset; [i]: vertex. Label of [i]; [0] out of
+    range. *)
 Definition label (D : dataset) (i : nat) : nat := nth i (ds_labels D) 0.
 
 (* ================================================================= *)
 (** ** Computed views *)
 
-(** Does the stored edge [e] join [i] and [j], in either orientation? *)
+(** Inputs: [i], [j]: vertices; [e]: stored edge. Does [e] join [i]
+    and [j], in either orientation? *)
 Definition edge_joins (i j : nat) (e : nat * nat) : bool :=
   let '(a, b) := e in ((a =? i) && (b =? j)) || ((a =? j) && (b =? i)).
 
+(** Inputs: [g]: graph; [i], [j]: vertices. Some edge of [g] joins
+    [i] and [j]. *)
 Definition adj (g : graph) (i j : nat) : bool :=
   existsb (edge_joins i j) (edges g).
 
+(** Inputs: [g]: graph; [i]: vertex. The vertices adjacent to [i], in
+    increasing order. *)
 Definition neighbours (g : graph) (i : nat) : list nat :=
   filter (adj g i) (seq 0 (num_vertices g)).
 
+(** Inputs: [g]: graph; [i]: vertex. Number of neighbours of [i]. *)
 Definition degree (g : graph) (i : nat) : nat := length (neighbours g i).
 
 (* ================================================================= *)
-(** ** Well-formedness *)
+(** ** Well-formedness
+
+    Inputs: [g]: graph, or [D]: dataset. *)
 
 (** Every attribute vector has length [dim g]. *)
 Definition attrs_dim (g : graph) : Prop :=
@@ -84,8 +106,16 @@ Definition no_self_loops (g : graph) : Prop :=
 Definition wf_graph (g : graph) : Prop :=
   attrs_dim g /\ edges_bounded g /\ no_self_loops g.
 
+(** The graph is well-formed and there is one label per vertex. *)
 Definition wf_dataset (D : dataset) : Prop :=
   wf_graph (ds_graph D) /\ length (ds_labels D) = num_vertices (ds_graph D).
+
+(* ================================================================= *)
+(* ================================================================= *)
+(** * Part B: proved (nothing below is trusted) *)
+
+(* ================================================================= *)
+(** ** Computable well-formedness *)
 
 (** Computable versions, one per condition. *)
 

@@ -1,12 +1,12 @@
 (** * Automorphism
 
-    Structural automorphic equivalence (thesis Sec. 7.6): two vertices
+    Structural automorphic equivalence (thesis Ch. 5): two vertices
     are equivalent if some automorphism of the graph maps one to the
     other. Attributes are ignored. Nothing here refers to colour refinement.
 
     Part A holds the trusted definitions [is_automorphism] and
     [Aut]. Part B is proved: [Aut] is an equivalence on
-    the vertices, an automorphism maps the neighbours of [i] onto the
+    the vertices ([Aut_equiv]), an automorphism maps the neighbours of [i] onto the
     neighbours of [phi i], and a triangle helper (untrusted) used by
     the examples. *)
 
@@ -18,8 +18,10 @@ From IFGraphData.Core Require Import Graph Similarity.
 (* ================================================================= *)
 (** * Part A: trusted definitions *)
 
-(** [phi] is an automorphism of [g]: a bijection of the vertices 0..n-1 that
-    preserves adjacency. Attributes are ignored. Values outside the range don't matter. *)
+(** Inputs: [g]: graph; [phi]: map on vertices. [phi] is an
+    automorphism of [g]: a bijection of the vertices [0 .. n-1] that
+    preserves adjacency. Attributes are ignored. Values outside the
+    range don't matter. *)
 Definition is_automorphism (g : graph) (phi : nat -> nat) : Prop :=
   let n := num_vertices g in
   (forall i, i < n -> phi i < n) /\
@@ -27,7 +29,8 @@ Definition is_automorphism (g : graph) (phi : nat -> nat) : Prop :=
   (forall j, j < n -> exists i, i < n /\ phi i = j) /\
   (forall i j, i < n -> j < n -> adj g (phi i) (phi j) = adj g i j).
 
-(** Structural automorphic equivalence. *)
+(** Inputs: [g]: graph; [i], [j]: vertices (via [rel]). Structural
+    automorphic equivalence: some automorphism maps [i] to [j]. *)
 Definition Aut (g : graph) : rel :=
   fun i j => exists phi, is_automorphism g phi /\ phi i = j.
 

@@ -3,11 +3,11 @@
     A small running example, one ill-formed graph per
     well-formedness condition, and the checker run on the running
     example with the attribute distance over all attributes (thesis
-    Ch. 5 and Sec. 4.3) and
-    with the structural notion CR (thesis Sec. 6.5). At the end,
+    Ch. 4 and Ch. 5) and with the structural notion CR (thesis Ch. 5).
+    At the end,
     separate from the running example: a small dataset for Fairness
     Through Unawareness, and a triangle next to a 4-cycle that shows
-    that the Aut check via colour refinement is not complete (thesis Sec. 7.6).
+    that the Aut check via colour refinement is not complete (thesis Ch. 6).
 
     This file comes last in the build. No file in [theories/] other
     than later example files may import it. *)
@@ -234,7 +234,7 @@ Proof. intros d eps. reflexivity. Qed.
 (* ================================================================= *)
 (** ** CR on the running example
 
-    Colour refinement from one uniform colour (thesis Sec. 6.5). The
+    Colour refinement from one uniform colour (thesis Ch. 5). The
     expected values were computed by hand. *)
 
 (** Vertices 0 and 1 are similar in every round and labelled

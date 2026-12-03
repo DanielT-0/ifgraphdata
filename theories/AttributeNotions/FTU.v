@@ -1,6 +1,6 @@
 (** * FTU
 
-    Fairness Through Unawareness (thesis Sec. 4.3): one concrete
+    Fairness Through Unawareness (thesis Ch. 5): one concrete
     attribute-based notion.
 
     FTU means: ignore the sensitive positions. [unaware dim sens]
@@ -15,7 +15,7 @@
     another [f] for [attr_dist].
 
     Part A holds the trusted definitions. Part B is proved: the FTU
-    distance inherits zero diagonal, symmetry and the triangle
+    distance inherits [f x x = 0], symmetry and the triangle
     inequality from [f] (no well-formedness needed), and changing
     sensitive attributes leaves it unchanged, for every [f]. Part C is the
     notion's check [check_ftu], which goes through [check_dist], with
@@ -31,12 +31,15 @@ From IFGraphData.AttributeNotions Require Import Attribute.
 (* ================================================================= *)
 (** * Part A: trusted definitions *)
 
-(** All attribute positions [0 .. dim-1] except the sensitive ones
+(** Inputs: [dim]: number of attribute positions; [sens]: sensitive
+    attribute positions. All positions [0 .. dim-1] except those in
     [sens], in increasing order. *)
 Definition unaware (dim : nat) (sens : list nat) : list nat :=
   filter (fun k => negb (existsb (Nat.eqb k) sens)) (seq 0 dim).
 
-(** The FTU distance: [f] on the non-sensitive positions only. *)
+(** Inputs: [f]: comparison function; [sens]: sensitive attribute
+    positions; [g]: graph. The FTU distance: [f] on the non-sensitive
+    positions only. *)
 Definition ftu_dist (f : attr_cmp) (sens : list nat) (g : graph) : dist :=
   attr_dist (apply_on f (unaware (dim g) sens)) g.
 

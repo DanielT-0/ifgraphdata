@@ -1,6 +1,6 @@
 (** * Attribute
 
-    The general attribute-based similarity notion (thesis Sec. 4.3).
+    The general attribute-based similarity notion (thesis Ch. 5).
 
     Part A holds the trusted definitions: [attr_dist f g] compares the
     full attribute vectors of two vertices with a comparison function
@@ -8,15 +8,15 @@
     [sum_abs_diff] (sum of absolute differences), [max_abs_diff]
     (largest absolute difference) and [count_diff] (number of differing
     positions); [apply_on f idx] restricts any [f] to the positions
-    [idx]. The laws a comparison function may have are [attr_cmp_self_zero],
-    [attr_cmp_sym] and [attr_cmp_triangle]. A relation over all attributes is
-    written [within (attr_dist f g) eps].
+    [idx]. The laws a comparison function may have are
+    [attr_cmp_self_zero], [attr_cmp_sym] and [attr_cmp_triangle]. A
+    relation over all attributes is written [within (attr_dist f g) eps].
 
     Part B is proved: the three toolbox functions satisfy all three
     laws, [apply_on] keeps them, and [attr_dist f] inherits them from
     [f] (the triangle inequality on a well-formed graph, or for
     [apply_on f idx] on any graph). Equal attributes are always similar
-    if [f] has a zero diagonal.
+    if [f x x = 0] for all [x].
 
     This file knows neither the fairness specification nor the
     checker. *)
@@ -29,19 +29,21 @@ From IFGraphData.Core Require Import Graph Similarity.
 (* ================================================================= *)
 (** * Part A: trusted definitions *)
 
-(** A comparison function: compares two attribute vectors. *)
+(** A comparison function: takes two attribute vectors and returns
+    how far apart they are. *)
 Definition attr_cmp := list nat -> list nat -> nat.
 
-(** The distance of two vertices is [f] applied to their attribute
-    vectors. *)
+(** Inputs: [f]: comparison function; [g]: graph. The distance of two
+    vertices is [f] applied to their attribute vectors. *)
 Definition attr_dist (f : attr_cmp) (g : graph) : dist :=
   fun i j => f (attr g i) (attr g j).
 
-(** Absolute difference of two natural numbers. *)
+(** Inputs: [a], [b]: numbers. Absolute difference. *)
 Definition abs_diff (a b : nat) : nat := (a - b) + (b - a).
 
-(** The three comparison functions below truncate to the shorter
-    list; the triangle law assumes equal lengths. *)
+(** The three comparison functions below take two attribute vectors
+    [xs], [ys]. They truncate to the shorter list; the triangle law
+    assumes equal lengths. *)
 
 (** Sum of the absolute differences, position by position. *)
 Definition sum_abs_diff : attr_cmp :=
@@ -67,15 +69,18 @@ Definition count_diff : attr_cmp :=
   | _, _ => 0
   end.
 
-(** The entries of [xs] at the positions [idx], in the order of [idx]. *)
+(** Inputs: [idx]: attribute positions; [xs]: attribute vector. The
+    entries of [xs] at the positions [idx], in the order of [idx]. *)
 Definition project (idx xs : list nat) : list nat :=
   map (fun k => nth k xs 0) idx.
 
-(** [f] applied on the positions [idx] only. *)
+(** Inputs: [f]: comparison function; [idx]: attribute positions.
+    [f] applied on the positions [idx] only. *)
 Definition apply_on (f : attr_cmp) (idx : list nat) : attr_cmp :=
   fun x y => f (project idx x) (project idx y).
 
-(** Laws of a comparison function on vectors. *)
+(** Laws of a comparison function. Inputs: [f]: comparison function.
+    [x], [y], [z] range over attribute vectors. *)
 Definition attr_cmp_self_zero (f : attr_cmp) : Prop :=
   forall x, f x x = 0.
 Definition attr_cmp_sym (f : attr_cmp) : Prop :=

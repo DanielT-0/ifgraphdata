@@ -56,14 +56,23 @@ Print Assumptions crfrom_decides.
 Check cr_spec_iff.
 Print Assumptions cr_spec_iff.
 
+Check CR_decides.
+Print Assumptions CR_decides.
+
 Check CR_1_degree.
 Print Assumptions CR_1_degree.
 
 Check CRfrom_trans.
 Print Assumptions CRfrom_trans.
 
+Check CR_equiv.
+Print Assumptions CR_equiv.
+
 (* ================================================================= *)
 (** ** Automorphic equivalence and colour refinement *)
+
+Check Aut_equiv.
+Print Assumptions Aut_equiv.
 
 Check Aut_sub_CR.
 Print Assumptions Aut_sub_CR.

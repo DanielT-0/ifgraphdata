@@ -3,7 +3,9 @@
     A small running example, one ill-formed graph per
     well-formedness condition, and the checker run on the running
     example with the attribute distance over all attributes (thesis
-    Ch. 4 and Ch. 5) and with the structural notion CR (thesis Ch. 5).
+    Ch. 4 and Ch. 5), with a distance given as a table (thesis Ch. 4;
+    plus two tables of the wrong shape) and with the structural
+    notion CR (thesis Ch. 5).
     At the end,
     separate from the running example: a small dataset for Fairness
     Through Unawareness, and a triangle next to a 4-cycle that shows
@@ -230,6 +232,74 @@ Proof. reflexivity. Qed.
 Example bad_labels_illformed : forall d eps,
   check_dist bad_labels d eps = IllFormed.
 Proof. intros d eps. reflexivity. Qed.
+
+(* ================================================================= *)
+(** ** A given distance on the running example
+
+    The distances are given from outside the data, as a table (e.g.
+    an expert's assessment of how similar two individuals are). The
+    values are made up and unrelated to the attributes. The table is
+    symmetric and every vertex has distance 0 to itself, but it
+    violates the triangle inequality: d(0, 3) = 3 > d(0, 1) +
+    d(1, 3) = 2. The checker does not need any of these laws. *)
+
+Definition ex_table : list (list nat) :=
+  [ [0; 2; 1; 3; 2; 1];
+    [2; 0; 1; 0; 1; 3];
+    [1; 1; 0; 2; 3; 0];
+    [3; 0; 2; 0; 1; 2];
+    [2; 1; 3; 1; 0; 2];
+    [1; 3; 0; 2; 2; 0] ].
+
+Example ex_table_wf : table_wf 6 ex_table.
+Proof. apply table_wfb_iff. reflexivity. Qed.
+
+(** At [eps = 0] the similar pairs (besides each vertex with itself)
+    are (1, 3) and (2, 5), both equally labelled. Under
+    [attr_dist sum_abs_diff] the same dataset is unfair at [eps = 0]
+    (pair (0, 4), [ex_unfair_eps0]): the verdict depends on the
+    distance, not on the data alone. *)
+Example ex_table_fair_eps0 : check_table ex_dataset ex_table 0 = Fair.
+Proof. reflexivity. Qed.
+
+Example ex_table_fair_ds_eps0 :
+  fair_ds ex_dataset (within (table_dist ex_table) 0).
+Proof.
+  pose proof (check_table_correct ex_dataset ex_table 0) as H.
+  rewrite ex_table_fair_eps0 in H. exact (proj2 (proj2 H)).
+Qed.
+
+(** At [eps = 1] row 0 has no violation; the first is (1, 2),
+    distance 1, labels 1 and 0. *)
+Example ex_table_unfair_eps1 : check_table ex_dataset ex_table 1 = Unfair 1 2.
+Proof. reflexivity. Qed.
+
+Example ex_table_violation_eps1 :
+  violation_ds ex_dataset (within (table_dist ex_table) 1) 1 2.
+Proof.
+  pose proof (check_table_correct ex_dataset ex_table 1) as H.
+  rewrite ex_table_unfair_eps1 in H. exact (proj2 (proj2 H)).
+Qed.
+
+(** The last row missing: ill-formed, whatever the threshold. *)
+Definition ex_table_short : list (list nat) := firstn 5 ex_table.
+
+Example ex_table_short_illformed : forall eps,
+  check_table ex_dataset ex_table_short eps = IllFormed.
+Proof. intros eps. reflexivity. Qed.
+
+(** Row 2 one entry short: ill-formed, whatever the threshold. *)
+Definition ex_table_short_row : list (list nat) :=
+  [ [0; 2; 1; 3; 2; 1];
+    [2; 0; 1; 0; 1; 3];
+    [1; 1; 0; 2; 3];
+    [3; 0; 2; 0; 1; 2];
+    [2; 1; 3; 1; 0; 2];
+    [1; 3; 0; 2; 2; 0] ].
+
+Example ex_table_short_row_illformed : forall eps,
+  check_table ex_dataset ex_table_short_row eps = IllFormed.
+Proof. intros eps. reflexivity. Qed.
 
 (* ================================================================= *)
 (** ** CR on the running example

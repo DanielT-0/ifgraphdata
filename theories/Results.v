@@ -56,20 +56,26 @@ Print Assumptions check_cr_correct.
 Check check_cr_complete.
 Print Assumptions check_cr_complete.
 
-Check crfrom_decides.
-Print Assumptions crfrom_decides.
-
 Check cr_spec_iff.
 Print Assumptions cr_spec_iff.
 
-Check CR_decides.
-Print Assumptions CR_decides.
+Check cr_colouring_correct.
+Print Assumptions cr_colouring_correct.
 
 Check CR_1_degree.
 Print Assumptions CR_1_degree.
 
 Check CR_equiv.
 Print Assumptions CR_equiv.
+
+Check CR_0.
+Print Assumptions CR_0.
+
+Check CR_refines_le.
+Print Assumptions CR_refines_le.
+
+Check CR_regular.
+Print Assumptions CR_regular.
 
 (* ================================================================= *)
 (** ** Automorphic equivalence and colour refinement *)
@@ -82,9 +88,6 @@ Print Assumptions Aut_sub_CR.
 
 Check CR_fair_Aut_fair.
 Print Assumptions CR_fair_Aut_fair.
-
-Check CR_regular.
-Print Assumptions CR_regular.
 
 (* ================================================================= *)
 (** ** Aut check via colour refinement (sound, not complete) *)

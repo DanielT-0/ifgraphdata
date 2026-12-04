@@ -23,6 +23,14 @@
     - a returned pair is a violation of [R] if [r] is sound for [R];
     - "no pair" means fairness for [R] if [r] is complete for [R].
 
+    Soundness and completeness live on two levels. [sound_for] and
+    [complete_for] describe the test [r] against the relation [R]. At
+    the level of the checker, with "well-formed and fair" as the
+    reference property, the [Fair] guarantee is soundness, and the
+    [Unfair] guarantee (a valid counterexample) gives completeness.
+    The [_correct] theorems state the full per-verdict specification;
+    soundness and completeness follow from them.
+
     [check_dataset] is internal: it runs the search on a dataset and
     also tests well-formedness of the input, so a verdict carries an
     end-to-end guarantee.
@@ -178,7 +186,7 @@ Section Checker.
   (** ** Correctness against a relation [R] *)
 
   (** A counterexample needs only soundness of the test. *)
-  Theorem find_violation_sound : forall (R : rel) i j,
+  Theorem find_violation_some_violation : forall (R : rel) i j,
     sound_for n R r -> find_violation = Some (i, j) ->
     violation n l R i j.
   Proof.
@@ -188,7 +196,7 @@ Section Checker.
   Qed.
 
   (** A "fair" result needs only completeness of the test. *)
-  Theorem find_violation_complete : forall (R : rel),
+  Theorem find_violation_none_fair : forall (R : rel),
     complete_for n R r -> find_violation = None -> fair n l R.
   Proof.
     intros R Hc H i j Hi Hj HR.
@@ -199,10 +207,10 @@ Section Checker.
     decides n R r -> (find_violation = None <-> fair n l R).
   Proof.
     intros R [Hs Hc]. split.
-    - exact (find_violation_complete R Hc).
+    - exact (find_violation_none_fair R Hc).
     - intros Hfair. destruct find_violation as [[i j] |] eqn:E; [| reflexivity].
       exfalso. apply (proj1 (fair_iff_no_violation n l R) Hfair i j).
-      exact (find_violation_sound R i j Hs E).
+      exact (find_violation_some_violation R i j Hs E).
   Qed.
 
 End Checker.
@@ -224,28 +232,28 @@ Definition check_dataset (D : dataset) (r : brel) : verdict :=
   else IllFormed.
 
 Theorem check_dataset_fair : forall D (R : rel) r,
-  decides (num_vertices (ds_graph D)) R r ->
+  complete_for (num_vertices (ds_graph D)) R r ->
   check_dataset D r = Fair -> wf_dataset D /\ fair_ds D R.
 Proof.
-  intros D R r [_ Hc] H. unfold check_dataset in H.
+  intros D R r Hc H. unfold check_dataset in H.
   destruct (wf_datasetb D) eqn:Hwf; [| discriminate].
   destruct find_violation as [[i j] |] eqn:E; [discriminate |].
   split.
   - now apply wf_datasetb_iff.
-  - exact (find_violation_complete _ _ r R Hc E).
+  - exact (find_violation_none_fair _ _ r R Hc E).
 Qed.
 
 Theorem check_dataset_unfair : forall D (R : rel) r i j,
-  decides (num_vertices (ds_graph D)) R r ->
+  sound_for (num_vertices (ds_graph D)) R r ->
   check_dataset D r = Unfair i j ->
   wf_dataset D /\ violation_ds D R i j.
 Proof.
-  intros D R r i j [Hs _] H. unfold check_dataset in H.
+  intros D R r i j Hs H. unfold check_dataset in H.
   destruct (wf_datasetb D) eqn:Hwf; [| discriminate].
   destruct find_violation as [[i' j'] |] eqn:E; [| discriminate].
   injection H as <- <-. split.
   - now apply wf_datasetb_iff.
-  - exact (find_violation_sound _ _ r R i' j' Hs E).
+  - exact (find_violation_some_violation _ _ r R i' j' Hs E).
 Qed.
 
 Theorem check_dataset_illformed : forall D r,
@@ -298,8 +306,8 @@ Proof.
   pose proof (withinb_decides (num_vertices (ds_graph D)) d eps) as Hd.
   destruct (check_dataset D (withinb d eps)) eqn:E.
   - exact (check_dataset_illformed _ _ E).
-  - exact (check_dataset_unfair _ _ _ _ _ Hd E).
-  - exact (check_dataset_fair _ _ _ Hd E).
+  - exact (check_dataset_unfair _ _ _ _ _ (proj1 Hd) E).
+  - exact (check_dataset_fair _ _ _ (proj2 Hd) E).
 Qed.
 
 Theorem check_dist_fair_iff : forall D d eps, wf_dataset D ->

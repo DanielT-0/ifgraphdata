@@ -49,6 +49,11 @@ Definition ftu_dist (f : attr_cmp) (sens : list nat) (g : graph) : dist :=
 Definition same_except (sens : list nat) (x x' : list nat) : Prop :=
   forall k, ~ In k sens -> nth k x 0 = nth k x' 0.
 
+(** Inputs: [g]: graph; [sens]: sensitive attribute positions.
+    Every sensitive position is an attribute position of [g]. *)
+Definition sens_valid (g : graph) (sens : list nat) : Prop :=
+  forall s, In s sens -> s < dim g.
+
 (* ================================================================= *)
 (* ================================================================= *)
 (** * Part B: proved (nothing below is trusted) *)
@@ -127,35 +132,25 @@ Definition check_ftu (D : dataset) (f : attr_cmp)
   then check_dist D (ftu_dist f sens (ds_graph D)) eps
   else IllFormed.
 
-Lemma sens_valid_iff : forall n sens,
-  forallb (fun s => s <? n) sens = true <-> (forall s, In s sens -> s < n).
+Lemma sens_valid_iff : forall g sens,
+  forallb (fun s => s <? dim g) sens = true <-> sens_valid g sens.
 Proof.
-  intros n sens. rewrite forallb_forall.
+  intros g sens. unfold sens_valid. rewrite forallb_forall.
   split; intros H s Hs; apply Nat.ltb_lt; auto.
 Qed.
 
-Lemma sens_invalid_iff : forall n sens,
-  forallb (fun s => s <? n) sens = false <-> (exists s, In s sens /\ n <= s).
-Proof.
-  intros n sens. rewrite <- not_true_iff_false, sens_valid_iff. split.
-  - intros H. induction sens as [| s rest IH].
-    + exfalso. apply H. intros s [].
-    + destruct (Nat.lt_ge_cases s n) as [Hs | Hs].
-      * destruct IH as (s' & Hin & Hle).
-        { intros H'. apply H. intros x [<- | Hx]; auto. }
-        exists s'. split; [now right | exact Hle].
-      * exists s. split; [now left | exact Hs].
-  - intros (s & Hin & Hle) H. specialize (H s Hin). lia.
-Qed.
+Lemma sens_invalid_iff : forall g sens,
+  forallb (fun s => s <? dim g) sens = false <-> ~ sens_valid g sens.
+Proof. intros g sens. now rewrite <- not_true_iff_false, sens_valid_iff. Qed.
 
 (** One guarantee per verdict. *)
 Theorem check_ftu_correct : forall D f sens eps,
   match check_ftu D f sens eps with
-  | Fair       => wf_dataset D /\ (forall s, In s sens -> s < dim (ds_graph D)) /\
+  | Fair       => wf_dataset D /\ sens_valid (ds_graph D) sens /\
                   fair_ds D (within (ftu_dist f sens (ds_graph D)) eps)
-  | Unfair i j => wf_dataset D /\ (forall s, In s sens -> s < dim (ds_graph D)) /\
+  | Unfair i j => wf_dataset D /\ sens_valid (ds_graph D) sens /\
                   violation_ds D (within (ftu_dist f sens (ds_graph D)) eps) i j
-  | IllFormed  => ~ wf_dataset D \/ exists s, In s sens /\ dim (ds_graph D) <= s
+  | IllFormed  => ~ wf_dataset D \/ ~ sens_valid (ds_graph D) sens
   end.
 Proof.
   intros D f sens eps. unfold check_ftu.
@@ -168,11 +163,11 @@ Qed.
 
 (** Completeness on well-formed input. *)
 Theorem check_ftu_complete : forall D f sens eps,
-  wf_dataset D -> (forall s, In s sens -> s < dim (ds_graph D)) ->
+  wf_dataset D /\ sens_valid (ds_graph D) sens ->
   fair_ds D (within (ftu_dist f sens (ds_graph D)) eps) ->
   check_ftu D f sens eps = Fair.
 Proof.
-  intros D f sens eps Hwf Hs Hfair. unfold check_ftu.
+  intros D f sens eps [Hwf Hs] Hfair. unfold check_ftu.
   apply sens_valid_iff in Hs. rewrite Hs.
   exact (check_dist_complete D (ftu_dist f sens (ds_graph D)) eps Hwf Hfair).
 Qed.

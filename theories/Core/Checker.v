@@ -25,11 +25,11 @@
 
     Soundness and completeness live on two levels. [sound_for] and
     [complete_for] describe the test [r] against the relation [R]. At
-    the level of the checker, with "well-formed and fair" as the
-    reference property, the [Fair] guarantee is soundness, and the
-    [Unfair] guarantee (a valid counterexample) gives completeness.
-    The [_correct] theorems state the full per-verdict specification;
-    soundness and completeness follow from them.
+    level of the checker, with "well-formed and fair" as the
+    reference property, the [_correct] theorems state one guarantee
+    per verdict: their [Fair] case is soundness, their [Unfair] case
+    the valid counterexample. The [_complete] theorems state
+    completeness on well-formed input.
 
     [check_dataset] is internal: it runs the search on a dataset and
     also tests well-formedness of the input, so a verdict carries an
@@ -264,16 +264,17 @@ Proof.
   destruct find_violation as [[i j] |]; discriminate.
 Qed.
 
-(** On a well-formed dataset the verdict [Fair] is exactly fairness. *)
-Theorem check_dataset_fair_iff : forall D (R : rel) r,
-  decides (num_vertices (ds_graph D)) R r -> wf_dataset D ->
-  (check_dataset D r = Fair <-> fair_ds D R).
+(** Completeness: a well-formed fair dataset gets [Fair]. A returned
+    pair would be a violation, so soundness of the test suffices. *)
+Theorem check_dataset_complete : forall D (R : rel) r,
+  sound_for (num_vertices (ds_graph D)) R r -> wf_dataset D ->
+  fair_ds D R -> check_dataset D r = Fair.
 Proof.
-  intros D R r Hd Hwf. unfold check_dataset, fair_ds.
+  intros D R r Hs Hwf Hfair. unfold check_dataset.
   apply wf_datasetb_iff in Hwf. rewrite Hwf.
-  rewrite <- (find_violation_none_iff _ _ r R Hd).
-  destruct (find_violation _ _ _) as [[i j] |];
-    split; intro H; try reflexivity; discriminate.
+  destruct find_violation as [[i j] |] eqn:E; [| reflexivity].
+  exfalso. apply (proj1 (fair_iff_no_violation _ _ R) Hfair i j).
+  exact (find_violation_some_violation _ _ r R i j Hs E).
 Qed.
 
 (* ================================================================= *)
@@ -310,11 +311,14 @@ Proof.
   - exact (check_dataset_fair _ _ _ (proj2 Hd) E).
 Qed.
 
-Theorem check_dist_fair_iff : forall D d eps, wf_dataset D ->
-  (check_dist D d eps = Fair <-> fair_ds D (within d eps)).
+(** Completeness on well-formed input. *)
+Theorem check_dist_complete : forall D d eps,
+  wf_dataset D -> fair_ds D (within d eps) ->
+  check_dist D d eps = Fair.
 Proof.
-  intros D d eps Hwf. unfold check_dist.
-  apply check_dataset_fair_iff; [apply withinb_decides | exact Hwf].
+  intros D d eps Hwf Hfair. unfold check_dist.
+  exact (check_dataset_complete D _ _
+           (proj1 (withinb_decides _ d eps)) Hwf Hfair).
 Qed.
 
 (* ================================================================= *)
@@ -364,11 +368,13 @@ Proof.
   - right. intro Hwf. apply table_wfb_iff in Hwf. congruence.
 Qed.
 
-Theorem check_table_fair_iff : forall D T eps,
+(** Completeness on well-formed input. *)
+Theorem check_table_complete : forall D T eps,
   wf_dataset D -> table_wf (num_vertices (ds_graph D)) T ->
-  (check_table D T eps = Fair <-> fair_ds D (within (table_dist T) eps)).
+  fair_ds D (within (table_dist T) eps) ->
+  check_table D T eps = Fair.
 Proof.
-  intros D T eps Hwf Ht. unfold check_table.
+  intros D T eps Hwf Ht Hfair. unfold check_table.
   apply table_wfb_iff in Ht. rewrite Ht.
-  exact (check_dist_fair_iff D (table_dist T) eps Hwf).
+  exact (check_dist_complete D (table_dist T) eps Hwf Hfair).
 Qed.

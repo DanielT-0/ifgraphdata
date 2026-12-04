@@ -222,12 +222,12 @@ Proof.
     exact (fair_antitone _ _ _ _ (CR_sub_d_cr _ k) Hf).
 Qed.
 
-Theorem check_cr_fair_iff : forall D k, wf_dataset D ->
-  (check_cr D k = Fair <-> fair_ds D (CR (ds_graph D) k)).
+(** Completeness on well-formed input, stated over the specification. *)
+Theorem check_cr_complete : forall D k,
+  wf_dataset D -> fair_ds D (CR (ds_graph D) k) ->
+  check_cr D k = Fair.
 Proof.
-  intros D k Hwf. unfold check_cr, fair_ds.
-  rewrite (check_dist_fair_iff D (d_cr (ds_graph D) k) 0 Hwf). unfold fair_ds.
-  split; apply fair_antitone.
-  - apply CR_sub_d_cr.
-  - apply d_cr_sub_CR.
+  intros D k Hwf Hfair. unfold check_cr.
+  apply (check_dist_complete _ _ _ Hwf).
+  exact (fair_antitone _ _ _ _ (d_cr_sub_CR _ k) Hfair).
 Qed.

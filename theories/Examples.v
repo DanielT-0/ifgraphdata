@@ -496,12 +496,12 @@ Proof.
   rewrite ftu_unfair_eps0 in H. exact (proj2 (proj2 H)).
 Qed.
 
-(** And the fair verdict, through the iff. *)
+(** And the fair verdict, through its [Fair] case. *)
 Lemma ftu_all_fair_ds_eps0 :
   fair_ds D_ftu (within (attr_dist sum_abs_diff (ds_graph D_ftu)) 0).
 Proof.
-  apply (check_dist_fair_iff D_ftu (attr_dist sum_abs_diff (ds_graph D_ftu)) 0 D_ftu_wf).
-  reflexivity.
+  pose proof (check_dist_correct D_ftu (attr_dist sum_abs_diff (ds_graph D_ftu)) 0) as H.
+  rewrite ftu_all_fair_eps0 in H. exact (proj2 H).
 Qed.
 
 (* ================================================================= *)

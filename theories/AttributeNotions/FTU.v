@@ -166,12 +166,13 @@ Proof.
   - right. now apply sens_invalid_iff.
 Qed.
 
-Theorem check_ftu_fair_iff : forall D f sens eps,
+(** Completeness on well-formed input. *)
+Theorem check_ftu_complete : forall D f sens eps,
   wf_dataset D -> (forall s, In s sens -> s < dim (ds_graph D)) ->
-  (check_ftu D f sens eps = Fair <->
-   fair_ds D (within (ftu_dist f sens (ds_graph D)) eps)).
+  fair_ds D (within (ftu_dist f sens (ds_graph D)) eps) ->
+  check_ftu D f sens eps = Fair.
 Proof.
-  intros D f sens eps Hwf Hs. unfold check_ftu.
+  intros D f sens eps Hwf Hs Hfair. unfold check_ftu.
   apply sens_valid_iff in Hs. rewrite Hs.
-  exact (check_dist_fair_iff D (ftu_dist f sens (ds_graph D)) eps Hwf).
+  exact (check_dist_complete D (ftu_dist f sens (ds_graph D)) eps Hwf Hfair).
 Qed.

@@ -17,14 +17,14 @@ From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm Automorphis
 Check check_dist_correct.
 Print Assumptions check_dist_correct.
 
-Check check_dist_fair_iff.
-Print Assumptions check_dist_fair_iff.
+Check check_dist_complete.
+Print Assumptions check_dist_complete.
 
 Check check_table_correct.
 Print Assumptions check_table_correct.
 
-Check check_table_fair_iff.
-Print Assumptions check_table_fair_iff.
+Check check_table_complete.
+Print Assumptions check_table_complete.
 
 Check fair_union.
 Print Assumptions fair_union.
@@ -38,8 +38,8 @@ Print Assumptions attr_dist_equal_attr.
 Check check_ftu_correct.
 Print Assumptions check_ftu_correct.
 
-Check check_ftu_fair_iff.
-Print Assumptions check_ftu_fair_iff.
+Check check_ftu_complete.
+Print Assumptions check_ftu_complete.
 
 Check ftu_dist_sens_irrelevant.
 Print Assumptions ftu_dist_sens_irrelevant.
@@ -53,8 +53,8 @@ Print Assumptions d_cr_iff_CR.
 Check check_cr_correct.
 Print Assumptions check_cr_correct.
 
-Check check_cr_fair_iff.
-Print Assumptions check_cr_fair_iff.
+Check check_cr_complete.
+Print Assumptions check_cr_complete.
 
 Check crfrom_decides.
 Print Assumptions crfrom_decides.

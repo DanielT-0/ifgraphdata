@@ -204,6 +204,20 @@ Proof.
   rewrite ex_unfair_eps0 in H. exact (proj2 H).
 Qed.
 
+(** The same pair is a violation for every comparison function with
+    [f x x = 0]: vertices 0 and 4 have equal attributes and different
+    labels. *)
+Example ex_violation_any_f : forall f, attr_cmp_self_zero f ->
+  violation_ds ex_dataset (within (attr_dist f ex_graph) 0) 0 4.
+Proof.
+  intros f Hf. unfold violation_ds, violation. cbn [ds_graph ex_dataset].
+  repeat split.
+  - rewrite ex_num_vertices. lia.
+  - rewrite ex_num_vertices. lia.
+  - apply attr_dist_equal_attr; [exact Hf | reflexivity].
+  - discriminate.
+Qed.
+
 (** The running example's graph with vertex 4 relabelled to 0, so
     that the only pair with equal attributes, (0, 4), agrees. *)
 Definition ex_fair_dataset : dataset := {|

@@ -3,12 +3,12 @@
     A small running example, one ill-formed graph per
     well-formedness condition, and the checker run on the running
     example with the attribute distance over all attributes (thesis
-    Ch. 4 and Ch. 5), with a distance given as a table (thesis Ch. 4;
-    plus two tables of the wrong shape) and with the structural
-    notion CR (thesis Ch. 5).
+    Ch. 4 and Ch. 5), with Fairness Through Unawareness (FTU), with a
+    distance given as a table (thesis Ch. 4; plus two tables of the
+    wrong shape) and with the structural notion CR (thesis Ch. 5).
     At the end,
-    separate from the running example: a small dataset for Fairness
-    Through Unawareness, and a triangle next to a 4-cycle that shows
+    separate from the running example: a second small dataset for
+    FTU, and a triangle next to a 4-cycle that shows
     that the Aut check via colour refinement is not complete (thesis Ch. 6).
 
     This file comes last in the build. No file in [theories/] other
@@ -23,8 +23,9 @@ From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm Automorphis
 (* ================================================================= *)
 (** ** Running example
 
-    Six vertices with two attributes each. A triangle 0-1-2, joined
-    to the path 2-3-4-5.
+    Six vertices with three attributes each; position 0 is the
+    sensitive attribute. A triangle 0-1-2, joined to the path
+    2-3-4-5.
 
 <<
         0
@@ -34,8 +35,9 @@ From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm Automorphis
 *)
 
 Definition ex_graph : graph := {|
-  dim   := 2;
-  vertex_attrs := [[1; 0]; [1; 1]; [0; 1]; [2; 1]; [1; 0]; [0; 2]];
+  dim   := 3;
+  vertex_attrs :=
+    [[0; 1; 0]; [1; 1; 0]; [1; 0; 1]; [1; 2; 1]; [0; 1; 0]; [0; 3; 1]];
   edges := [(0, 1); (1, 2); (0, 2); (2, 3); (3, 4); (4, 5)]
 |}.
 
@@ -56,7 +58,7 @@ Proof. apply wf_datasetb_iff. reflexivity. Qed.
 Example ex_num_vertices : num_vertices ex_graph = 6.
 Proof. reflexivity. Qed.
 
-Example ex_attr_3 : attr ex_graph 3 = [2; 1].
+Example ex_attr_3 : attr ex_graph 3 = [1; 2; 1].
 Proof. reflexivity. Qed.
 
 (** Edge (1, 2) is listed as [(1, 2)] but is found in both directions. *)
@@ -91,7 +93,7 @@ Proof. reflexivity. Qed.
     as [(2, 1)]. Adjacency, neighbours and degree are unchanged. *)
 
 Definition dup_graph : graph := {|
-  dim   := 2;
+  dim   := 3;
   vertex_attrs := vertex_attrs ex_graph;
   edges := edges ex_graph ++ [(2, 1)]
 |}.
@@ -126,10 +128,11 @@ Proof. reflexivity. Qed.
     Each graph below changes the running example so that exactly one
     condition fails; the examples check that the other two still hold. *)
 
-(** Vertex 3 has an attribute vector of length 3 instead of 2. *)
+(** Vertex 3 has an attribute vector of length 4 instead of 3. *)
 Definition bad_dim : graph := {|
-  dim   := 2;
-  vertex_attrs := [[1; 0]; [1; 1]; [0; 1]; [2; 1; 7]; [1; 0]; [0; 2]];
+  dim   := 3;
+  vertex_attrs :=
+    [[0; 1; 0]; [1; 1; 0]; [1; 0; 1]; [1; 2; 1; 7]; [0; 1; 0]; [0; 3; 1]];
   edges := edges ex_graph
 |}.
 
@@ -143,7 +146,7 @@ Proof. reflexivity. Qed.
 
 (** Edge (5, 6) points to vertex 6, which does not exist. *)
 Definition bad_edge : graph := {|
-  dim   := 2;
+  dim   := 3;
   vertex_attrs := vertex_attrs ex_graph;
   edges := edges ex_graph ++ [(5, 6)]
 |}.
@@ -158,7 +161,7 @@ Proof. reflexivity. Qed.
 
 (** Edge (2, 2) is a self-loop. *)
 Definition bad_loop : graph := {|
-  dim   := 2;
+  dim   := 3;
   vertex_attrs := vertex_attrs ex_graph;
   edges := edges ex_graph ++ [(2, 2)]
 |}.
@@ -246,6 +249,39 @@ Proof. reflexivity. Qed.
 Example bad_labels_illformed : forall d eps,
   check_dist bad_labels d eps = IllFormed.
 Proof. intros d eps. reflexivity. Qed.
+
+(* ================================================================= *)
+(** ** FTU on the running example
+
+    Position 0 is the sensitive attribute; FTU compares the vertices
+    on positions 1 and 2 only. *)
+
+Example ex_ftu_unaware : unaware 3 [0] = [1; 2].
+Proof. reflexivity. Qed.
+
+(** [eps = 0]: vertices 0 and 1 agree off the sensitive position and
+    are labelled differently. *)
+Example ex_ftu_unfair_eps0 :
+  check_ftu ex_dataset sum_abs_diff [0] 0 = Unfair 0 1.
+Proof. reflexivity. Qed.
+
+Example ex_ftu_violation_eps0 :
+  violation_ds ex_dataset (within (ftu_dist sum_abs_diff [0] ex_graph) 0) 0 1.
+Proof.
+  pose proof (check_ftu_correct ex_dataset sum_abs_diff [0] 0) as H.
+  rewrite ex_ftu_unfair_eps0 in H. exact (proj2 (proj2 H)).
+Qed.
+
+(** The comparison over all attributes calls the same dataset [Fair]
+    at [eps = 0] ([ex_fair_eps0]); leaving out the sensitive attribute
+    makes 0 and 1 similar. *)
+Example ex_ftu_fair_dataset_unfair :
+  check_ftu ex_fair_dataset sum_abs_diff [0] 0 = Unfair 0 1.
+Proof. reflexivity. Qed.
+
+(** Position 3 is not an attribute position ([dim = 3]): ill-formed. *)
+Example ex_ftu_bad_sens : check_ftu ex_dataset sum_abs_diff [3] 0 = IllFormed.
+Proof. reflexivity. Qed.
 
 (* ================================================================= *)
 (** ** A given distance on the running example
@@ -521,19 +557,22 @@ Qed.
 (* ================================================================= *)
 (** ** The comparison functions
 
-    The vectors of vertices 0 and 2 of [D_ftu], [[1; 0; 0]] and
-    [[0; 3; 0]], differ by 1, 3 and 0. With [within] and threshold
+    The vectors of vertices 2 and 5 of the running example, [[1; 0; 1]]
+    and [[0; 3; 1]], differ by 1, 3 and 0. With [within] and threshold
     [eps]: [sum_abs_diff] bounds the total difference by [eps],
     [max_abs_diff] keeps every attribute within [eps], and
     [count_diff] lets at most [eps] attributes differ. *)
 
-Example cmp_sum_abs_diff : sum_abs_diff [1; 0; 0] [0; 3; 0] = 4.
+Example cmp_sum_abs_diff :
+  sum_abs_diff (attr ex_graph 2) (attr ex_graph 5) = 4.
 Proof. reflexivity. Qed.
 
-Example cmp_max_abs_diff : max_abs_diff [1; 0; 0] [0; 3; 0] = 3.
+Example cmp_max_abs_diff :
+  max_abs_diff (attr ex_graph 2) (attr ex_graph 5) = 3.
 Proof. reflexivity. Qed.
 
-Example cmp_count_diff : count_diff [1; 0; 0] [0; 3; 0] = 2.
+Example cmp_count_diff :
+  count_diff (attr ex_graph 2) (attr ex_graph 5) = 2.
 Proof. reflexivity. Qed.
 
 (* ================================================================= *)

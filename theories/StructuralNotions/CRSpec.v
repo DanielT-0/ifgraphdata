@@ -221,6 +221,14 @@ Proof.
     exact (CRfrom_trans g _ k i j l Hi Hj Hl H1 H2).
 Qed.
 
+(** Each round of [CR] refines every earlier one. *)
+Theorem CR_refines_le : forall g k k',
+  k <= k' -> sub_on (num_vertices g) (CR g k') (CR g k).
+Proof.
+  intros g k k' Hle i j Hi Hj H. apply CR_iff. apply CR_iff in H.
+  exact (CRfrom_refines_le g _ k k' Hle i j Hi Hj H).
+Qed.
+
 (** Round 0 of the structural notion relates all pairs. *)
 Theorem CR_0 : forall g i j, CR g 0 i j.
 Proof. reflexivity. Qed.

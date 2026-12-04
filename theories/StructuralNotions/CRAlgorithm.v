@@ -9,8 +9,10 @@
     a number ([relabel]). The test [crfromb] compares the colours after
     [k] rounds.
 
-    Headline theorems: [crfrom_decides] and [CR_decides]. Both are stated
-    against the trusted [cr_spec] of [CRSpec].
+    Headline theorem: [cr_colouring_correct], stated against the
+    trusted [cr_spec] of [CRSpec]: the colour test agrees with
+    [cr_spec] on the vertices. [crfrom_decides] and [CR_decides] follow
+    from it.
 
     Colour refinement reaches the checker as a distance: [d_cr g k] is 0 if the
     colours after [k] rounds agree and 1 otherwise; the colouring is

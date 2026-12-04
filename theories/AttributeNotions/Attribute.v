@@ -4,11 +4,13 @@
 
     Part A holds the trusted definitions: [attr_dist f g] compares the
     full attribute vectors of two vertices with a comparison function
-    [f] chosen by the user. A small toolbox offers such functions:
-    [sum_abs_diff] (sum of absolute differences), [max_abs_diff]
-    (largest absolute difference) and [count_diff] (number of differing
-    positions); [apply_on f idx] restricts any [f] to the positions
-    [idx]. The laws a comparison function may have are
+    [f] chosen by the user. A small toolbox offers general, well-known
+    comparison functions that many notions use: [sum_abs_diff] (sum of
+    absolute differences), [max_abs_diff] (largest absolute difference)
+    and [count_diff] (number of differing positions); [apply_on f idx]
+    restricts any [f] to the positions [idx]. A comparison function
+    specific to one notion is not defined here but in that notion's own
+    file in [AttributeNotions/], with the laws it satisfies. The laws a comparison function may have are
     [attr_cmp_self_zero], [attr_cmp_sym] and [attr_cmp_triangle]. A
     relation over all attributes is written [within (attr_dist f g) eps].
 

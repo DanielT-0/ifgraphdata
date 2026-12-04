@@ -7,9 +7,9 @@
     distance given as a table (thesis Ch. 4; plus two tables of the
     wrong shape) and with the structural notion CR (thesis Ch. 5).
     At the end,
-    separate from the running example: a second small dataset for
-    FTU, and a triangle next to a 4-cycle that shows
-    that the Aut check via colour refinement is not complete (thesis Ch. 6).
+    separate from the running example: a triangle next to a 4-cycle
+    that shows that the Aut check via colour refinement is not complete
+    (thesis Ch. 6).
 
     This file comes last in the build. No file in [theories/] other
     than later example files may import it. *)
@@ -473,85 +473,6 @@ Example ex_cr_fair_ds_k3 : fair_ds ex_cr_fair_dataset (CR ex_graph 3).
 Proof.
   pose proof (check_cr_correct ex_cr_fair_dataset 3) as H.
   rewrite ex_cr_fair_k3 in H. exact (proj2 H).
-Qed.
-
-(* ================================================================= *)
-(** ** Fairness Through Unawareness (FTU)
-
-    A second dataset, separate from the running example. Four vertices
-    with three attributes each; position 2 is the sensitive attribute.
-    There are no edges: the attribute notions do not look at them.
-
-<<
-    vertex   attributes   label
-      0      [1; 0; 0]      1
-      1      [1; 0; 1]      0
-      2      [0; 3; 0]      0
-      3      [3; 3; 1]      1
->>
-
-    Vertices 0 and 1 agree on positions 0 and 1, differ in the
-    sensitive position and are labelled differently. No two vertices
-    have the same full vector.
-
-    FTU uses all positions but the sensitive ones. It is one example
-    notion: a metric in the sense of Dwork et al. may also use the
-    sensitive attribute, as the checks with [attr_dist sum_abs_diff] over all
-    attributes do. *)
-
-Definition ftu_graph : graph := {|
-  dim   := 3;
-  vertex_attrs := [[1; 0; 0]; [1; 0; 1]; [0; 3; 0]; [3; 3; 1]];
-  edges := []
-|}.
-
-Definition D_ftu : dataset := {|
-  ds_graph  := ftu_graph;
-  ds_labels := [1; 0; 0; 1]
-|}.
-
-Example D_ftu_wf : wf_dataset D_ftu.
-Proof. apply wf_datasetb_iff. reflexivity. Qed.
-
-(** The FTU positions: everything except position 2. *)
-Example ftu_unaware : unaware 3 [2] = [0; 1].
-Proof. reflexivity. Qed.
-
-(** FTU, [eps = 0]: vertices 0 and 1 agree off the sensitive position
-    and are labelled differently. *)
-Example ftu_unfair_eps0 : check_ftu D_ftu sum_abs_diff [2] 0 = Unfair 0 1.
-Proof. reflexivity. Qed.
-
-(** Position 3 is not an attribute position ([dim = 3]): ill-formed. *)
-Example ftu_bad_sens : check_ftu D_ftu sum_abs_diff [3] 0 = IllFormed.
-Proof. reflexivity. Qed.
-
-(** All attributes, [eps = 0]: no two vertices are similar, so the
-    dataset is fair. *)
-Example ftu_all_fair_eps0 :
-  check_dist D_ftu (attr_dist sum_abs_diff (ds_graph D_ftu)) 0 = Fair.
-Proof. reflexivity. Qed.
-
-(** All attributes, [eps = 1]: vertices 0 and 1 have distance 1 and
-    are similar again. *)
-Example ftu_all_unfair_eps1 :
-  check_dist D_ftu (attr_dist sum_abs_diff (ds_graph D_ftu)) 1 = Unfair 0 1.
-Proof. reflexivity. Qed.
-
-(** From the computed verdict to a statement about the relation. *)
-Lemma ftu_violation_eps0 :
-  violation_ds D_ftu (within (ftu_dist sum_abs_diff [2] (ds_graph D_ftu)) 0) 0 1.
-Proof.
-  pose proof (check_ftu_correct D_ftu sum_abs_diff [2] 0) as H.
-  rewrite ftu_unfair_eps0 in H. exact (proj2 (proj2 H)).
-Qed.
-
-(** And the fair verdict, through its [Fair] case. *)
-Lemma ftu_all_fair_ds_eps0 :
-  fair_ds D_ftu (within (attr_dist sum_abs_diff (ds_graph D_ftu)) 0).
-Proof.
-  pose proof (check_dist_correct D_ftu (attr_dist sum_abs_diff (ds_graph D_ftu)) 0) as H.
-  rewrite ftu_all_fair_eps0 in H. exact (proj2 H).
 Qed.
 
 (* ================================================================= *)

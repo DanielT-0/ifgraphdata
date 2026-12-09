@@ -123,10 +123,31 @@ Example dup_degree_1 : degree dup_graph 1 = 2.
 Proof. reflexivity. Qed.
 
 (* ================================================================= *)
+(** ** Self-loops are allowed
+
+    The running example with a loop at vertex 2. The graph is still
+    well-formed, and 2 counts as its own neighbour. *)
+
+Definition loop_graph : graph := {|
+  dim   := 3;
+  vertex_attrs := vertex_attrs ex_graph;
+  edges := edges ex_graph ++ [(2, 2)]
+|}.
+
+Example loop_graph_wf : wf_graphb loop_graph = true.
+Proof. reflexivity. Qed.
+
+Example loop_graph_neighbour : In 2 (neighbours loop_graph 2).
+Proof. vm_compute. auto. Qed.
+
+Example loop_degree_2 : degree loop_graph 2 = degree ex_graph 2 + 1.
+Proof. reflexivity. Qed.
+
+(* ================================================================= *)
 (** ** Ill-formed graphs
 
     Each graph below changes the running example so that exactly one
-    condition fails; the examples check that the other two still hold. *)
+    condition fails; the examples check that the other one still holds. *)
 
 (** Vertex 3 has an attribute vector of length 4 instead of 3. *)
 Definition bad_dim : graph := {|
@@ -137,8 +158,7 @@ Definition bad_dim : graph := {|
 |}.
 
 Example bad_dim_check :
-  attrs_dimb bad_dim = false /\ edges_boundedb bad_dim = true
-  /\ no_self_loopsb bad_dim = true.
+  attrs_dimb bad_dim = false /\ edges_boundedb bad_dim = true.
 Proof. repeat split. Qed.
 
 Example bad_dim_not_wf : wf_graphb bad_dim = false.
@@ -152,31 +172,11 @@ Definition bad_edge : graph := {|
 |}.
 
 Example bad_edge_check :
-  attrs_dimb bad_edge = true /\ edges_boundedb bad_edge = false
-  /\ no_self_loopsb bad_edge = true.
+  attrs_dimb bad_edge = true /\ edges_boundedb bad_edge = false.
 Proof. repeat split. Qed.
 
 Example bad_edge_not_wf : wf_graphb bad_edge = false.
 Proof. reflexivity. Qed.
-
-(** Edge (2, 2) is a self-loop. *)
-Definition bad_loop : graph := {|
-  dim   := 3;
-  vertex_attrs := vertex_attrs ex_graph;
-  edges := edges ex_graph ++ [(2, 2)]
-|}.
-
-Example bad_loop_check :
-  attrs_dimb bad_loop = true /\ edges_boundedb bad_loop = true
-  /\ no_self_loopsb bad_loop = false.
-Proof. repeat split. Qed.
-
-Example bad_loop_not_wf : wf_graphb bad_loop = false.
-Proof. reflexivity. Qed.
-
-(** The predicate is false too, by reflection. *)
-Example bad_loop_not_wf_prop : ~ wf_graph bad_loop.
-Proof. rewrite <- wf_graphb_iff. discriminate. Qed.
 
 (** A well-formed graph with one label too few. *)
 Definition bad_labels : dataset := {|

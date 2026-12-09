@@ -20,6 +20,8 @@
     - Duplicate edges, in either orientation, are allowed and
       harmless: every view goes through [adj], which only asks
       whether some matching edge exists.
+    - Self-loops are allowed: an edge [(i, i)] makes [i] its own
+      neighbour.
     - Well-formedness is not part of the record. It is a separate
       predicate ([wf_graph], [wf_dataset]) with a computable check
       ([wf_graphb], [wf_datasetb]) and a reflection lemma connecting
@@ -99,12 +101,8 @@ Definition attrs_dim (g : graph) : Prop :=
 Definition edges_bounded (g : graph) : Prop :=
   forall i j, In (i, j) (edges g) -> i < num_vertices g /\ j < num_vertices g.
 
-(** No edge connects a vertex to itself. *)
-Definition no_self_loops (g : graph) : Prop :=
-  forall i j, In (i, j) (edges g) -> i <> j.
-
 Definition wf_graph (g : graph) : Prop :=
-  attrs_dim g /\ edges_bounded g /\ no_self_loops g.
+  attrs_dim g /\ edges_bounded g.
 
 (** The graph is well-formed and there is one label per vertex. *)
 Definition wf_dataset (D : dataset) : Prop :=
@@ -126,11 +124,8 @@ Definition edges_boundedb (g : graph) : bool :=
   forallb (fun '(i, j) => (i <? num_vertices g) && (j <? num_vertices g))
           (edges g).
 
-Definition no_self_loopsb (g : graph) : bool :=
-  forallb (fun '(i, j) => negb (i =? j)) (edges g).
-
 Definition wf_graphb (g : graph) : bool :=
-  attrs_dimb g && edges_boundedb g && no_self_loopsb g.
+  attrs_dimb g && edges_boundedb g.
 
 Definition wf_datasetb (D : dataset) : bool :=
   wf_graphb (ds_graph D)
@@ -157,20 +152,10 @@ Proof.
     apply andb_true_iff. split; now apply Nat.ltb_lt.
 Qed.
 
-Lemma no_self_loopsb_iff : forall g, no_self_loopsb g = true <-> no_self_loops g.
-Proof.
-  intros g. unfold no_self_loopsb, no_self_loops. rewrite forallb_forall.
-  split.
-  - intros H i j Hin. specialize (H (i, j) Hin).
-    apply negb_true_iff, Nat.eqb_neq in H. exact H.
-  - intros H [i j] Hin. specialize (H i j Hin).
-    apply negb_true_iff, Nat.eqb_neq. exact H.
-Qed.
-
 Lemma wf_graphb_iff : forall g, wf_graphb g = true <-> wf_graph g.
 Proof.
   intros g. unfold wf_graphb, wf_graph.
-  rewrite !andb_true_iff, attrs_dimb_iff, edges_boundedb_iff, no_self_loopsb_iff.
+  rewrite !andb_true_iff, attrs_dimb_iff, edges_boundedb_iff.
   tauto.
 Qed.
 
@@ -220,15 +205,9 @@ Qed.
 Lemma adj_bounded : forall g i j,
   wf_graph g -> adj g i j = true -> i < num_vertices g /\ j < num_vertices g.
 Proof.
-  intros g i j [_ [Hb _]] H. apply adj_iff in H as [H | H].
+  intros g i j [_ Hb] H. apply adj_iff in H as [H | H].
   - now apply Hb.
   - apply Hb in H. tauto.
-Qed.
-
-Lemma adj_irrefl : forall g i, wf_graph g -> adj g i i = false.
-Proof.
-  intros g i [_ [_ Hl]]. destruct (adj g i i) eqn:H; [| reflexivity].
-  apply adj_iff in H as [H | H]; exfalso; exact (Hl i i H eq_refl).
 Qed.
 
 (* ================================================================= *)

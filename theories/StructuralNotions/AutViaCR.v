@@ -15,14 +15,14 @@
 From Stdlib Require Import Arith List Lia Permutation.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker Lists.
-From IFGraphData.StructuralNotions Require Import Automorphism CRSpec CRAlgorithm.
+From IFGraphData.StructuralNotions Require Import Automorphism CRRelation CRColouring.
 
 (* ================================================================= *)
 (* ================================================================= *)
 (** * Part 1: Aut ⊆ CR *)
 
 (** [card] is invariant under permutation of the list. (Here, not in
-    [CRSpec], because it needs Stdlib [Permutation].) *)
+    [CRRelation], because it needs Stdlib [Permutation].) *)
 Lemma card_perm : forall (P : nat -> Prop) l l' m,
   Permutation l l' -> card P l m -> card P l' m.
 Proof.
@@ -52,10 +52,10 @@ Proof.
   - simpl. symmetry. now apply Hc0.
   - cbn [CRfrom]. split; [now apply IH |]. intros v Hv.
     set (P := fun x => CRfrom g c0 k x v).
-    exists (count (fun x => cr_spec g c0 k x v) (neighbours g u)).
+    exists (count (fun x => crfrom_relb g c0 k x v) (neighbours g u)).
     assert (Hu' : card P (neighbours g u)
-                    (count (fun x => cr_spec g c0 k x v) (neighbours g u)))
-      by (apply card_count; intros x _; apply cr_spec_iff).
+                    (count (fun x => crfrom_relb g c0 k x v) (neighbours g u)))
+      by (apply card_count; intros x _; apply crfrom_relb_iff).
     split; [exact Hu' |].
     apply (card_perm P (map phi (neighbours g u))).
     { apply Permutation_sym. now apply aut_neighbours. }

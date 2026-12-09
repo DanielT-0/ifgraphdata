@@ -3,12 +3,12 @@
     Generic list functions and lemmas used by the colour refinement
     files. No graph notions.
 
-    Part A holds the trusted definitions used by the CR specification
-    ([CRSpec.cr_spec]): counting and boolean equality of [nat] lists.
+    Part A holds the trusted definitions used by the CR relation
+    ([CRRelation.crfrom_relb]): counting and boolean equality of [nat] lists.
 
     Part B is proved: their basic facts, and deduplication and
-    indexing of lists of [nat] lists, which only the implementation
-    ([CRAlgorithm]) uses. *)
+    indexing of lists of [nat] lists, which only the CR colouring
+    ([CRColouring]) uses. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.

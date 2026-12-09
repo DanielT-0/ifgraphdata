@@ -9,7 +9,7 @@
 
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
-From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm Automorphism AutViaCR.
+From IFGraphData.StructuralNotions Require Import CRRelation CRColouring Automorphism AutViaCR.
 
 (* ================================================================= *)
 (** ** C2: the checker (distance + threshold) *)
@@ -56,11 +56,11 @@ Print Assumptions check_cr_correct.
 Check check_cr_complete.
 Print Assumptions check_cr_complete.
 
-Check cr_spec_iff.
-Print Assumptions cr_spec_iff.
+Check crfrom_relb_iff.
+Print Assumptions crfrom_relb_iff.
 
-Check cr_colouring_correct.
-Print Assumptions cr_colouring_correct.
+Check cr_colouring_agrees.
+Print Assumptions cr_colouring_agrees.
 
 Check CR_1_degree.
 Print Assumptions CR_1_degree.

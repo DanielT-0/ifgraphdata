@@ -18,7 +18,7 @@ From Stdlib Require Import List Lia.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker Lists.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
-From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm Automorphism AutViaCR.
+From IFGraphData.StructuralNotions Require Import CRRelation CRColouring Automorphism AutViaCR.
 
 (* ================================================================= *)
 (** ** Running example
@@ -378,7 +378,7 @@ Proof. reflexivity. Qed.
 (** The similarity classes per round, as 6 x 6 boolean matrices over
     [all_pairs] (row [i], column [j]). *)
 Definition cr_matrix (k : nat) : list bool :=
-  map (fun '(i, j) => crb ex_graph k i j) all_pairs.
+  map (fun '(i, j) => cr_colb ex_graph k i j) all_pairs.
 
 Local Notation T := true.
 Local Notation F := false.
@@ -424,10 +424,10 @@ Proof. reflexivity. Qed.
 (** Vertices 0 and 4 have equal attributes but different structure.
     Both have degree 2, so they are still similar at [k = 1]; they
     split at [k = 2] (vertex 4 has a neighbour of degree 1). *)
-Example ex_cr_0_4_k1 : crb ex_graph 1 0 4 = true.
+Example ex_cr_0_4_k1 : cr_colb ex_graph 1 0 4 = true.
 Proof. reflexivity. Qed.
 
-Example ex_cr_0_4_k2 : crb ex_graph 2 0 4 = false.
+Example ex_cr_0_4_k2 : cr_colb ex_graph 2 0 4 = false.
 Proof. reflexivity. Qed.
 
 (** The same at the level of the relation: at [k = 1] the two are
@@ -438,16 +438,16 @@ Proof. split; reflexivity. Qed.
 Example ex_CR_0_4_k1 : CR ex_graph 1 0 4.
 Proof. apply CR_1_degree. reflexivity. Qed.
 
-(** The boolean specification and the colour test agree on all pairs
-    for the uniform colouring. *)
-Definition cr_spec_matrix (k : nat) : list bool :=
-  map (fun '(i, j) => cr_spec ex_graph (fun _ => []) k i j) all_pairs.
+(** The relation and the colouring agree on all pairs for the
+    uniform initial colouring. *)
+Definition cr_rel_matrix (k : nat) : list bool :=
+  map (fun '(i, j) => crfrom_relb ex_graph (fun _ => []) k i j) all_pairs.
 
-Definition crfromb_matrix (k : nat) : list bool :=
-  map (fun '(i, j) => crfromb ex_graph (fun _ => []) k i j) all_pairs.
+Definition cr_col_matrix (k : nat) : list bool :=
+  map (fun '(i, j) => crfrom_colb ex_graph (fun _ => []) k i j) all_pairs.
 
-Example ex_cr_spec_agrees :
-  map cr_spec_matrix [0; 1; 2; 3] = map crfromb_matrix [0; 1; 2; 3].
+Example ex_cr_rel_agrees :
+  map cr_rel_matrix [0; 1; 2; 3] = map cr_col_matrix [0; 1; 2; 3].
 Proof. vm_compute. reflexivity. Qed.
 
 (** From the computed verdict to a statement about the relation. *)

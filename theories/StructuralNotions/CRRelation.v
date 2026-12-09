@@ -1,21 +1,26 @@
-(** * CRSpec
+(** * CRRelation
 
-    Colour refinement (1-WL) as a similarity relation: the
-    specification and its properties (thesis Ch. 5).
+    Colour refinement (1-WL) as a relation (thesis Ch. 5). It
+    formalises Kiefer's recursive definition (Def. 2.1: a vertex's new
+    colour is its old colour together with the multiset of its
+    neighbours' colours) in counting form, without colour names: two
+    vertices are similar after [k+1] rounds iff they are similar after
+    [k] rounds and have equally many neighbours in every class.
 
-    Part A holds the trusted definitions: [cr_spec], a boolean
+    Part A holds the trusted definitions: [crfrom_relb], a boolean
     recursion on the number of rounds, parametric in the initial
     colouring [c0], and the structural notion [CR] (uniform initial
-    colour). [cr_spec] uses the trusted list functions [count] and
+    colour). [crfrom_relb] uses the trusted list functions [count] and
     [list_eqb] of [Lists].
 
     Part B is proved: the same recursion as a [Prop], [CRfrom], with
-    the counting predicate [card]; [cr_spec_iff] says the two agree.
+    the counting predicate [card]; [crfrom_relb_iff] says the two agree.
     [CRfrom] is an equivalence relation that gets finer with every
     round, and so is [CR].
 
-    The definitions mention no colour names, no sorting and no
-    relabelling; these belong to the implementation ([CRAlgorithm]). *)
+    The second formalisation, colour refinement computed as a
+    colouring, is in [CRColouring]; [cr_colouring_agrees] there proves
+    the two equal. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
@@ -26,26 +31,26 @@ From IFGraphData.Core Require Import Graph Similarity Lists.
 (** * Part A: trusted definitions *)
 
 (** Inputs: [g]: graph; [c0]: initial colouring; [k]: number of
-    rounds; [i], [j]: vertices. [cr_spec g c0 k i j] is [true] iff
+    rounds; [i], [j]: vertices. [crfrom_relb g c0 k i j] is [true] iff
     [i] and [j] are similar after [k] rounds. Round 0: equal initial
     colours. Round k+1: similar in round k and, for every vertex [v],
     equally many neighbours that are k-similar to [v]. *)
-Fixpoint cr_spec (g : graph) (c0 : nat -> list nat) (k : nat) (i j : nat)
+Fixpoint crfrom_relb (g : graph) (c0 : nat -> list nat) (k : nat) (i j : nat)
   : bool :=
   match k with
   | 0 => list_eqb (c0 i) (c0 j)
   | S k' =>
-      cr_spec g c0 k' i j &&
+      crfrom_relb g c0 k' i j &&
       forallb (fun v =>
-        count (fun u => cr_spec g c0 k' u v) (neighbours g i) =?
-        count (fun u => cr_spec g c0 k' u v) (neighbours g j))
+        count (fun u => crfrom_relb g c0 k' u v) (neighbours g i) =?
+        count (fun u => crfrom_relb g c0 k' u v) (neighbours g j))
         (seq 0 (num_vertices g))
   end.
 
 (** Inputs: [g]: graph; [k]: number of rounds. The structural notion:
     all vertices start with the same colour. *)
 Definition CR (g : graph) (k : nat) : rel :=
-  fun i j => cr_spec g (fun _ => []) k i j = true.
+  fun i j => crfrom_relb g (fun _ => []) k i j = true.
 
 (* ================================================================= *)
 (* ================================================================= *)
@@ -60,7 +65,7 @@ Inductive card (P : nat -> Prop) : list nat -> nat -> Prop :=
 | card_in  : forall x l m,   P x -> card P l m -> card P (x :: l) (S m)
 | card_out : forall x l m, ~ P x -> card P l m -> card P (x :: l) m.
 
-(** [CRfrom g c0 k i j]: the clauses of [cr_spec], with [card] for
+(** [CRfrom g c0 k i j]: the clauses of [crfrom_relb], with [card] for
     the counts. *)
 Fixpoint CRfrom (g : graph) (c0 : nat -> list nat) (k : nat) (i j : nat) : Prop :=
   match k with
@@ -108,21 +113,21 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** [cr_spec] and [CRfrom] agree *)
+(** ** [crfrom_relb] and [CRfrom] agree *)
 
-Theorem cr_spec_iff : forall g c0 k i j,
-  cr_spec g c0 k i j = true <-> CRfrom g c0 k i j.
+Theorem crfrom_relb_iff : forall g c0 k i j,
+  crfrom_relb g c0 k i j = true <-> CRfrom g c0 k i j.
 Proof.
   intros g c0 k. induction k as [| k IH]; intros i j.
   - simpl. apply list_eqb_true_iff.
-  - cbn [cr_spec CRfrom]. rewrite andb_true_iff, forallb_forall, IH.
+  - cbn [crfrom_relb CRfrom]. rewrite andb_true_iff, forallb_forall, IH.
     assert (Hcard : forall v l m,
       card (fun u => CRfrom g c0 k u v) l m
-      <-> count (fun u => cr_spec g c0 k u v) l = m).
+      <-> count (fun u => crfrom_relb g c0 k u v) l = m).
     { intros v l m. apply card_count_iff. intros x _. apply IH. }
     split; intros [H1 H2]; (split; [exact H1 |]).
     + intros v Hv.
-      exists (count (fun u => cr_spec g c0 k u v) (neighbours g i)).
+      exists (count (fun u => crfrom_relb g c0 k u v) (neighbours g i)).
       rewrite !Hcard. split; [reflexivity |].
       symmetry. apply Nat.eqb_eq. apply H2. apply in_seq. lia.
     + intros v Hv. apply in_seq in Hv.
@@ -132,7 +137,7 @@ Qed.
 
 Corollary CR_iff : forall g k i j,
   CR g k i j <-> CRfrom g (fun _ => []) k i j.
-Proof. intros g k i j. apply cr_spec_iff. Qed.
+Proof. intros g k i j. apply crfrom_relb_iff. Qed.
 
 (* ================================================================= *)
 (** ** Properties of [CRfrom], for any initial colouring *)
@@ -148,10 +153,10 @@ Section Properties.
     induction k as [| k IH]; intros i; simpl.
     - reflexivity.
     - split; [apply IH |]. intros v _.
-      exists (count (fun u => cr_spec g c0 k u v) (neighbours g i)).
+      exists (count (fun u => crfrom_relb g c0 k u v) (neighbours g i)).
       assert (H : card (fun u => CRfrom g c0 k u v) (neighbours g i)
-                    (count (fun u => cr_spec g c0 k u v) (neighbours g i)))
-        by (apply card_count; intros x _; apply cr_spec_iff).
+                    (count (fun u => crfrom_relb g c0 k u v) (neighbours g i)))
+        by (apply card_count; intros x _; apply crfrom_relb_iff).
       split; exact H.
   Qed.
 

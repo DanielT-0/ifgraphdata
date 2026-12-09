@@ -1,33 +1,37 @@
-(** * CRAlgorithm
+(** * CRColouring
 
-    Colour refinement by iteration and its
-    correctness against the specification [cr_spec] (thesis Ch. 5).
+    Colour refinement (1-WL) computed as a colouring (thesis Ch. 5). It
+    formalises the computation of Grohe et al.: each round pairs a
+    vertex's colour with the multiset of its neighbours' colours and
+    relabels the pairs by integers. Here colours are natural numbers
+    throughout instead of nested multisets, and the multiset is a count
+    vector instead of a sorted list.
 
-    Colours are natural numbers. One round gives every vertex a
-    signature, its own colour followed by one neighbour count per
-    vertex of the graph, and then replaces every distinct signature by
-    a number ([relabel]). The test [crfromb] compares the colours after
-    [k] rounds.
+    One round gives every vertex a signature, its own colour followed
+    by one neighbour count per vertex of the graph, and then replaces
+    every distinct signature by a number ([relabel]). The test
+    [crfrom_colb] compares the colours after [k] rounds.
 
-    Headline theorem: [cr_colouring_correct], stated against the
-    trusted [cr_spec] of [CRSpec]: the colour test agrees with
-    [cr_spec] on the vertices. [crfrom_decides] and [CR_decides] follow
-    from it.
+    Headline theorem: [cr_colouring_agrees], the two formalisations
+    agree on the vertices: the colour test [crfrom_colb] equals the
+    relation [crfrom_relb] of [CRRelation]. [crfrom_decides] and
+    [CR_decides] follow from it.
 
     Colour refinement reaches the checker as a distance: [d_cr g k] is 0 if the
     colours after [k] rounds agree and 1 otherwise; the colouring is
     computed once per graph. The matching theorem [d_cr_iff_CR]
     says that [within (d_cr g k) 0] is [CR g k] on the vertices.
     The notion's check [check_cr D k] fixes [eps = 0]; its guarantees
-    are stated over [CR], not over the algorithm's output. *)
+    hold for the colouring's relation ([check_dist]) and, through
+    [d_cr_iff_CR], for [CR]. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker Lists.
-From IFGraphData.StructuralNotions Require Import CRSpec.
+From IFGraphData.StructuralNotions Require Import CRRelation.
 
 (* ================================================================= *)
-(** ** Implementation *)
+(** ** The colouring *)
 
 (** A colouring stores the colour of vertex [v] at position [v]. *)
 Definition colouring := list nat.
@@ -56,10 +60,10 @@ Fixpoint cr_colouring (g : graph) (c0 : nat -> list nat) (k : nat)
   end.
 
 (** The test: equal colours after [k] rounds. *)
-Definition crfromb (g : graph) (c0 : nat -> list nat) (k : nat) : brel :=
+Definition crfrom_colb (g : graph) (c0 : nat -> list nat) (k : nat) : brel :=
   let c := cr_colouring g c0 k in fun i j => col_at c i =? col_at c j.
 
-Definition crb (g : graph) (k : nat) : brel := crfromb g (fun _ => []) k.
+Definition cr_colb (g : graph) (k : nat) : brel := crfrom_colb g (fun _ => []) k.
 
 (* ================================================================= *)
 (** ** Relabelling: equal numbers iff equal signatures *)
@@ -141,30 +145,30 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Correctness *)
+(** ** The two formalisations agree *)
 
-(** The colour test agrees with [cr_spec] on the vertices. *)
-Theorem cr_colouring_correct : forall g c0 k v w,
+(** The colouring and the relation agree on the vertices. *)
+Theorem cr_colouring_agrees : forall g c0 k v w,
   v < num_vertices g -> w < num_vertices g ->
-  crfromb g c0 k v w = cr_spec g c0 k v w.
+  crfrom_colb g c0 k v w = crfrom_relb g c0 k v w.
 Proof.
-  intros g c0 k. unfold crfromb.
-  induction k as [| k IH]; intros v w Hv Hw; cbn [cr_colouring cr_spec].
+  intros g c0 k. unfold crfrom_colb.
+  induction k as [| k IH]; intros v w Hv Hw; cbn [cr_colouring crfrom_relb].
   - now apply relabel_tab_eq.
   - now apply step_correct.
 Qed.
 
-(** The colour test decides the specification. *)
+(** The colour test decides the relation. *)
 Theorem crfrom_decides : forall g c0 k,
-  decides (num_vertices g) (fun i j => cr_spec g c0 k i j = true) (crfromb g c0 k).
+  decides (num_vertices g) (fun i j => crfrom_relb g c0 k i j = true) (crfrom_colb g c0 k).
 Proof.
   intros g c0 k. split; intros i j Hi Hj H.
-  - now rewrite <- cr_colouring_correct.
-  - now rewrite cr_colouring_correct.
+  - now rewrite <- cr_colouring_agrees.
+  - now rewrite cr_colouring_agrees.
 Qed.
 
 Theorem CR_decides : forall g k,
-  decides (num_vertices g) (CR g k) (crb g k).
+  decides (num_vertices g) (CR g k) (cr_colb g k).
 Proof. intros g k. apply crfrom_decides. Qed.
 
 (* ================================================================= *)
@@ -178,16 +182,16 @@ Definition d_cr (g : graph) (k : nat) : dist :=
   fun i j => if col_at c i =? col_at c j then 0 else 1.
 
 (** The matching theorem: the distance at threshold 0 is the
-    specification on the vertices. *)
+    relation [CR] on the vertices. *)
 Theorem d_cr_iff_CR : forall g k i j,
   i < num_vertices g -> j < num_vertices g ->
   (within (d_cr g k) 0 i j <-> CR g k i j).
 Proof.
   intros g k i j Hi Hj. destruct (CR_decides g k) as [Hs Hc].
   unfold within.
-  change (d_cr g k i j) with (if crb g k i j then 0 else 1).
+  change (d_cr g k i j) with (if cr_colb g k i j then 0 else 1).
   split; intros H.
-  - apply (Hs i j Hi Hj). destruct (crb g k i j); [reflexivity | lia].
+  - apply (Hs i j Hi Hj). destruct (cr_colb g k i j); [reflexivity | lia].
   - rewrite (Hc i j Hi Hj H). lia.
 Qed.
 
@@ -205,7 +209,7 @@ Lemma CR_sub_d_cr : forall g k,
   sub_on (num_vertices g) (CR g k) (within (d_cr g k) 0).
 Proof. intros g k i j Hi Hj. now apply d_cr_iff_CR. Qed.
 
-(** One guarantee per verdict, stated over the specification. *)
+(** One guarantee per verdict, stated over [CR]. *)
 Theorem check_cr_correct : forall D k,
   match check_cr D k with
   | Fair       => wf_dataset D /\ fair_ds D (CR (ds_graph D) k)
@@ -224,7 +228,7 @@ Proof.
     exact (fair_antitone _ _ _ _ (CR_sub_d_cr _ k) Hf).
 Qed.
 
-(** Completeness on well-formed input, stated over the specification. *)
+(** Completeness on well-formed input, stated over [CR]. *)
 Theorem check_cr_complete : forall D k,
   wf_dataset D -> fair_ds D (CR (ds_graph D) k) ->
   check_cr D k = Fair.

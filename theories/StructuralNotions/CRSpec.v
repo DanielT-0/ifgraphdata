@@ -10,26 +10,35 @@
     al. 2021, fn. 1). The stable colouring follows Kiefer p. 8: a
     round is stable if the next round splits no colour class.
 
-    This file is the specification; [CRAlgorithm] computes it.
+    This file is the specification; [CRAlgorithm] computes it and
+    [CRAlgorithmProof] proves that it does.
 
     Part A holds the trusted definitions: [same_colour] (any initial
     colouring [c0]), the structural notion [CR] (uniform initial
     colour), [stable_at], [same_colour_inf] and [CR_inf].
 
-    Part B is proved: [same_colour] is an equivalence that gets finer
-    with every round, round 1 of [CR] is equal degree, regular graphs
-    are not split; stability persists, and round [n] is stable
-    ([stable_at_n]: at most [n] colour classes), so [same_colour_inf]
-    is [same_colour] after [n] rounds ([same_colour_inf_iff_n]). *)
+    Part B is proved: the facts the thesis states ([CR_equiv],
+    [CR_refines_le], [CR_0], [CR_1_degree], [CR_regular],
+    [stable_at_n], [CR_inf_equiv], [CR_inf_sub_CR]) and what their
+    proofs need. [CR_inf_equiv] needs a stable round, so the counting
+    of colour classes behind [stable_at_n] (at most [n] classes) is
+    here too. *)
 
 From Stdlib Require Import Arith Bool List Lia Permutation.
 Import ListNotations.
-From IFGraphData.Core Require Import Graph Similarity Lists.
+From IFGraphData.Core Require Import Graph Similarity.
 
 (* ================================================================= *)
 (* ================================================================= *)
 (** * Part A: trusted definitions *)
 
+(** Reading the step clause. [Forall2 R a b]: [a] and [b] have the
+    same length and [R] holds position by position ([R a_1 b_1],
+    [R a_2 b_2], ...); unlike [Forall], which says something about the
+    elements of one list. [Permutation l b]: [l] is a reordering of
+    [b]. Together: the neighbours of [i] can be matched one to one
+    with a reordering of the neighbours of [j] so that matched
+    neighbours had the same colour after [k'] rounds. *)
 (** Inputs: [g]: graph; [c0]: initial colouring; [k]: number of rounds;
     [i], [j]: vertices. [i] and [j] have the same colour after [k] rounds. *)
 Fixpoint same_colour (g : graph) (c0 : nat -> list nat) (k : nat) (i j : nat) : Prop :=
@@ -57,14 +66,25 @@ Definition same_colour_inf (g : graph) (c0 : nat -> list nat) : rel :=
 Definition CR_inf (g : graph) : rel := same_colour_inf g (fun _ => []).
 
 (* ================================================================= *)
+
+(* ================================================================= *)
 (* ================================================================= *)
 (** * Part B: proved (nothing below is trusted) *)
 
-(** The step clause is a [reorder] ([Lists]). *)
+(* Imported only after Part A: an untrusted file in scope while the
+   trusted definitions are read could shadow a name or a notation. *)
+From IFGraphData.StructuralNotions Require Import CRLists.
+
+(* ================================================================= *)
+(** ** The step clause *)
+
+(** The multiset clause is a [reorder_match] ([CRLists]); neighbours are vertices. *)
+
+(** The step clause is a [reorder_match]. *)
 Lemma same_colour_S : forall g c0 k i j,
   same_colour g c0 (S k) i j <->
   same_colour g c0 k i j /\
-  reorder (same_colour g c0 k) (neighbours g i) (neighbours g j).
+  reorder_match (same_colour g c0 k) (neighbours g i) (neighbours g j).
 Proof. intros. reflexivity. Qed.
 
 Lemma neighbours_lt : forall g i u,
@@ -73,6 +93,8 @@ Proof. intros g i u H. now apply in_neighbours_iff in H. Qed.
 
 (* ================================================================= *)
 (** ** An equivalence that gets finer with every round *)
+
+(** The facts on [CR g k] that the thesis states, and the laws behind them. *)
 
 Section Laws.
   Variable g : graph.
@@ -84,7 +106,7 @@ Section Laws.
   Proof.
     induction k as [| k IH]; intros i; [reflexivity |].
     apply same_colour_S. split; [apply IH |].
-    apply reorder_refl. intros x _. apply IH.
+    apply reorder_match_refl. intros x _. apply IH.
   Qed.
 
   Lemma same_colour_sym_all : forall k i j,
@@ -92,7 +114,7 @@ Section Laws.
   Proof.
     induction k as [| k IH]; intros i j; [now intros H; symmetry |].
     rewrite !same_colour_S. intros [H1 H2]. split; [now apply IH |].
-    now apply reorder_sym.
+    now apply reorder_match_sym.
   Qed.
 
   Lemma same_colour_trans_all : forall k i j l,
@@ -101,7 +123,7 @@ Section Laws.
     induction k as [| k IH]; intros i j l; [simpl; congruence |].
     rewrite !same_colour_S. intros [H1 H2] [H3 H4].
     split; [exact (IH _ _ _ H1 H3) |].
-    exact (reorder_trans _ _ _ _ _ IH H2 H4).
+    exact (reorder_match_trans _ _ _ _ _ IH H2 H4).
   Qed.
 
   Lemma same_colour_refines : forall k i j,
@@ -127,7 +149,7 @@ Section Laws.
     induction k as [| k IH]; intros i j.
     - simpl. apply (list_eq_dec Nat.eq_dec).
     - destruct (IH i j) as [H1 | H1].
-      + destruct (reorder_dec (same_colour g c0 k) IH (same_colour_sym_all k)
+      + destruct (reorder_match_dec (same_colour g c0 k) IH (same_colour_sym_all k)
                     (same_colour_trans_all k) (neighbours g i) (neighbours g j))
           as [H2 | H2].
         * left. now apply same_colour_S.
@@ -161,7 +183,7 @@ Theorem CR_1_degree : forall g i j,
   CR g 1 i j <-> degree g i = degree g j.
 Proof.
   intros g i j. unfold CR, degree. rewrite same_colour_S. split.
-  - intros [_ H]. exact (reorder_length _ _ _ _ _ H).
+  - intros [_ H]. exact (reorder_match_length _ _ _ _ _ H).
   - intros H. split; [reflexivity |]. exists (neighbours g j).
     split; [reflexivity |]. apply Forall2_all_in; [exact H |].
     intros. reflexivity.
@@ -185,13 +207,15 @@ Qed.
 (* ================================================================= *)
 (** ** Stability persists *)
 
+(** A stable round stays stable; all later rounds relate the same pairs. *)
+
 Theorem stable_at_succ : forall g c0 k,
   stable_at g c0 k -> stable_at g c0 (S k).
 Proof.
   intros g c0 k H i j Hi Hj. split; [| apply same_colour_refines].
   intros Hk. pose proof Hk as Hk'. apply same_colour_S in Hk' as [_ Hr].
   apply same_colour_S. split; [exact Hk |].
-  revert Hr. apply reorder_impl_in. intros x y Hx Hy.
+  revert Hr. apply reorder_match_impl_in. intros x y Hx Hy.
   apply H; eapply neighbours_lt; eassumption.
 Qed.
 
@@ -214,33 +238,27 @@ Qed.
 (* ================================================================= *)
 (** ** Counting colour classes *)
 
+(** At most [n] classes, and a round that adds none is stable: round [n] is stable. *)
+
 (** [same_colour] as a boolean, through [same_colour_dec]. *)
-Definition same_colour_eqb (g : graph) (c0 : nat -> list nat) (k : nat)
+Definition same_colourb (g : graph) (c0 : nat -> list nat) (k : nat)
   (i j : nat) : bool :=
   if same_colour_dec g c0 k i j then true else false.
 
-Lemma same_colour_eqb_iff : forall g c0 k i j,
-  same_colour_eqb g c0 k i j = true <-> same_colour g c0 k i j.
+Lemma same_colourb_iff : forall g c0 k i j,
+  same_colourb g c0 k i j = true <-> same_colour g c0 k i j.
 Proof.
-  intros g c0 k i j. unfold same_colour_eqb.
+  intros g c0 k i j. unfold same_colourb.
   destruct (same_colour_dec g c0 k i j); split; congruence || tauto.
 Qed.
 
 (** The number of colour classes after [k] rounds: one representative
-    per class ([Lists.firsts]). *)
+    per class ([CRLists.class_reps]). *)
 Definition num_classes (g : graph) (c0 : nat -> list nat) (k : nat) : nat :=
-  length (firsts (same_colour_eqb g c0 k) (num_vertices g)).
+  length (class_reps (same_colourb g c0 k) (num_vertices g)).
 
 Lemma num_classes_le_n : forall g c0 k, num_classes g c0 k <= num_vertices g.
-Proof. intros. apply firsts_length_le. Qed.
-
-Lemma num_classes_mono : forall g c0 k,
-  num_classes g c0 k <= num_classes g c0 (S k).
-Proof.
-  intros g c0 k. apply firsts_length_mono. intros i j _ _ H.
-  apply same_colour_eqb_iff in H. apply same_colour_eqb_iff.
-  exact (proj1 H).
-Qed.
+Proof. intros. apply class_reps_length_le. Qed.
 
 (** A round that adds no colour class is stable. *)
 Theorem stable_at_classes : forall g c0 k,
@@ -248,21 +266,21 @@ Theorem stable_at_classes : forall g c0 k,
 Proof.
   intros g c0 k Hlen i j Hi Hj.
   split; [| apply same_colour_refines]. intros H.
-  apply same_colour_eqb_iff.
-  apply (firsts_same_length (num_vertices g) (same_colour_eqb g c0 k));
+  apply same_colourb_iff.
+  apply (class_reps_same_length (num_vertices g) (same_colourb g c0 k));
     try exact Hlen; try assumption.
-  - intros a _. apply same_colour_eqb_iff, same_colour_refl_all.
-  - intros a b _ _ E. apply same_colour_eqb_iff in E.
-    apply same_colour_eqb_iff. now apply same_colour_sym_all.
-  - intros a b c _ _ _ E1 E2. apply same_colour_eqb_iff in E1, E2.
-    apply same_colour_eqb_iff. exact (same_colour_trans_all _ _ _ _ _ _ E1 E2).
-  - intros a b _ _ E. apply same_colour_eqb_iff in E.
-    apply same_colour_eqb_iff. now apply same_colour_sym_all.
-  - intros a b c _ _ _ E1 E2. apply same_colour_eqb_iff in E1, E2.
-    apply same_colour_eqb_iff. exact (same_colour_trans_all _ _ _ _ _ _ E1 E2).
-  - intros a b _ _ E. apply same_colour_eqb_iff in E.
-    apply same_colour_eqb_iff. exact (proj1 E).
-  - now apply same_colour_eqb_iff.
+  - intros a _. apply same_colourb_iff, same_colour_refl_all.
+  - intros a b _ _ E. apply same_colourb_iff in E.
+    apply same_colourb_iff. now apply same_colour_sym_all.
+  - intros a b c _ _ _ E1 E2. apply same_colourb_iff in E1, E2.
+    apply same_colourb_iff. exact (same_colour_trans_all _ _ _ _ _ _ E1 E2).
+  - intros a b _ _ E. apply same_colourb_iff in E.
+    apply same_colourb_iff. now apply same_colour_sym_all.
+  - intros a b c _ _ _ E1 E2. apply same_colourb_iff in E1, E2.
+    apply same_colourb_iff. exact (same_colour_trans_all _ _ _ _ _ _ E1 E2).
+  - intros a b _ _ E. apply same_colourb_iff in E.
+    apply same_colourb_iff. exact (proj1 E).
+  - now apply same_colourb_iff.
 Qed.
 
 (** Before round [k], some round was stable, or there are at least [k]
@@ -292,31 +310,23 @@ Qed.
 (* ================================================================= *)
 (** ** The stable colouring *)
 
-Theorem same_colour_inf_iff_n : forall g c0 i j,
-  i < num_vertices g -> j < num_vertices g ->
-  (same_colour_inf g c0 i j <-> same_colour g c0 (num_vertices g) i j).
-Proof.
-  intros g c0 i j Hi Hj. split.
-  - intros (k & Hs & Hk).
-    destruct (le_ge_dec k (num_vertices g)) as [Hle | Hge].
-    + now apply (stable_at_le g c0 k).
-    + exact (same_colour_le_all g c0 _ _ Hge i j Hk).
-  - intros H. exists (num_vertices g). split; [apply stable_at_n | exact H].
-Qed.
+(** The facts on [CR_inf] that the thesis states. *)
 
 Theorem CR_inf_equiv : forall g, equiv_on (num_vertices g) (CR_inf g).
 Proof.
-  intros g. unfold CR_inf. repeat split.
-  - intros i Hi. apply same_colour_inf_iff_n; [exact Hi | exact Hi |].
-    apply same_colour_refl_all.
-  - intros i j Hi Hj H. apply same_colour_inf_iff_n in H; [| exact Hi | exact Hj].
-    apply same_colour_inf_iff_n; [exact Hj | exact Hi |].
+  intros g. unfold CR_inf, same_colour_inf. repeat split.
+  - intros i _. exists (num_vertices g).
+    split; [apply stable_at_n | apply same_colour_refl_all].
+  - intros i j _ _ (k & Hs & H). exists k. split; [exact Hs |].
     now apply same_colour_sym_all.
-  - intros i j l Hi Hj Hl H1 H2.
-    apply same_colour_inf_iff_n in H1; [| exact Hi | exact Hj].
-    apply same_colour_inf_iff_n in H2; [| exact Hj | exact Hl].
-    apply same_colour_inf_iff_n; [exact Hi | exact Hl |].
-    exact (same_colour_trans_all _ _ _ _ _ _ H1 H2).
+  - intros i j l Hi Hj Hl (k1 & Hs1 & H1) (k2 & Hs2 & H2).
+    exists (Nat.max k1 k2).
+    split; [apply (stable_at_mono g _ k1); [exact Hs1 | lia] |].
+    apply (same_colour_trans_all g _ _ i j l).
+    + apply (stable_at_le g _ k1 (Nat.max k1 k2) Hs1 ltac:(lia) i j Hi Hj).
+      exact H1.
+    + apply (stable_at_le g _ k2 (Nat.max k1 k2) Hs2 ltac:(lia) j l Hj Hl).
+      exact H2.
 Qed.
 
 (** The stable notion refines [CR] in every round. *)

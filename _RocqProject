@@ -4,11 +4,12 @@ theories/Core/Graph.v
 theories/Core/Similarity.v
 theories/Core/Fairness.v
 theories/Core/Checker.v
-theories/Core/Lists.v
 theories/AttributeNotions/Attribute.v
 theories/AttributeNotions/FTU.v
+theories/StructuralNotions/CRLists.v
 theories/StructuralNotions/CRSpec.v
 theories/StructuralNotions/CRAlgorithm.v
+theories/StructuralNotions/CRAlgorithmProof.v
 theories/StructuralNotions/Automorphism.v
 theories/StructuralNotions/AutViaCR.v
 theories/Results.v

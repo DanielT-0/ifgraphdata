@@ -19,7 +19,7 @@ From Stdlib Require Import Arith List Lia.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
-From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm Automorphism AutViaCR.
+From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm CRAlgorithmProof Automorphism AutViaCR.
 
 (* ================================================================= *)
 (** ** Running example
@@ -382,7 +382,7 @@ Proof. vm_compute. reflexivity. Qed.
     entry [(i, j)] is [true] iff [CR ex_graph k i j]. *)
 Definition cr_matrix (k : nat) : list bool :=
   let c := cr_run ex_graph (fun _ => []) k in
-  map (fun '(i, j) => col_at c i =? col_at c j) all_pairs.
+  map (fun '(i, j) => colour_at c i =? colour_at c j) all_pairs.
 
 Local Notation T := true.
 Local Notation F := false.

@@ -1,24 +1,28 @@
-(** * Lists
+(** * CRLists
 
-    Generic list facts used by the colour refinement files. No graph
-    notions. Nothing here is trusted: the definitions below are used
-    in proofs only.
+    List facts for the colour refinement proofs ([CRSpec] Part B,
+    [CRAlgorithmProof]). No graph notions. Nothing in this file is
+    trusted, and nothing in it runs: its definitions are used in
+    proofs only. Grouped by what they serve:
 
-    - Reorderings: [reorder R a b] says that some reordering of [b]
-      matches [a] element by element under [R]. This is the shape of
-      the multiset clause of [CRSpec.same_colour]; for an equivalence
-      [R] it is decidable ([reorder_dec]).
-    - Sorted lists: sorted lists that are reorderings of each other
-      are equal.
-    - Class representatives: [firsts eqb n] lists the [i < n] that
-      come first in their class under a boolean equivalence [eqb];
-      their number is the number of classes. *)
+    - Specification facts: [reorder_match R a b] says that some
+      reordering of [b] matches [a] element by element under [R], the
+      shape of the multiset clause of [CRSpec.same_colour]; for an
+      equivalence [R] it is decidable ([reorder_match_dec]).
+    - Class counting: [class_reps eqb n] lists the [i < n] that come
+      first in their class under a boolean equivalence [eqb]; their
+      number is the number of classes ([CRSpec.num_classes]).
+    - Algorithm steps: sorted lists that are reorderings of each other
+      are equal (steps 1, 3, 4), filters (step 1), tabulated lists
+      (round 0). *)
 
 From Stdlib Require Import Arith Bool List Lia Permutation Sorted.
 Import ListNotations.
 
 (* ================================================================= *)
-(** ** Element-wise relations *)
+(** ** Specification facts: element-wise relations *)
+
+(** [Forall2] facts for the step clause of [same_colour]. *)
 
 Lemma Forall2_impl_in : forall (A B : Type) (R R' : A -> B -> Prop) a b,
   (forall x y, In x a -> In y b -> R x y -> R' x y) ->
@@ -79,32 +83,34 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Reorderings *)
+(** ** Specification facts: reorderings *)
+
+(** The multiset clause of [same_colour], its laws and its decidability. *)
 
 (** Some reordering [l] of [b] matches [a] element by element. *)
-Definition reorder {A B : Type} (R : A -> B -> Prop) (a : list A) (b : list B)
+Definition reorder_match {A B : Type} (R : A -> B -> Prop) (a : list A) (b : list B)
   : Prop :=
   exists l, Permutation l b /\ Forall2 R a l.
 
-Lemma reorder_length : forall (A B : Type) (R : A -> B -> Prop) a b,
-  reorder R a b -> length a = length b.
+Lemma reorder_match_length : forall (A B : Type) (R : A -> B -> Prop) a b,
+  reorder_match R a b -> length a = length b.
 Proof.
   intros A B R a b (l & Hp & HF).
   rewrite (Forall2_length HF). exact (Permutation_length Hp).
 Qed.
 
-(** [reorder] only depends on [R] on the members of the lists. *)
-Lemma reorder_impl_in : forall (A B : Type) (R R' : A -> B -> Prop) a b,
+(** [reorder_match] only depends on [R] on the members of the lists. *)
+Lemma reorder_match_impl_in : forall (A B : Type) (R R' : A -> B -> Prop) a b,
   (forall x y, In x a -> In y b -> R x y -> R' x y) ->
-  reorder R a b -> reorder R' a b.
+  reorder_match R a b -> reorder_match R' a b.
 Proof.
   intros A B R R' a b H (l & Hp & HF). exists l. split; [exact Hp |].
   apply (Forall2_impl_in _ _ R); [| exact HF].
   intros x y Hx Hy. apply H; [exact Hx |]. exact (Permutation_in _ Hp Hy).
 Qed.
 
-Lemma reorder_refl : forall (A : Type) (R : A -> A -> Prop) a,
-  (forall x, In x a -> R x x) -> reorder R a a.
+Lemma reorder_match_refl : forall (A : Type) (R : A -> A -> Prop) a,
+  (forall x, In x a -> R x x) -> reorder_match R a a.
 Proof.
   intros A R a H. exists a. split; [reflexivity |].
   induction a as [| x a IH]; constructor.
@@ -112,8 +118,8 @@ Proof.
   - apply IH. intros y Hy. apply H. now right.
 Qed.
 
-Lemma reorder_sym : forall (A : Type) (R : A -> A -> Prop) a b,
-  (forall x y, R x y -> R y x) -> reorder R a b -> reorder R b a.
+Lemma reorder_match_sym : forall (A : Type) (R : A -> A -> Prop) a b,
+  (forall x y, R x y -> R y x) -> reorder_match R a b -> reorder_match R b a.
 Proof.
   intros A R a b Hs (l & Hp & HF).
   destruct (Permutation_Forall2 Hp (Forall2_flip_sym _ _ _ _ Hs HF))
@@ -121,9 +127,9 @@ Proof.
   exists a'. split; [now symmetry | exact HF'].
 Qed.
 
-Lemma reorder_trans : forall (A : Type) (R : A -> A -> Prop) a b c,
+Lemma reorder_match_trans : forall (A : Type) (R : A -> A -> Prop) a b c,
   (forall x y z, R x y -> R y z -> R x z) ->
-  reorder R a b -> reorder R b c -> reorder R a c.
+  reorder_match R a b -> reorder_match R b c -> reorder_match R a c.
 Proof.
   intros A R a b c Ht (l1 & Hp1 & HF1) (l2 & Hp2 & HF2).
   destruct (Permutation_Forall2 (Permutation_sym Hp1) HF2)
@@ -135,8 +141,8 @@ Qed.
 
 (** Two mapped lists are reorderings of each other iff the lists are
     reorderings of each other under "equal image". *)
-Lemma Permutation_map_reorder : forall (A B : Type) (f : A -> B) a b,
-  Permutation (map f a) (map f b) <-> reorder (fun x y => f x = f y) a b.
+Lemma Permutation_map_reorder_match : forall (A B : Type) (f : A -> B) a b,
+  Permutation (map f a) (map f b) <-> reorder_match (fun x y => f x = f y) a b.
 Proof.
   intros A B f a b. split.
   - intros Hp. destruct (Permutation_map_inv f b Hp) as (l & Hl & Hbl).
@@ -146,7 +152,7 @@ Proof.
 Qed.
 
 (** A first element related to [x], with the list split around it. *)
-Lemma find_related : forall (R : nat -> nat -> Prop),
+Lemma split_at_related : forall (R : nat -> nat -> Prop),
   (forall x y, {R x y} + {~ R x y}) ->
   forall x b,
   {b1 : list nat & {y : nat & {b2 : list nat | b = b1 ++ y :: b2 /\ R x y}}}
@@ -161,20 +167,20 @@ Proof.
       * right. intros y [<- | Hy]; [exact Hz | now apply Hn].
 Qed.
 
-(** For a decidable equivalence on [nat], [reorder] is decidable:
+(** For a decidable equivalence on [nat], [reorder_match] is decidable:
     match the first element of [a] to any related element of [b]. *)
-Lemma reorder_dec : forall (R : nat -> nat -> Prop),
+Lemma reorder_match_dec : forall (R : nat -> nat -> Prop),
   (forall x y, {R x y} + {~ R x y}) ->
   (forall x y, R x y -> R y x) ->
   (forall x y z, R x y -> R y z -> R x z) ->
-  forall a b, {reorder R a b} + {~ reorder R a b}.
+  forall a b, {reorder_match R a b} + {~ reorder_match R a b}.
 Proof.
   intros R dec Hs Ht a. induction a as [| x a IH]; intros b.
   - destruct b as [| y b].
     + left. exists []. split; constructor.
     + right. intros (l & Hp & HF). inversion HF; subst.
       exact (Permutation_nil_cons Hp).
-  - destruct (find_related R dec x b) as [(b1 & y & b2 & -> & Hxy) | Hn].
+  - destruct (split_at_related R dec x b) as [(b1 & y & b2 & -> & Hxy) | Hn].
     + destruct (IH (b1 ++ b2)) as [Hr | Hr].
       * left. destruct Hr as (l & Hp & HF). exists (y :: l). split.
         -- exact (Permutation_trans (perm_skip y Hp) (Permutation_middle _ _ _)).
@@ -202,7 +208,198 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Sorted lists *)
+(** ** Class counting *)
+
+(** Representatives of classes, for [CRSpec.num_classes] and [stable_at_n]. *)
+
+(** Inputs: [eqb]: boolean relation; [i]: vertex. No [j < i] is
+    related to [i]. *)
+Definition class_repb (eqb : nat -> nat -> bool) (i : nat) : bool :=
+  forallb (fun j => negb (eqb j i)) (seq 0 i).
+
+(** Inputs: [eqb]: boolean relation; [n]: number of vertices. The
+    vertices [i < n] that come first in their class. *)
+Definition class_reps (eqb : nat -> nat -> bool) (n : nat) : list nat :=
+  filter (class_repb eqb) (seq 0 n).
+
+Lemma forallb_ext_in : forall (A : Type) (p q : A -> bool) l,
+  (forall x, In x l -> p x = q x) -> forallb p l = forallb q l.
+Proof.
+  intros A p q l. induction l as [| a t IH]; intros H; simpl.
+  - reflexivity.
+  - rewrite (H a (or_introl eq_refl)).
+    now rewrite (IH (fun x Hx => H x (or_intror Hx))).
+Qed.
+
+Lemma NoDup_map_on : forall (A B : Type) (f : A -> B) l,
+  NoDup l -> (forall x y, In x l -> In y l -> f x = f y -> x = y) ->
+  NoDup (map f l).
+Proof.
+  intros A B f l Hnd. induction Hnd as [| x l Hx _ IH]; intros Hinj; simpl;
+    constructor.
+  - intros Hin. apply in_map_iff in Hin as (y & Hy & Hyl).
+    assert (x = y) by (apply Hinj; [now left | now right | auto]).
+    subst. contradiction.
+  - apply IH. intros a b Ha Hb. apply Hinj; now right.
+Qed.
+
+Lemma forallb_false : forall (A : Type) (p : A -> bool) l,
+  forallb p l = false -> exists x, In x l /\ p x = false.
+Proof.
+  intros A p l. induction l as [| x l IH]; simpl; [discriminate |].
+  destruct (p x) eqn:E; simpl.
+  - intros H. destruct (IH H) as (y & Hy & Hp). exists y. auto.
+  - intros _. exists x. auto.
+Qed.
+
+Lemma in_class_reps : forall eqb n r,
+  In r (class_reps eqb n) <-> r < n /\ forall j, j < r -> eqb j r = false.
+Proof.
+  intros eqb n r. unfold class_reps, class_repb.
+  rewrite filter_In, in_seq, forallb_forall. split.
+  - intros [Hr H]. split; [lia |]. intros j Hj.
+    specialize (H j ltac:(apply in_seq; lia)). now destruct (eqb j r).
+  - intros [Hr H]. split; [lia |]. intros j Hj. apply in_seq in Hj.
+    now rewrite (H j ltac:(lia)).
+Qed.
+
+Lemma class_reps_NoDup : forall eqb n, NoDup (class_reps eqb n).
+Proof. intros eqb n. apply NoDup_filter, seq_NoDup. Qed.
+
+Lemma class_reps_length_le : forall eqb n, length (class_reps eqb n) <= n.
+Proof.
+  intros eqb n.
+  assert (H : incl (class_reps eqb n) (seq 0 n)).
+  { intros r Hr. apply in_class_reps in Hr. apply in_seq. lia. }
+  pose proof (NoDup_incl_length (class_reps_NoDup eqb n) H) as L.
+  now rewrite length_seq in L.
+Qed.
+
+(** [class_reps] only depends on [eqb] on the vertices. *)
+Lemma class_reps_ext : forall e1 e2 n,
+  (forall i j, i < n -> j < n -> e1 i j = e2 i j) -> class_reps e1 n = class_reps e2 n.
+Proof.
+  intros e1 e2 n H. unfold class_reps. apply filter_ext_in.
+  intros i Hi. apply in_seq in Hi. unfold class_repb. apply forallb_ext_in.
+  intros j Hj. apply in_seq in Hj. rewrite (H j i); [reflexivity | lia | lia].
+Qed.
+
+Section Classes.
+  Variable n : nat.
+  Variable eqb : nat -> nat -> bool.
+  Hypothesis Hrefl : forall i, i < n -> eqb i i = true.
+  Hypothesis Hsym : forall i j, i < n -> j < n -> eqb i j = true -> eqb j i = true.
+  Hypothesis Htrans : forall i j k, i < n -> j < n -> k < n ->
+    eqb i j = true -> eqb j k = true -> eqb i k = true.
+
+  (** Every vertex has a representative in its class. *)
+  Lemma class_reps_cover : forall i, i < n ->
+    exists r, In r (class_reps eqb n) /\ eqb r i = true.
+  Proof.
+    intros i. induction i as [i IH] using lt_wf_ind. intros Hi.
+    destruct (class_repb eqb i) eqn:E.
+    - exists i. split; [| now apply Hrefl].
+      unfold class_reps. apply filter_In. split; [apply in_seq; lia | exact E].
+    - apply forallb_false in E as (j & Hj & Hji). apply in_seq in Hj.
+      apply negb_false_iff in Hji.
+      destruct (IH j ltac:(lia) ltac:(lia)) as (r & Hr & Hrj).
+      exists r. split; [exact Hr |].
+      apply in_class_reps in Hr as [Hr _]. apply (Htrans r j i); auto; lia.
+  Qed.
+
+  (** Two representatives of one class are equal. *)
+  Lemma class_reps_unique : forall r1 r2,
+    In r1 (class_reps eqb n) -> In r2 (class_reps eqb n) -> eqb r1 r2 = true -> r1 = r2.
+  Proof.
+    intros r1 r2 H1 H2 E.
+    apply in_class_reps in H1 as [Hr1 H1], H2 as [Hr2 H2].
+    destruct (Nat.lt_trichotomy r1 r2) as [Hlt | [Heq | Hlt]]; [| exact Heq |].
+    - rewrite (H2 r1 Hlt) in E. discriminate.
+    - pose proof (Hsym r1 r2 Hr1 Hr2 E) as E'.
+      rewrite (H1 r2 Hlt) in E'. discriminate.
+  Qed.
+
+End Classes.
+
+(** A finer relation has at least the representatives of a coarser one. *)
+Lemma class_reps_incl : forall n e e',
+  (forall i j, i < n -> j < n -> e' i j = true -> e i j = true) ->
+  incl (class_reps e n) (class_reps e' n).
+Proof.
+  intros n e e' H r Hr. apply in_class_reps in Hr as [Hr Hf].
+  apply in_class_reps. split; [exact Hr |]. intros j Hj.
+  destruct (e' j r) eqn:E; [| reflexivity].
+  pose proof (H j r ltac:(lia) Hr E) as C. rewrite (Hf j Hj) in C.
+  discriminate.
+Qed.
+
+
+(** A finer equivalence with no more classes relates the same pairs. *)
+Lemma class_reps_same_length : forall n e e',
+  (forall i, i < n -> e' i i = true) ->
+  (forall i j, i < n -> j < n -> e' i j = true -> e' j i = true) ->
+  (forall i j k, i < n -> j < n -> k < n ->
+     e' i j = true -> e' j k = true -> e' i k = true) ->
+  (forall i j, i < n -> j < n -> e i j = true -> e j i = true) ->
+  (forall i j k, i < n -> j < n -> k < n ->
+     e i j = true -> e j k = true -> e i k = true) ->
+  (forall i j, i < n -> j < n -> e' i j = true -> e i j = true) ->
+  length (class_reps e' n) <= length (class_reps e n) ->
+  forall i j, i < n -> j < n -> e i j = true -> e' i j = true.
+Proof.
+  intros n e e' Hr' Hs' Ht' Hs Ht Hfin Hlen i j Hi Hj Hij.
+  pose proof (NoDup_length_incl (class_reps_NoDup e n) Hlen (class_reps_incl n e e' Hfin))
+    as Hinc.
+  destruct (class_reps_cover n e' Hr' Ht' i Hi) as (ri & Hri & Ei).
+  destruct (class_reps_cover n e' Hr' Ht' j Hj) as (rj & Hrj & Ej).
+  pose proof Hri as Hri'. pose proof Hrj as Hrj'.
+  apply in_class_reps in Hri' as [Hri_n _], Hrj' as [Hrj_n _].
+  assert (Er : ri = rj).
+  { apply (class_reps_unique n e Hs); [now apply Hinc | now apply Hinc |].
+    apply (Ht ri i rj Hri_n Hi Hrj_n (Hfin _ _ Hri_n Hi Ei)).
+    apply (Ht i j rj Hi Hj Hrj_n Hij).
+    apply (Hs rj j Hrj_n Hj (Hfin _ _ Hrj_n Hj Ej)). }
+  subst rj. apply (Ht' i ri j Hi Hri_n Hj); [| exact Ej].
+  exact (Hs' ri i Hri_n Hi Ei).
+Qed.
+
+(** If [f] takes the values [0 .. K-1] on the vertices and no
+    others, there are [K] classes of equal values. *)
+Lemma class_reps_values_length : forall n (f : nat -> nat) K,
+  (forall v, v < n -> f v < K) ->
+  (forall x, x < K -> exists v, v < n /\ f v = x) ->
+  length (class_reps (fun i j => f i =? f j) n) = K.
+Proof.
+  intros n f K Hlt Hon.
+  set (e := fun i j => f i =? f j).
+  set (F := class_reps e n).
+  assert (Hs : forall i j, i < n -> j < n -> e i j = true -> e j i = true).
+  { unfold e. intros i j _ _ H. apply Nat.eqb_eq in H.
+    apply Nat.eqb_eq. congruence. }
+  assert (Hnd : NoDup (map f F)).
+  { apply NoDup_map_on; [apply class_reps_NoDup |].
+    intros x y Hx Hy E. apply (class_reps_unique n e Hs x y Hx Hy).
+    unfold e. now apply Nat.eqb_eq. }
+  assert (H1 : incl (map f F) (seq 0 K)).
+  { intros x Hx. apply in_map_iff in Hx as (r & <- & Hr).
+    apply in_class_reps in Hr as [Hr _]. apply in_seq. specialize (Hlt r Hr). lia. }
+  assert (H2 : incl (seq 0 K) (map f F)).
+  { intros x Hx. apply in_seq in Hx.
+    destruct (Hon x ltac:(lia)) as (v & Hv & <-).
+    destruct (class_reps_cover n e ltac:(intros; apply Nat.eqb_refl)
+                ltac:(intros i j k _ _ _ E1 E2; unfold e in *;
+                      apply Nat.eqb_eq in E1, E2; apply Nat.eqb_eq; congruence)
+                v Hv) as (r & Hr & E).
+    apply Nat.eqb_eq in E. rewrite <- E. now apply in_map. }
+  pose proof (NoDup_incl_length Hnd H1) as L1.
+  pose proof (NoDup_incl_length (seq_NoDup K 0) H2) as L2.
+  rewrite length_map, length_seq in *. lia.
+Qed.
+
+(* ================================================================= *)
+(** ** Algorithm steps *)
+
+(** Sorted lists, filters and tabulated lists, for [CRAlgorithmProof]. *)
 
 Lemma le_transitive : Relations_1.Transitive le.
 Proof. intros x y z; lia. Qed.
@@ -323,198 +520,4 @@ Proof.
   destruct (g x) eqn:Eg; simpl.
   - destruct (f x); [f_equal |]; exact IH.
   - destruct (f x) eqn:Ef; [| exact IH]. rewrite (H x Ef) in Eg. discriminate.
-Qed.
-
-(* ================================================================= *)
-(** ** Class representatives *)
-
-(** Inputs: [eqb]: boolean relation; [i]: vertex. No [j < i] is
-    related to [i]. *)
-Definition firstb (eqb : nat -> nat -> bool) (i : nat) : bool :=
-  forallb (fun j => negb (eqb j i)) (seq 0 i).
-
-(** Inputs: [eqb]: boolean relation; [n]: number of vertices. The
-    vertices [i < n] that come first in their class. *)
-Definition firsts (eqb : nat -> nat -> bool) (n : nat) : list nat :=
-  filter (firstb eqb) (seq 0 n).
-
-Lemma forallb_ext_in : forall (A : Type) (p q : A -> bool) l,
-  (forall x, In x l -> p x = q x) -> forallb p l = forallb q l.
-Proof.
-  intros A p q l. induction l as [| a t IH]; intros H; simpl.
-  - reflexivity.
-  - rewrite (H a (or_introl eq_refl)).
-    now rewrite (IH (fun x Hx => H x (or_intror Hx))).
-Qed.
-
-Lemma NoDup_map_on : forall (A B : Type) (f : A -> B) l,
-  NoDup l -> (forall x y, In x l -> In y l -> f x = f y -> x = y) ->
-  NoDup (map f l).
-Proof.
-  intros A B f l Hnd. induction Hnd as [| x l Hx _ IH]; intros Hinj; simpl;
-    constructor.
-  - intros Hin. apply in_map_iff in Hin as (y & Hy & Hyl).
-    assert (x = y) by (apply Hinj; [now left | now right | auto]).
-    subst. contradiction.
-  - apply IH. intros a b Ha Hb. apply Hinj; now right.
-Qed.
-
-Lemma forallb_false : forall (A : Type) (p : A -> bool) l,
-  forallb p l = false -> exists x, In x l /\ p x = false.
-Proof.
-  intros A p l. induction l as [| x l IH]; simpl; [discriminate |].
-  destruct (p x) eqn:E; simpl.
-  - intros H. destruct (IH H) as (y & Hy & Hp). exists y. auto.
-  - intros _. exists x. auto.
-Qed.
-
-Lemma in_firsts : forall eqb n r,
-  In r (firsts eqb n) <-> r < n /\ forall j, j < r -> eqb j r = false.
-Proof.
-  intros eqb n r. unfold firsts, firstb.
-  rewrite filter_In, in_seq, forallb_forall. split.
-  - intros [Hr H]. split; [lia |]. intros j Hj.
-    specialize (H j ltac:(apply in_seq; lia)). now destruct (eqb j r).
-  - intros [Hr H]. split; [lia |]. intros j Hj. apply in_seq in Hj.
-    now rewrite (H j ltac:(lia)).
-Qed.
-
-Lemma firsts_NoDup : forall eqb n, NoDup (firsts eqb n).
-Proof. intros eqb n. apply NoDup_filter, seq_NoDup. Qed.
-
-Lemma firsts_length_le : forall eqb n, length (firsts eqb n) <= n.
-Proof.
-  intros eqb n.
-  assert (H : incl (firsts eqb n) (seq 0 n)).
-  { intros r Hr. apply in_firsts in Hr. apply in_seq. lia. }
-  pose proof (NoDup_incl_length (firsts_NoDup eqb n) H) as L.
-  now rewrite length_seq in L.
-Qed.
-
-(** [firsts] only depends on [eqb] on the vertices. *)
-Lemma firsts_ext : forall e1 e2 n,
-  (forall i j, i < n -> j < n -> e1 i j = e2 i j) -> firsts e1 n = firsts e2 n.
-Proof.
-  intros e1 e2 n H. unfold firsts. apply filter_ext_in.
-  intros i Hi. apply in_seq in Hi. unfold firstb. apply forallb_ext_in.
-  intros j Hj. apply in_seq in Hj. rewrite (H j i); [reflexivity | lia | lia].
-Qed.
-
-Section Classes.
-  Variable n : nat.
-  Variable eqb : nat -> nat -> bool.
-  Hypothesis Hrefl : forall i, i < n -> eqb i i = true.
-  Hypothesis Hsym : forall i j, i < n -> j < n -> eqb i j = true -> eqb j i = true.
-  Hypothesis Htrans : forall i j k, i < n -> j < n -> k < n ->
-    eqb i j = true -> eqb j k = true -> eqb i k = true.
-
-  (** Every vertex has a representative in its class. *)
-  Lemma firsts_cover : forall i, i < n ->
-    exists r, In r (firsts eqb n) /\ eqb r i = true.
-  Proof.
-    intros i. induction i as [i IH] using lt_wf_ind. intros Hi.
-    destruct (firstb eqb i) eqn:E.
-    - exists i. split; [| now apply Hrefl].
-      unfold firsts. apply filter_In. split; [apply in_seq; lia | exact E].
-    - apply forallb_false in E as (j & Hj & Hji). apply in_seq in Hj.
-      apply negb_false_iff in Hji.
-      destruct (IH j ltac:(lia) ltac:(lia)) as (r & Hr & Hrj).
-      exists r. split; [exact Hr |].
-      apply in_firsts in Hr as [Hr _]. apply (Htrans r j i); auto; lia.
-  Qed.
-
-  (** Two representatives of one class are equal. *)
-  Lemma firsts_unique : forall r1 r2,
-    In r1 (firsts eqb n) -> In r2 (firsts eqb n) -> eqb r1 r2 = true -> r1 = r2.
-  Proof.
-    intros r1 r2 H1 H2 E.
-    apply in_firsts in H1 as [Hr1 H1], H2 as [Hr2 H2].
-    destruct (Nat.lt_trichotomy r1 r2) as [Hlt | [Heq | Hlt]]; [| exact Heq |].
-    - rewrite (H2 r1 Hlt) in E. discriminate.
-    - pose proof (Hsym r1 r2 Hr1 Hr2 E) as E'.
-      rewrite (H1 r2 Hlt) in E'. discriminate.
-  Qed.
-
-End Classes.
-
-(** A finer relation has at least the representatives of a coarser one. *)
-Lemma firsts_incl : forall n e e',
-  (forall i j, i < n -> j < n -> e' i j = true -> e i j = true) ->
-  incl (firsts e n) (firsts e' n).
-Proof.
-  intros n e e' H r Hr. apply in_firsts in Hr as [Hr Hf].
-  apply in_firsts. split; [exact Hr |]. intros j Hj.
-  destruct (e' j r) eqn:E; [| reflexivity].
-  pose proof (H j r ltac:(lia) Hr E) as C. rewrite (Hf j Hj) in C.
-  discriminate.
-Qed.
-
-Lemma firsts_length_mono : forall n e e',
-  (forall i j, i < n -> j < n -> e' i j = true -> e i j = true) ->
-  length (firsts e n) <= length (firsts e' n).
-Proof.
-  intros n e e' H. apply NoDup_incl_length; [apply firsts_NoDup |].
-  now apply firsts_incl.
-Qed.
-
-(** A finer equivalence with no more classes relates the same pairs. *)
-Lemma firsts_same_length : forall n e e',
-  (forall i, i < n -> e' i i = true) ->
-  (forall i j, i < n -> j < n -> e' i j = true -> e' j i = true) ->
-  (forall i j k, i < n -> j < n -> k < n ->
-     e' i j = true -> e' j k = true -> e' i k = true) ->
-  (forall i j, i < n -> j < n -> e i j = true -> e j i = true) ->
-  (forall i j k, i < n -> j < n -> k < n ->
-     e i j = true -> e j k = true -> e i k = true) ->
-  (forall i j, i < n -> j < n -> e' i j = true -> e i j = true) ->
-  length (firsts e' n) <= length (firsts e n) ->
-  forall i j, i < n -> j < n -> e i j = true -> e' i j = true.
-Proof.
-  intros n e e' Hr' Hs' Ht' Hs Ht Hfin Hlen i j Hi Hj Hij.
-  pose proof (NoDup_length_incl (firsts_NoDup e n) Hlen (firsts_incl n e e' Hfin))
-    as Hinc.
-  destruct (firsts_cover n e' Hr' Ht' i Hi) as (ri & Hri & Ei).
-  destruct (firsts_cover n e' Hr' Ht' j Hj) as (rj & Hrj & Ej).
-  pose proof Hri as Hri'. pose proof Hrj as Hrj'.
-  apply in_firsts in Hri' as [Hri_n _], Hrj' as [Hrj_n _].
-  assert (Er : ri = rj).
-  { apply (firsts_unique n e Hs); [now apply Hinc | now apply Hinc |].
-    apply (Ht ri i rj Hri_n Hi Hrj_n (Hfin _ _ Hri_n Hi Ei)).
-    apply (Ht i j rj Hi Hj Hrj_n Hij).
-    apply (Hs rj j Hrj_n Hj (Hfin _ _ Hrj_n Hj Ej)). }
-  subst rj. apply (Ht' i ri j Hi Hri_n Hj); [| exact Ej].
-  exact (Hs' ri i Hri_n Hi Ei).
-Qed.
-
-(** If [f] takes the values [0 .. K-1] on the vertices and no
-    others, there are [K] classes of equal values. *)
-Lemma firsts_values_length : forall n (f : nat -> nat) K,
-  (forall v, v < n -> f v < K) ->
-  (forall x, x < K -> exists v, v < n /\ f v = x) ->
-  length (firsts (fun i j => f i =? f j) n) = K.
-Proof.
-  intros n f K Hlt Hon.
-  set (e := fun i j => f i =? f j).
-  set (F := firsts e n).
-  assert (Hs : forall i j, i < n -> j < n -> e i j = true -> e j i = true).
-  { unfold e. intros i j _ _ H. apply Nat.eqb_eq in H.
-    apply Nat.eqb_eq. congruence. }
-  assert (Hnd : NoDup (map f F)).
-  { apply NoDup_map_on; [apply firsts_NoDup |].
-    intros x y Hx Hy E. apply (firsts_unique n e Hs x y Hx Hy).
-    unfold e. now apply Nat.eqb_eq. }
-  assert (H1 : incl (map f F) (seq 0 K)).
-  { intros x Hx. apply in_map_iff in Hx as (r & <- & Hr).
-    apply in_firsts in Hr as [Hr _]. apply in_seq. specialize (Hlt r Hr). lia. }
-  assert (H2 : incl (seq 0 K) (map f F)).
-  { intros x Hx. apply in_seq in Hx.
-    destruct (Hon x ltac:(lia)) as (v & Hv & <-).
-    destruct (firsts_cover n e ltac:(intros; apply Nat.eqb_refl)
-                ltac:(intros i j k _ _ _ E1 E2; unfold e in *;
-                      apply Nat.eqb_eq in E1, E2; apply Nat.eqb_eq; congruence)
-                v Hv) as (r & Hr & E).
-    apply Nat.eqb_eq in E. rewrite <- E. now apply in_map. }
-  pose proof (NoDup_incl_length Hnd H1) as L1.
-  pose proof (NoDup_incl_length (seq_NoDup K 0) H2) as L2.
-  rewrite length_map, length_seq in *. lia.
 Qed.

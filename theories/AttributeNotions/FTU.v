@@ -24,7 +24,7 @@
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
-From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
+From IFGraphData.Core Require Import Graph Similarity Fairness.
 From IFGraphData.AttributeNotions Require Import Attribute.
 
 (* ================================================================= *)
@@ -112,6 +112,11 @@ Proof.
   rewrite <- Hdim.
   now rewrite (project_same_except _ _ _ _ Hi), (project_same_except _ _ _ _ Hj).
 Qed.
+
+(* Imported only here, after Parts A and B: an untrusted file in scope
+   while the trusted definitions are read could shadow a name or a
+   notation. *)
+From IFGraphData.Core Require Import Checker.
 
 (* ================================================================= *)
 (* ================================================================= *)

@@ -10,7 +10,7 @@
 
 From Stdlib Require Import Arith Bool List Lia Permutation Sorted Mergesort Orders.
 Import ListNotations.
-From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
+From IFGraphData.Core Require Import Graph Similarity Fairness Checker CheckerProof.
 From IFGraphData.StructuralNotions Require Import CRLists CRSpec CRAlgorithm.
 
 (* ================================================================= *)

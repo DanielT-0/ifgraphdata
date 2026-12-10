@@ -116,11 +116,14 @@ Qed.
 (* Imported only here, after Parts A and B: an untrusted file in scope
    while the trusted definitions are read could shadow a name or a
    notation. *)
-From IFGraphData.Core Require Import Checker.
+From IFGraphData.Core Require Import Checker CheckerProof.
 
 (* ================================================================= *)
 (* ================================================================= *)
 (** * Part C: the check for FTU
+
+    Kept in this file: a few lines of code and two short proofs, not
+    worth a file of their own.
 
     Dataset, comparison function, sensitive positions and threshold
     in, verdict out. The check first tests that every sensitive

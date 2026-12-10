@@ -7,12 +7,12 @@
 
     Nothing imports this file. *)
 
-From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
+From IFGraphData.Core Require Import Graph Similarity Fairness Checker CheckerProof.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
 From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm CRAlgorithmProof Automorphism AutViaCR.
 
 (* ================================================================= *)
-(** ** C2: the checker (distance + threshold) *)
+(** ** C2: the checker (distance + threshold; code in [Checker], proofs in [CheckerProof]) *)
 
 Check check_dist_correct.
 Print Assumptions check_dist_correct.

@@ -4,6 +4,7 @@ theories/Core/Graph.v
 theories/Core/Similarity.v
 theories/Core/Fairness.v
 theories/Core/Checker.v
+theories/Core/CheckerProof.v
 theories/AttributeNotions/Attribute.v
 theories/AttributeNotions/FTU.v
 theories/StructuralNotions/CRLists.v

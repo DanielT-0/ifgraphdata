@@ -18,7 +18,8 @@
     is transitive at [eps = 0] if [d] has the triangle inequality.
 
     Boolean tests and the proof obligation that a test decides a
-    relation are internal to the checker ([Checker]). *)
+    relation are internal to the checker ([Checker], proved in
+    [CheckerProof]). *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.

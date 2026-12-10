@@ -277,16 +277,6 @@ Proof.
   rewrite Forall_forall in *. intros x Hx. apply H, Ha, Hx.
 Qed.
 
-Lemma StronglySorted_impl_in : forall (A : Type) (R R' : A -> A -> Prop) l,
-  (forall x y, In x l -> In y l -> R x y -> R' x y) ->
-  StronglySorted R l -> StronglySorted R' l.
-Proof.
-  intros A R R' l H HS. induction HS as [| a l _ IH Ha]; constructor.
-  - apply IH. intros x y Hx Hy. apply H; now right.
-  - rewrite Forall_forall in *. intros x Hx. apply H; [now left | now right |].
-    now apply Ha.
-Qed.
-
 Lemma StronglySorted_map : forall (A B : Type) (R : B -> B -> Prop) (f : A -> B) l,
   StronglySorted (fun x y => R (f x) (f y)) l -> StronglySorted R (map f l).
 Proof.

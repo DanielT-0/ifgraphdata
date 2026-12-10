@@ -10,11 +10,7 @@
     The algorithm is built from small list functions, each with its
     own lemma:
     1. [adj_lists]: adjacency lists, once per graph.
-    2. [nbr_colours]: every vertex's neighbour colours, sorted. Once
-       per graph, the adjacent pairs are sorted by target; per round,
-       one linear merge with the colouring ([attach]) gives
-       (source, colour of target), and sorting these by (source,
-       colour) and grouping by source gives the lists.
+    2. [nbr_colours]: the colours of every vertex's neighbours.
     3. [signatures]: own colour, then the sorted neighbour colours.
     4. [relabel]: sort the signatures, number the distinct ones,
        return the numbers in vertex order, with the number of classes.
@@ -48,36 +44,6 @@ Definition agrees (g : graph) (c0 : nat -> list nat) (r : nat) (c : colouring)
   : Prop :=
   forall v w, v < num_vertices g -> w < num_vertices g ->
     (col_at c v = col_at c w <-> same_colour g c0 r v w).
-
-(** Inputs: [i]: first index; [l]: list. Each element with its index. *)
-Fixpoint tag_from {A : Type} (i : nat) (l : list A) : list (A * nat) :=
-  match l with
-  | [] => []
-  | x :: t => (x, i) :: tag_from (S i) t
-  end.
-
-Lemma in_tag_from : forall (A : Type) (l : list A) i x v d,
-  In (x, v) (tag_from i l) <-> i <= v < i + length l /\ x = nth (v - i) l d.
-Proof.
-  intros A l. induction l as [| y t IH]; intros i x v d; simpl.
-  - split; [tauto | lia].
-  - rewrite IH. split.
-    + intros [E | [Hv Ex]].
-      * injection E as -> ->. rewrite Nat.sub_diag. split; [lia | reflexivity].
-      * split; [lia |]. rewrite Ex. replace (v - i) with (S (v - S i)) by lia.
-        reflexivity.
-    + intros [Hv Ex]. destruct (Nat.eq_dec v i) as [-> | Hne].
-      * left. rewrite Nat.sub_diag in Ex. now subst.
-      * right. split; [lia |]. rewrite Ex.
-        replace (v - i) with (S (v - S i)) by lia. reflexivity.
-Qed.
-
-Lemma tag_from_snd : forall (A : Type) (l : list A) i,
-  map snd (tag_from i l) = seq i (length l).
-Proof.
-  intros A l. induction l as [| y t IH]; intros i; simpl; [reflexivity |].
-  now rewrite IH.
-Qed.
 
 (* ================================================================= *)
 (** ** Orders and sorting (Stdlib [Mergesort]) *)
@@ -351,206 +317,41 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Step 2: neighbour colours, by merging *)
+(** ** Step 2: neighbour colours *)
 
-(** (source, target) pairs by target. *)
-Module SndLe <: TotalLeBool.
-  Definition t := (nat * nat)%type.
-  Definition leb (p q : t) : bool := snd p <=? snd q.
-  Lemma leb_total : forall p q, leb p q = true \/ leb q p = true.
-  Proof. intros p q. unfold leb. rewrite !Nat.leb_le. lia. Qed.
-End SndLe.
-Module SndSort := Sort SndLe.
-
-(** (source, colour) pairs lexicographically. *)
-Definition pair_leb (p q : nat * nat) : bool :=
-  (fst p <? fst q) || ((fst p =? fst q) && (snd p <=? snd q)).
-
-Lemma pair_leb_iff : forall p q,
-  pair_leb p q = true <-> fst p < fst q \/ (fst p = fst q /\ snd p <= snd q).
-Proof.
-  intros p q. unfold pair_leb.
-  rewrite orb_true_iff, andb_true_iff, Nat.ltb_lt, Nat.eqb_eq, Nat.leb_le.
-  reflexivity.
-Qed.
-
-Module PairLe <: TotalLeBool.
-  Definition t := (nat * nat)%type.
-  Definition leb : t -> t -> bool := pair_leb.
-  Lemma leb_total : forall p q, leb p q = true \/ leb q p = true.
-  Proof. intros p q. unfold leb. rewrite !pair_leb_iff. lia. Qed.
-End PairLe.
-Module PairSort := Sort PairLe.
-
-Lemma SndSort_sorted : forall l,
-  StronglySorted (fun p q : nat * nat => snd p <= snd q) (SndSort.sort l).
-Proof.
-  intros l. apply (StronglySorted_impl _ (fun p q => is_true (SndLe.leb p q))).
-  - intros p q H. now apply Nat.leb_le.
-  - apply SndSort.StronglySorted_sort.
-    intros p q r. unfold is_true, SndLe.leb. rewrite !Nat.leb_le. lia.
-Qed.
-
-Lemma PairSort_sorted : forall l,
-  StronglySorted (fun p q => pair_leb p q = true) (PairSort.sort l).
-Proof.
-  intros l. apply PairSort.StronglySorted_sort.
-  intros p q r. unfold is_true, PairLe.leb. rewrite !pair_leb_iff. lia.
-Qed.
-
-(** Inputs: [g]: graph. Every pair (source, target) of adjacent
-    vertices, from the adjacency lists (both orientations, endpoints
-    [< num_vertices g], no repetitions). *)
-Definition adj_pairs (g : graph) : list (nat * nat) :=
-  flat_map (fun '(ns, v) => map (pair v) ns) (tag_from 0 (adj_lists g)).
-
-(** Inputs: [es]: (source, target) pairs sorted by target; [i]:
-    current position; [c]: the colouring from position [i] on. One
-    linear merge: every pair becomes (source, colour of target). *)
-Fixpoint attach (es : list (nat * nat)) (i : nat) (c : colouring)
-  : list (nat * nat) :=
-  match es with
-  | [] => []
-  | (s, u) :: es' =>
-      let c' := skipn (u - i) c in
-      (s, nth 0 c' 0) :: attach es' u c'
-  end.
-
-(** Inputs: [n]: number of vertices; [es]: [adj_pairs] sorted by
-    target; [c]: colouring. Entry [v]: the colours of the neighbours
-    of [v], sorted. *)
-Definition nbr_colours (n : nat) (es : list (nat * nat)) (c : colouring)
-  : list (list nat) :=
-  group_from 0 n (PairSort.sort (attach es 0 c)).
-
-Lemma filter_fst_pairs : forall (ns : list nat) w v,
-  filter (fun p => fst p =? v) (map (pair w) ns) = if w =? v then map (pair w) ns else [].
-Proof.
-  intros ns w v. induction ns as [| a ns IH]; simpl.
-  - now destruct (w =? v).
-  - rewrite IH. now destruct (w =? v).
-Qed.
-
-Lemma filter_fst_blocks_out : forall (L : list (list nat)) i v,
-  v < i ->
-  filter (fun p => fst p =? v) (flat_map (fun '(ns, w) => map (pair w) ns) (tag_from i L))
-  = [].
-Proof.
-  induction L as [| ns L IH]; intros i v Hv; [reflexivity |].
-  cbn [tag_from flat_map]. rewrite filter_app, filter_fst_pairs, IH by lia.
-  replace (i =? v) with false by (symmetry; apply Nat.eqb_neq; lia). reflexivity.
-Qed.
-
-Lemma filter_fst_blocks : forall (L : list (list nat)) i v,
-  i <= v < i + length L ->
-  filter (fun p => fst p =? v) (flat_map (fun '(ns, w) => map (pair w) ns) (tag_from i L))
-  = map (pair v) (nth (v - i) L []).
-Proof.
-  induction L as [| ns L IH]; intros i v Hv; [simpl in Hv; lia |].
-  cbn [tag_from flat_map]. rewrite filter_app, filter_fst_pairs.
-  destruct (Nat.eq_dec v i) as [-> | Hne].
-  - rewrite Nat.eqb_refl, filter_fst_blocks_out by lia.
-    rewrite app_nil_r, Nat.sub_diag. reflexivity.
-  - replace (i =? v) with false by (symmetry; apply Nat.eqb_neq; lia).
-    rewrite IH by (simpl in Hv; lia).
-    replace (v - i) with (S (v - S i)) by lia. reflexivity.
-Qed.
-
-Lemma filter_fst_map : forall (h : nat * nat -> nat * nat) v l,
-  (forall p, fst (h p) = fst p) ->
-  filter (fun p => fst p =? v) (map h l) = map h (filter (fun p => fst p =? v) l).
-Proof.
-  intros h v l H. induction l as [| p l IH]; simpl; [reflexivity |].
-  rewrite H. destruct (fst p =? v); simpl; now rewrite IH.
-Qed.
-
-Lemma filter_fst_adj_pairs : forall g v,
-  v < num_vertices g ->
-  filter (fun p => fst p =? v) (adj_pairs g) = map (pair v) (neighbours g v).
-Proof.
-  intros g v Hv. unfold adj_pairs.
-  rewrite filter_fst_blocks by (rewrite length_adj_lists; lia).
-  now rewrite Nat.sub_0_r, adj_lists_nth.
-Qed.
-
-Lemma attach_spec : forall es i c,
-  StronglySorted (fun p q : nat * nat => snd p <= snd q) es ->
-  (forall p, In p es -> i <= snd p) ->
-  attach es i (skipn i c) = map (fun p => (fst p, col_at c (snd p))) es.
-Proof.
-  induction es as [| [s u] es IH]; intros i c Hs Hi; [reflexivity |].
-  inversion Hs as [| a t Ht Hf]; subst. rewrite Forall_forall in Hf.
-  assert (Hu : i <= u) by exact (Hi (s, u) (or_introl eq_refl)).
-  cbn [attach map fst snd]. rewrite skipn_skipn.
-  replace (u - i + i) with u by lia. f_equal.
-  - unfold col_at. now rewrite nth_skipn, Nat.add_0_r.
-  - apply IH; [exact Ht |]. intros p Hp. exact (Hf p Hp).
-Qed.
-
-Lemma Permutation_filter_ : forall (A : Type) (f : A -> bool) l l',
-  Permutation l l' -> Permutation (filter f l) (filter f l').
-Proof.
-  intros A f l l' H. induction H; simpl.
-  - constructor.
-  - destruct (f x); [now constructor | exact IHPermutation].
-  - destruct (f x), (f y); try constructor; reflexivity.
-  - now apply (Permutation_trans IHPermutation1).
-Qed.
+(** Inputs: [adj]: adjacency lists; [c]: colouring. Entry [v]: the
+    colours of the neighbours of [v]. *)
+Definition nbr_colours (adj : list (list nat)) (c : colouring) : list (list nat) :=
+  map (map (col_at c)) adj.
 
 Lemma nbr_colours_spec : forall g c,
-  length (nbr_colours (num_vertices g) (SndSort.sort (adj_pairs g)) c)
-    = num_vertices g /\
+  length (nbr_colours (adj_lists g) c) = num_vertices g /\
   forall v, v < num_vertices g ->
-    let S := nth v (nbr_colours (num_vertices g) (SndSort.sort (adj_pairs g)) c) [] in
-    Sorted le S /\ Permutation S (map (col_at c) (neighbours g v)).
+    nth v (nbr_colours (adj_lists g) c) [] = map (col_at c) (neighbours g v).
 Proof.
-  intros g c. unfold nbr_colours.
-  set (es := SndSort.sort (adj_pairs g)).
-  assert (Ha : attach es 0 c = map (fun p => (fst p, col_at c (snd p))) es).
-  { rewrite <- (skipn_0 c) at 1. apply attach_spec; [apply SndSort_sorted | intros; lia]. }
-  set (P := PairSort.sort (attach es 0 c)).
-  assert (HP : StronglySorted (fun p q : nat * nat => fst p <= fst q) P).
-  { apply (StronglySorted_impl _ (fun p q => pair_leb p q = true));
-      [| apply PairSort_sorted].
-    intros p q H. apply pair_leb_iff in H. lia. }
-  destruct (group_from_spec (num_vertices g) 0 P HP ltac:(intros; lia)) as [Hlen Hnth].
-  split; [exact Hlen |]. intros v Hv. cbv zeta. rewrite (Hnth v Hv). cbn [Nat.add].
-  split.
-  - apply StronglySorted_Sorted, StronglySorted_map.
-    apply (StronglySorted_impl_in _ (fun p q => pair_leb p q = true)).
-    + intros p q Hp Hq H. apply filter_In in Hp as [_ Ep], Hq as [_ Eq].
-      apply Nat.eqb_eq in Ep, Eq. apply pair_leb_iff in H. lia.
-    + apply StronglySorted_filter, PairSort_sorted.
-  - apply (Permutation_trans (l' := map snd (filter (fun p => fst p =? v) (attach es 0 c)))).
-    + apply Permutation_map, Permutation_filter_, Permutation_sym, PairSort.Permuted_sort.
-    + rewrite Ha, filter_fst_map by reflexivity. rewrite map_map. cbn [snd].
-      apply (Permutation_trans (l' := map (fun p => col_at c (snd p))
-                                       (filter (fun p => fst p =? v) (adj_pairs g)))).
-      * apply Permutation_map, Permutation_filter_, Permutation_sym, SndSort.Permuted_sort.
-      * rewrite filter_fst_adj_pairs by exact Hv. rewrite map_map. reflexivity.
+  intros g c. unfold nbr_colours. split.
+  - rewrite length_map. apply length_adj_lists.
+  - intros v Hv. rewrite <- adj_lists_nth by exact Hv.
+    apply (map_nth (map (col_at c)) (adj_lists g) [] v).
 Qed.
 
 (* ================================================================= *)
 (** ** Step 3: signatures *)
 
-(** Inputs: [c]: colouring; [nc]: sorted neighbour colours. Entry
-    [v]: the colour of [v], then its neighbours' colours. The
-    neighbour colours come sorted from step 2. *)
-Definition sig_of (p : nat * list nat) : list nat := fst p :: snd p.
+(** Inputs: [c]: colouring; [nc]: neighbour colours. Entry [v]: the
+    colour of [v], then its neighbours' colours, sorted. *)
+Definition sig_of (p : nat * list nat) : list nat := fst p :: NatSort.sort (snd p).
 
 Definition signatures (c : colouring) (nc : list (list nat)) : list (list nat) :=
   map sig_of (combine c nc).
 
-(** Inputs: [g]: graph. What one round needs, computed once per
-    graph: the number of vertices and [adj_pairs] sorted by target. *)
-Definition prepare (g : graph) : nat * list (nat * nat) :=
-  (num_vertices g, SndSort.sort (adj_pairs g)).
+(** Inputs: [g]: graph. What one round needs, computed once per graph. *)
+Definition prepare (g : graph) : list (list nat) := adj_lists g.
 
 (** Inputs: [p]: [prepare g]; [c]: colouring. The signatures of one
     round. *)
-Definition round_sigs (p : nat * list (nat * nat)) (c : colouring)
-  : list (list nat) :=
-  signatures c (nbr_colours (fst p) (snd p) c).
+Definition round_sigs (p : list (list nat)) (c : colouring) : list (list nat) :=
+  signatures c (nbr_colours p c).
 
 (** What the later steps use: the signature of [v] is its colour
     followed by a sorted reordering of its neighbours' colours. *)
@@ -561,21 +362,28 @@ Lemma round_sigs_spec : forall g c,
     exists S, nth v (round_sigs (prepare g) c) [] = col_at c v :: S /\
               Sorted le S /\ Permutation S (map (col_at c) (neighbours g v)).
 Proof.
-  intros g c Hc. unfold round_sigs, signatures, prepare. cbn [fst snd].
+  intros g c Hc. unfold round_sigs, signatures, prepare.
   destruct (nbr_colours_spec g c) as [Hlen Hnth].
-  set (nc := nbr_colours (num_vertices g) (SndSort.sort (adj_pairs g)) c) in *.
-  assert (Hl : length c = length nc) by congruence.
+  assert (Hl : length c = length (nbr_colours (adj_lists g) c)) by congruence.
   split.
   - rewrite length_map, length_combine. lia.
-  - intros v Hv. exists (nth v nc []).
-    split; [| exact (Hnth v Hv)].
+  - intros v Hv. exists (NatSort.sort (map (col_at c) (neighbours g v))).
+    split; [| split; [apply NatSort_sorted | apply Permutation_sym, NatSort.Permuted_sort]].
     rewrite (nth_indep _ [] (sig_of (0, [])))
       by (rewrite length_map, length_combine; lia).
-    rewrite map_nth, combine_nth by exact Hl. reflexivity.
+    rewrite map_nth, combine_nth by exact Hl. unfold sig_of. simpl.
+    rewrite Hnth by exact Hv. reflexivity.
 Qed.
 
 (* ================================================================= *)
 (** ** Step 4: relabelling *)
+
+(** Inputs: [i]: first index; [l]: list. Each element with its index. *)
+Fixpoint tag_from {A : Type} (i : nat) (l : list A) : list (A * nat) :=
+  match l with
+  | [] => []
+  | x :: t => (x, i) :: tag_from (S i) t
+  end.
 
 (** Inputs: [prev]: previous signature; [k]: its number; [l]:
     (signature, vertex) pairs, sorted by signature. Numbers the
@@ -605,6 +413,29 @@ Definition relabel (sigs : list (list nat)) : colouring * nat :=
       let (out, kf) := number s 0 ((s, v) :: rest) in
       (map snd (FstSort.sort (map strip out)), S kf)
   end.
+
+Lemma in_tag_from : forall (A : Type) (l : list A) i x v d,
+  In (x, v) (tag_from i l) <-> i <= v < i + length l /\ x = nth (v - i) l d.
+Proof.
+  intros A l. induction l as [| y t IH]; intros i x v d; simpl.
+  - split; [tauto | lia].
+  - rewrite IH. split.
+    + intros [E | [Hv Ex]].
+      * injection E as -> ->. rewrite Nat.sub_diag. split; [lia | reflexivity].
+      * split; [lia |]. rewrite Ex. replace (v - i) with (S (v - S i)) by lia.
+        reflexivity.
+    + intros [Hv Ex]. destruct (Nat.eq_dec v i) as [-> | Hne].
+      * left. rewrite Nat.sub_diag in Ex. now subst.
+      * right. split; [lia |]. rewrite Ex.
+        replace (v - i) with (S (v - S i)) by lia. reflexivity.
+Qed.
+
+Lemma tag_from_snd : forall (A : Type) (l : list A) i,
+  map snd (tag_from i l) = seq i (length l).
+Proof.
+  intros A l. induction l as [| y t IH]; intros i; simpl; [reflexivity |].
+  now rewrite IH.
+Qed.
 
 Lemma number_spec : forall l prev k,
   StronglySorted (fun p q => lex_leb (fst p) (fst q) = true) l ->
@@ -806,7 +637,7 @@ Qed.
 (** Inputs: [p]: [prepare g]; [c]: colouring; [K]: its number of
     classes; [fuel]: rounds left. Stops as soon as a round adds no
     colour class. *)
-Fixpoint refine (p : nat * list (nat * nat)) (c : colouring) (K : nat) (fuel : nat)
+Fixpoint refine (p : list (list nat)) (c : colouring) (K : nat) (fuel : nat)
   : colouring :=
   match fuel with
   | 0 => c

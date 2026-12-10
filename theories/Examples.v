@@ -5,7 +5,8 @@
     example with the attribute distance over all attributes (thesis
     Ch. 4 and Ch. 5), with Fairness Through Unawareness (FTU), with a
     distance given as a table (thesis Ch. 4; plus two tables of the
-    wrong shape) and with the structural notion CR (thesis Ch. 5).
+    wrong shape) and with the structural notions CR^(k) and CR^(∞)
+    (thesis Ch. 5).
     At the end,
     separate from the running example: a triangle next to a 4-cycle
     that shows that the Aut check via colour refinement is not complete
@@ -14,11 +15,11 @@
     This file comes last in the build. No file in [theories/] other
     than later example files may import it. *)
 
-From Stdlib Require Import List Lia.
+From Stdlib Require Import Arith List Lia.
 Import ListNotations.
-From IFGraphData.Core Require Import Graph Similarity Fairness Checker Lists.
+From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
-From IFGraphData.StructuralNotions Require Import CRRelation CRColouring Automorphism AutViaCR.
+From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm Automorphism AutViaCR.
 
 (* ================================================================= *)
 (** ** Running example
@@ -361,24 +362,27 @@ Proof. intros eps. reflexivity. Qed.
     differently, so the dataset is unfair for every [k]. *)
 Example ex_cr_unfair_k0 :
   check_cr ex_dataset 0 = Unfair 0 1.
-Proof. reflexivity. Qed.
+Proof. vm_compute. reflexivity. Qed.
 
 Example ex_cr_unfair_k1 :
   check_cr ex_dataset 1 = Unfair 0 1.
-Proof. reflexivity. Qed.
+Proof. vm_compute. reflexivity. Qed.
 
 Example ex_cr_unfair_k2 :
   check_cr ex_dataset 2 = Unfair 0 1.
-Proof. reflexivity. Qed.
+Proof. vm_compute. reflexivity. Qed.
 
 Example ex_cr_unfair_k3 :
   check_cr ex_dataset 3 = Unfair 0 1.
-Proof. reflexivity. Qed.
+Proof. vm_compute. reflexivity. Qed.
 
-(** The similarity classes per round, as 6 x 6 boolean matrices over
-    [all_pairs] (row [i], column [j]). *)
+(** The colour classes per round, as 6 x 6 boolean matrices over
+    [all_pairs] (row [i], column [j]): equal colours in the
+    algorithm's colouring, computed once per round. By [cr_run_iff],
+    entry [(i, j)] is [true] iff [CR ex_graph k i j]. *)
 Definition cr_matrix (k : nat) : list bool :=
-  map (fun '(i, j) => cr_colb ex_graph k i j) all_pairs.
+  let c := cr_run ex_graph (fun _ => []) k in
+  map (fun '(i, j) => col_at c i =? col_at c j) all_pairs.
 
 Local Notation T := true.
 Local Notation F := false.
@@ -423,32 +427,25 @@ Proof. reflexivity. Qed.
 
 (** Vertices 0 and 4 have equal attributes but different structure.
     Both have degree 2, so they are still similar at [k = 1]; they
-    split at [k = 2] (vertex 4 has a neighbour of degree 1). *)
-Example ex_cr_0_4_k1 : cr_colb ex_graph 1 0 4 = true.
-Proof. reflexivity. Qed.
+    split at [k = 2] (vertex 4 has a neighbour of degree 1). Both
+    facts are computed by the algorithm and read through
+    [cr_run_iff]. *)
+Example ex_cr_0_4_k1 : CR ex_graph 1 0 4.
+Proof. apply cr_run_iff; [cbn; lia | cbn; lia | reflexivity]. Qed.
 
-Example ex_cr_0_4_k2 : cr_colb ex_graph 2 0 4 = false.
-Proof. reflexivity. Qed.
+Example ex_cr_0_4_k2 : ~ CR ex_graph 2 0 4.
+Proof.
+  intros H. apply cr_run_iff in H; [| cbn; lia | cbn; lia].
+  vm_compute in H. discriminate.
+Qed.
 
-(** The same at the level of the relation: at [k = 1] the two are
-    similar because both have degree 2. *)
+(** The same at the level of the relation, without the algorithm:
+    at [k = 1] the two are similar because both have degree 2. *)
 Example ex_degree_0_4 : degree ex_graph 0 = 2 /\ degree ex_graph 4 = 2.
 Proof. split; reflexivity. Qed.
 
 Example ex_CR_0_4_k1 : CR ex_graph 1 0 4.
 Proof. apply CR_1_degree. reflexivity. Qed.
-
-(** The relation and the colouring agree on all pairs for the
-    uniform initial colouring. *)
-Definition cr_rel_matrix (k : nat) : list bool :=
-  map (fun '(i, j) => crfrom_relb ex_graph (fun _ => []) k i j) all_pairs.
-
-Definition cr_col_matrix (k : nat) : list bool :=
-  map (fun '(i, j) => crfrom_colb ex_graph (fun _ => []) k i j) all_pairs.
-
-Example ex_cr_rel_agrees :
-  map cr_rel_matrix [0; 1; 2; 3] = map cr_col_matrix [0; 1; 2; 3].
-Proof. vm_compute. reflexivity. Qed.
 
 (** From the computed verdict to a statement about the relation. *)
 Example ex_cr_violation_k3 :
@@ -467,12 +464,42 @@ Definition ex_cr_fair_dataset : dataset := {|
 |}.
 
 Example ex_cr_fair_k3 : check_cr ex_cr_fair_dataset 3 = Fair.
-Proof. reflexivity. Qed.
+Proof. vm_compute. reflexivity. Qed.
 
 Example ex_cr_fair_ds_k3 : fair_ds ex_cr_fair_dataset (CR ex_graph 3).
 Proof.
   pose proof (check_cr_correct ex_cr_fair_dataset 3) as H.
   rewrite ex_cr_fair_k3 in H. exact (proj2 H).
+Qed.
+
+(** The stable colouring: the running example is stable after round 3
+    ([ex_cr_classes_k4]), so [CR_inf] relates the same pairs as
+    [CR ex_graph 3]. *)
+Example ex_CR_inf_0_1 : CR_inf ex_graph 0 1.
+Proof. apply cr_run_inf_iff; [cbn; lia | cbn; lia | reflexivity]. Qed.
+
+Example ex_CR_inf_0_3 : ~ CR_inf ex_graph 0 3.
+Proof.
+  intros H. apply cr_run_inf_iff in H; [| cbn; lia | cbn; lia].
+  vm_compute in H. discriminate.
+Qed.
+
+Example ex_cr_inf_unfair : check_cr_inf ex_dataset = Unfair 0 1.
+Proof. vm_compute. reflexivity. Qed.
+
+Example ex_cr_inf_violation : violation_ds ex_dataset (CR_inf ex_graph) 0 1.
+Proof.
+  pose proof (check_cr_inf_correct ex_dataset) as H.
+  rewrite ex_cr_inf_unfair in H. exact (proj2 H).
+Qed.
+
+Example ex_cr_inf_fair : check_cr_inf ex_cr_fair_dataset = Fair.
+Proof. vm_compute. reflexivity. Qed.
+
+Example ex_cr_inf_fair_ds : fair_ds ex_cr_fair_dataset (CR_inf ex_graph).
+Proof.
+  pose proof (check_cr_inf_correct ex_cr_fair_dataset) as H.
+  rewrite ex_cr_inf_fair in H. exact (proj2 H).
 Qed.
 
 (* ================================================================= *)
@@ -588,13 +615,21 @@ Qed.
 
 (** The reported pair for k = 1, 2, 3. *)
 Example ex_c3c4_certify_1 : certify_aut D_c3c4 1 = Unfair 0 3.
-Proof. reflexivity. Qed.
+Proof. vm_compute. reflexivity. Qed.
 
 Example ex_c3c4_certify_2 : certify_aut D_c3c4 2 = Unfair 0 3.
-Proof. reflexivity. Qed.
+Proof. vm_compute. reflexivity. Qed.
 
 Example ex_c3c4_certify_3 : certify_aut D_c3c4 3 = Unfair 0 3.
-Proof. reflexivity. Qed.
+Proof. vm_compute. reflexivity. Qed.
+
+(** The stable colouring does not separate the triangle from the
+    4-cycle either. *)
+Example ex_c3c4_cr_inf : check_cr_inf D_c3c4 = Unfair 0 3.
+Proof. vm_compute. reflexivity. Qed.
+
+Example ex_c3c4_CR_inf : CR_inf g_c3c4 0 3.
+Proof. apply cr_run_inf_iff; [cbn; lia | cbn; lia | reflexivity]. Qed.
 
 Print Assumptions ex_c3c4_cr.
 Print Assumptions ex_c3c4_not_aut.

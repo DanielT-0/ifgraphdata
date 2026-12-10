@@ -9,7 +9,7 @@
 
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
-From IFGraphData.StructuralNotions Require Import CRRelation CRColouring Automorphism AutViaCR.
+From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm Automorphism AutViaCR.
 
 (* ================================================================= *)
 (** ** C2: the checker (distance + threshold) *)
@@ -47,23 +47,7 @@ Print Assumptions ftu_dist_sens_irrelevant.
 (* ================================================================= *)
 (** ** C3: colour refinement (structural notion) *)
 
-Check d_cr_iff_CR.
-Print Assumptions d_cr_iff_CR.
-
-Check check_cr_correct.
-Print Assumptions check_cr_correct.
-
-Check check_cr_complete.
-Print Assumptions check_cr_complete.
-
-Check crfrom_relb_iff.
-Print Assumptions crfrom_relb_iff.
-
-Check cr_colouring_agrees.
-Print Assumptions cr_colouring_agrees.
-
-Check CR_1_degree.
-Print Assumptions CR_1_degree.
+(** Specification ([CRSpec]). *)
 
 Check CR_equiv.
 Print Assumptions CR_equiv.
@@ -71,11 +55,46 @@ Print Assumptions CR_equiv.
 Check CR_0.
 Print Assumptions CR_0.
 
+Check CR_1_degree.
+Print Assumptions CR_1_degree.
+
 Check CR_refines_le.
 Print Assumptions CR_refines_le.
 
 Check CR_regular.
 Print Assumptions CR_regular.
+
+Check stable_at_n.
+Print Assumptions stable_at_n.
+
+Check CR_inf_sub_CR.
+Print Assumptions CR_inf_sub_CR.
+
+(** Algorithm and checks ([CRAlgorithm]). *)
+
+Check cr_run_iff.
+Print Assumptions cr_run_iff.
+
+Check cr_run_inf_iff.
+Print Assumptions cr_run_inf_iff.
+
+Check d_cr_iff_CR.
+Print Assumptions d_cr_iff_CR.
+
+Check d_cr_inf_iff_CR_inf.
+Print Assumptions d_cr_inf_iff_CR_inf.
+
+Check check_cr_correct.
+Print Assumptions check_cr_correct.
+
+Check check_cr_complete.
+Print Assumptions check_cr_complete.
+
+Check check_cr_inf_correct.
+Print Assumptions check_cr_inf_correct.
+
+Check check_cr_inf_complete.
+Print Assumptions check_cr_inf_complete.
 
 (* ================================================================= *)
 (** ** Automorphic equivalence and colour refinement *)

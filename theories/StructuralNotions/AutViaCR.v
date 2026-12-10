@@ -15,62 +15,36 @@
 From Stdlib Require Import Arith List Lia Permutation.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker Lists.
-From IFGraphData.StructuralNotions Require Import Automorphism CRRelation CRColouring.
+From IFGraphData.StructuralNotions Require Import Automorphism CRSpec CRAlgorithm.
 
 (* ================================================================= *)
 (* ================================================================= *)
 (** * Part 1: Aut ⊆ CR *)
 
-(** [card] is invariant under permutation of the list. (Here, not in
-    [CRRelation], because it needs Stdlib [Permutation].) *)
-Lemma card_perm : forall (P : nat -> Prop) l l' m,
-  Permutation l l' -> card P l m -> card P l' m.
-Proof.
-  intros P l l' m Hp. revert m.
-  induction Hp as [| x l l' _ IH | x y l | l l' l'' _ IH1 _ IH2]; intros m H.
-  - exact H.
-  - inversion H; subst.
-    + apply card_in; [assumption | now apply IH].
-    + apply card_out; [assumption | now apply IH].
-  - inversion H; subst;
-      match goal with H1 : card P (x :: l) _ |- _ => inversion H1; subst end;
-      repeat (first [apply card_in; [assumption |]
-                    | apply card_out; [assumption |]]);
-      assumption.
-  - auto.
-Qed.
-
 (** Key lemma, for any initial colouring that the automorphism
-    preserves: every vertex is [CRfrom]-similar to its image, in every round. *)
-Lemma aut_CRfrom : forall g c0 phi,
+    preserves: every vertex has the same colour as its image, in every
+    round. An automorphism maps the neighbours of [u] onto a
+    reordering of the neighbours of [phi u]. *)
+Lemma aut_same_colour : forall g c0 phi,
   is_automorphism g phi ->
   (forall u, u < num_vertices g -> c0 (phi u) = c0 u) ->
-  forall k u, u < num_vertices g -> CRfrom g c0 k u (phi u).
+  forall k u, u < num_vertices g -> same_colour g c0 k u (phi u).
 Proof.
-  intros g c0 phi Haut Hc0 k. pose proof Haut as (Hr & _).
+  intros g c0 phi Haut Hc0 k.
   induction k as [| k IH]; intros u Hu.
   - simpl. symmetry. now apply Hc0.
-  - cbn [CRfrom]. split; [now apply IH |]. intros v Hv.
-    set (P := fun x => CRfrom g c0 k x v).
-    exists (count (fun x => crfrom_relb g c0 k x v) (neighbours g u)).
-    assert (Hu' : card P (neighbours g u)
-                    (count (fun x => crfrom_relb g c0 k x v) (neighbours g u)))
-      by (apply card_count; intros x _; apply crfrom_relb_iff).
-    split; [exact Hu' |].
-    apply (card_perm P (map phi (neighbours g u))).
-    { apply Permutation_sym. now apply aut_neighbours. }
-    apply card_map. revert Hu'. apply card_ext_in.
-    intros x Hx. apply in_neighbours_iff in Hx as [Hx _].
-    unfold P. pose proof (IH x Hx) as Hxphi. split; intros H.
-    + exact (CRfrom_trans_all g c0 k _ _ _ (CRfrom_sym_all g c0 k _ _ Hxphi) H).
-    + exact (CRfrom_trans_all g c0 k _ _ _ Hxphi H).
+  - apply same_colour_S. split; [now apply IH |].
+    exists (map phi (neighbours g u)). split.
+    + apply Permutation_sym. now apply aut_neighbours.
+    + apply Forall2_map_r. intros x Hx. apply IH.
+      exact (neighbours_lt g u x Hx).
 Qed.
 
 Theorem Aut_sub_CR : forall g k,
   sub_on (num_vertices g) (Aut g) (CR g k).
 Proof.
   intros g k i j Hi _ (phi & Haut & <-).
-  apply CR_iff. apply aut_CRfrom; auto.
+  apply aut_same_colour; auto.
 Qed.
 
 Corollary CR_fair_Aut_fair : forall D k,

@@ -17,10 +17,10 @@
     Part A holds the trusted definitions. Part B is proved: the FTU
     distance inherits [f x x = 0], symmetry and the triangle
     inequality from [f] (no well-formedness needed), and changing
-    sensitive attributes leaves it unchanged, for every [f]. Part C is the
-    notion's check [check_ftu], which goes through [check_dist], with
-    one guarantee per verdict; the trusted definitions do not depend
-    on it. *)
+    sensitive attributes leaves it unchanged, for every [f]. Its last
+    section is the notion's check [check_ftu], which goes through
+    [check_dist], with one guarantee per verdict; the trusted
+    definitions do not depend on it. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
@@ -56,7 +56,12 @@ Definition sens_valid (g : graph) (sens : list nat) : Prop :=
 
 (* ================================================================= *)
 (* ================================================================= *)
-(** * Part B: proved (nothing below is trusted) *)
+(** * Part B: proved, and the check with its guarantees (nothing below is
+    trusted) *)
+
+(* Imported only after Part A: an untrusted file in scope while the
+   trusted definitions are read could shadow a name or a notation. *)
+From IFGraphData.Core Require Import Checker CheckerProof.
 
 Lemma in_unaware_iff : forall dim sens k,
   In k (unaware dim sens) <-> k < dim /\ ~ In k sens.
@@ -113,14 +118,8 @@ Proof.
   now rewrite (project_same_except _ _ _ _ Hi), (project_same_except _ _ _ _ Hj).
 Qed.
 
-(* Imported only here, after Parts A and B: an untrusted file in scope
-   while the trusted definitions are read could shadow a name or a
-   notation. *)
-From IFGraphData.Core Require Import Checker CheckerProof.
-
 (* ================================================================= *)
-(* ================================================================= *)
-(** * Part C: the check for FTU
+(** ** The check
 
     Kept in this file: a few lines of code and two short proofs, not
     worth a file of their own.

@@ -70,6 +70,9 @@ Print Assumptions stable_at_n.
 Check CR_inf_sub_CR.
 Print Assumptions CR_inf_sub_CR.
 
+Check CR_inf_equiv.
+Print Assumptions CR_inf_equiv.
+
 (** Algorithm and checks ([CRAlgorithm], proofs in [CRAlgorithmProof]). *)
 
 Check cr_run_iff.

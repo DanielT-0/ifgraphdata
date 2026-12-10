@@ -9,8 +9,8 @@
     [Unfair] verdict is only a CR-violation ([Examples.v] has a dataset
     that is [Aut]-fair and still gets [Unfair]).
 
-    Part 1: the inclusion and the fairness corollary.
-    Part 2: the check [certify_aut] and its correctness theorem. *)
+    Sections: "Aut ⊆ CR", the inclusion and the fairness corollary;
+    "The check", [certify_aut] and its correctness theorem. *)
 
 From Stdlib Require Import Arith List Lia Permutation.
 Import ListNotations.
@@ -18,8 +18,7 @@ From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
 From IFGraphData.StructuralNotions Require Import CRLists Automorphism CRSpec CRAlgorithm CRAlgorithmProof.
 
 (* ================================================================= *)
-(* ================================================================= *)
-(** * Part 1: Aut ⊆ CR *)
+(** ** Aut ⊆ CR *)
 
 (** Key lemma, for any initial colouring that the automorphism
     preserves: every vertex has the same colour as its image, in every
@@ -54,8 +53,7 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(* ================================================================= *)
-(** * Part 2: the check *)
+(** ** The check *)
 
 (** Inputs: [D]: dataset; [k]: number of rounds.
     Check for Aut-fairness, obtained from the CR check. No new computation.

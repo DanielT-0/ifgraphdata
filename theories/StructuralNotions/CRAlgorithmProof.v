@@ -523,9 +523,10 @@ Qed.
 (** The algorithm computes [same_colour] after [k] rounds. *)
 Theorem cr_run_iff : forall g c0 k i j,
   i < num_vertices g -> j < num_vertices g ->
-  (colour_at (cr_run g c0 k) i = colour_at (cr_run g c0 k) j <-> same_colour g c0 k i j).
+  let c := cr_run g c0 k in
+  (colour_at c i = colour_at c j <-> same_colour g c0 k i j).
 Proof.
-  intros g c0 k i j Hi Hj. unfold cr_run.
+  intros g c0 k i j Hi Hj. cbv zeta. unfold cr_run.
   destruct (relabel (map c0 (seq 0 (num_vertices g)))) as [c K] eqn:E.
   destruct (relabel_represents g c0 0 _ c K E) as (Hag & Hc & HK).
   - now rewrite length_map, length_seq.
@@ -536,10 +537,10 @@ Qed.
 (** With fuel [n], the algorithm computes the stable colouring. *)
 Theorem cr_run_inf_iff : forall g c0 i j,
   i < num_vertices g -> j < num_vertices g ->
-  (colour_at (cr_run g c0 (num_vertices g)) i = colour_at (cr_run g c0 (num_vertices g)) j
-   <-> same_colour_inf g c0 i j).
+  let c := cr_run g c0 (num_vertices g) in
+  (colour_at c i = colour_at c j <-> same_colour_inf g c0 i j).
 Proof.
-  intros g c0 i j Hi Hj. rewrite cr_run_iff by assumption.
+  intros g c0 i j Hi Hj. cbv zeta. rewrite cr_run_iff by assumption.
   symmetry. now apply same_colour_inf_iff_n.
 Qed.
 

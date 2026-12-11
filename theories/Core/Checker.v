@@ -81,7 +81,8 @@ Definition withinb (d : dist) (eps : nat) : brel := fun i j => d i j <=? eps.
     at the first violation; [find_violation] knows no notion and no
     relation, only a test.
     Cost: at most [n^2] evaluations of [r], each with two label
-    look-ups and one comparison of labels.
+    look-ups and one comparison of labels (costs the smaller label;
+    the thesis assumes number of labels below [n], which gives [O(n^3)] for the search).
     Lemma: [CheckerProof.find_violation_some_violation],
     [CheckerProof.find_violation_none_fair]. *)
 

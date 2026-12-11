@@ -16,8 +16,10 @@
     Cost model of the step headers (unary [nat] under [vm_compute]):
     [nth i] costs [i] steps, comparing two numbers costs the smaller
     one, a scan of a list costs its length. Notation: [n] vertices,
-    [m] stored edges, [d_v] the degree of [v], [D] the largest degree,
-    [K] the number of colour classes ([K <= n]). *)
+    [m] stored edges (edges stored twice count twice), [d_v] the
+    degree of [v], [D] the largest degree, [M] the total length of the
+    adjacency lists ([M <= min(2m, n D)]), [K] the number of colour
+    classes ([K <= n]). *)
 
 From Stdlib Require Import Arith Bool List Lia Sorted Mergesort Orders.
 Import ListNotations.
@@ -44,7 +46,9 @@ Definition colour_at (c : colouring) (u : nat) : nat := nth u c 0.
     Cost (once per graph): orienting and bounding the edges [O(m n)];
     sorting the [2m] directed edges [O(m log m)] comparisons of
     vertices, [O(n m log m)]; grouping [O((m + n) n)]; sorting and
-    deduplicating each group [O(n m log D)]. In all [O(n m log m)],
+    deduplicating each group [O(n m log m)] (a group can be longer
+    than the degree when edges are stored twice). In all
+    [O(n m log m)],
     against [O(n^2 m n)] for the obvious way.
     Lemma: [CRAlgorithmProof.adj_lists_nth]. *)
 
@@ -119,7 +123,7 @@ Definition adj_lists (g : graph) : list (list nat) :=
     Why: one look-up per entry of the adjacency lists; nothing is
     recomputed from the edges.
     Cost (per round): one [colour_at u] per entry, at most [n] each:
-    [O(m n)].
+    [O(M n)].
     Lemma: [CRAlgorithmProof.neighbour_colours_spec]. *)
 
 (** Inputs: [adj]: adjacency lists; [c]: colouring. Entry [v]: the
@@ -136,7 +140,7 @@ Definition neighbour_colours (adj : list (list nat)) (c : colouring) : list (lis
     Sec. 4), so two signatures are compared as lists, not by a search
     for a matching reordering.
     Cost (per round): sorting each list, [O(d_v log d_v)] comparisons
-    of colours ([< K]): [O(K m log D)].
+    of colours ([< K]): [O(K M log D)].
     Lemma: [CRAlgorithmProof.round_signatures_spec]. *)
 
 (** Inputs: [p]: a colour and its neighbours' colours. *)
@@ -245,8 +249,11 @@ Definition relabel (sigs : list (list nat)) : colouring * nat :=
     [CR^(k)] runs with fuel [k]; [CR^(∞)] with fuel [n], since round
     [n] is stable ([CRSpec.stable_at_n]).
     Cost: step 1 once, then per round that runs steps 2 to 4,
-    [O(m n + K m log D + n log n D K + n^2 log n)], plus one
-    comparison of class counts ([<= n]).
+    [O(M n + K M log D + n log n D K + n^2 log n)], plus one
+    comparison of class counts ([<= n]); at most [O(n^2 D log n)]
+    per round, since [M <= n D] and [K <= n]. At most [min(fuel, n)]
+    rounds run: every round before the early stop adds a colour
+    class, starting from 1, and there are at most [n].
     Lemma: [CRAlgorithmProof.run_rounds_represents]; matching
     theorems [CRAlgorithmProof.cr_run_iff] and
     [CRAlgorithmProof.cr_run_inf_iff]. *)

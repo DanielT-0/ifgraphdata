@@ -6,7 +6,9 @@
     in that step's header); the matching theorems [cr_run_iff] (fuel
     [k], [same_colour] after [k] rounds) and [cr_run_inf_iff] (fuel
     [n], the stable colouring) follow, then the distances and the
-    checks, whose guarantees are stated over [CR] and [CR_inf]. *)
+    checks, whose guarantees are stated over [CR] and [CR_inf]; before
+    the checks, [CR] and [CR_inf] are shown not to change when the
+    attributes are dropped. *)
 
 From Stdlib Require Import Arith Bool List Lia Permutation Sorted Mergesort Orders.
 Import ListNotations.
@@ -609,6 +611,55 @@ Section Transfer.
     apply (fair_antitone _ _ _ _ (fun i j Hi Hj => proj1 (HdR i j Hi Hj)) Hfair).
   Qed.
 End Transfer.
+
+(* ================================================================= *)
+(** ** Dropping the attributes (for the check) *)
+
+(** Carries [d_cr_iff_CR] / [d_cr_inf_iff_CR_inf] from [drop_attrs g]
+    over to [g], so that the CR guarantees stay stated over [CR g k] /
+    [CR_inf g]. *)
+
+Lemma same_colour_same_views : forall g g',
+  (forall v, neighbours g v = neighbours g' v) ->
+  forall c0 k i j, same_colour g c0 k i j <-> same_colour g' c0 k i j.
+Proof.
+  intros g g' Hnb c0 k. induction k as [| k IH]; intros i j; [reflexivity |].
+  rewrite !same_colour_S, !Hnb, IH. split; intros [H1 H2]; split; auto;
+    revert H2; apply reorder_match_impl_in; intros x y _ _; apply IH.
+Qed.
+
+Lemma stable_at_same_views : forall g g',
+  num_vertices g = num_vertices g' ->
+  (forall v, neighbours g v = neighbours g' v) ->
+  forall c0 k, stable_at g c0 k <-> stable_at g' c0 k.
+Proof.
+  intros g g' Hn Hnb c0 k. unfold stable_at. rewrite Hn.
+  split; intros H i j Hi Hj; specialize (H i j Hi Hj);
+    rewrite !(same_colour_same_views g g' Hnb) in *; exact H.
+Qed.
+
+Lemma same_colour_inf_same_views : forall g g',
+  num_vertices g = num_vertices g' ->
+  (forall v, neighbours g v = neighbours g' v) ->
+  forall c0 i j, same_colour_inf g c0 i j <-> same_colour_inf g' c0 i j.
+Proof.
+  intros g g' Hn Hnb c0 i j. unfold same_colour_inf.
+  split; intros (k & Hs & H); exists k;
+    rewrite (stable_at_same_views g g' Hn Hnb),
+            (same_colour_same_views g g' Hnb) in *; tauto.
+Qed.
+
+Theorem CR_drop_attrs : forall g k i j, CR (drop_attrs g) k i j <-> CR g k i j.
+Proof.
+  intros g k i j. apply same_colour_same_views, neighbours_drop_attrs.
+Qed.
+
+Theorem CR_inf_drop_attrs : forall g i j, CR_inf (drop_attrs g) i j <-> CR_inf g i j.
+Proof.
+  intros g i j. apply same_colour_inf_same_views.
+  - apply num_vertices_drop_attrs.
+  - apply neighbours_drop_attrs.
+Qed.
 
 (** The distances the checks use, on the graph without attributes,
     are [CR] and [CR_inf] of the graph itself. *)

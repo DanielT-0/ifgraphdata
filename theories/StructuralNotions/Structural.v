@@ -159,14 +159,6 @@ Lemma degree_drop_attrs : forall g v,
   degree (drop_attrs g) v = degree g v.
 Proof. intros g v. unfold degree. now rewrite neighbours_drop_attrs. Qed.
 
-Lemma wf_graph_drop_attrs : forall g, wf_graph g -> wf_graph (drop_attrs g).
-Proof.
-  intros g [_ Hb]. split.
-  - intros v Hv. simpl in Hv. apply in_map_iff in Hv as (_ & <- & _).
-    reflexivity.
-  - intros i j Hin. rewrite num_vertices_drop_attrs. now apply Hb.
-Qed.
-
 (* ================================================================= *)
 (** ** The check
 

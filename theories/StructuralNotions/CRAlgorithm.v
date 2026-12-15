@@ -13,13 +13,9 @@
     step's header. The only proofs here are the totality proofs that
     the Stdlib sort modules require.
 
-    Cost model of the step headers (unary [nat] under [vm_compute]):
-    [nth i] costs [i] steps, comparing two numbers costs the smaller
-    one, a scan of a list costs its length. Notation: [n] vertices,
-    [m] stored edges (edges stored twice count twice), [d_v] the
-    degree of [v], [D] the largest degree, [M] the total length of the
-    adjacency lists ([M <= min(2m, n D)]), [K] the number of colour
-    classes ([K <= n]). *)
+    Costs in the step headers are counted in comparisons, neither
+    proven nor measured (thesis App. C). [n] vertices, [m] stored
+    edges, [d_v] the degree of [v]. *)
 
 From Stdlib Require Import Arith Bool List Lia Sorted Mergesort Orders.
 Import ListNotations.
@@ -31,7 +27,7 @@ From IFGraphData.Core Require Import Graph Similarity Checker.
 (** A colouring stores the colour of vertex [u] at position [u]. *)
 Definition colouring := list nat.
 
-(** Cost: [u]. *)
+(** The colour of vertex [u]. *)
 Definition colour_at (c : colouring) (u : nat) : nat := nth u c 0.
 
 (* ================================================================= *)
@@ -39,17 +35,10 @@ Definition colour_at (c : colouring) (u : nat) : nat := nth u c 0.
 
     What: entry [v] is the list of neighbours of [v], sorted, without
     repetitions ([Graph.neighbours g v]).
-    Why: the rounds read these lists, not the edges. The obvious way,
-    [map (neighbours g) (seq 0 n)], tests every pair of vertices
-    against every edge. Here the edges are sorted by their first
-    endpoint once and cut into one group per vertex.
-    Cost (once per graph): orienting and bounding the edges [O(m n)];
-    sorting the [2m] directed edges [O(m log m)] comparisons of
-    vertices, [O(n m log m)]; grouping [O((m + n) n)]; sorting and
-    deduplicating each group [O(n m log m)] (a group can be longer
-    than the degree when edges are stored twice). In all
-    [O(n m log m)],
-    against [O(n^2 m n)] for the obvious way.
+    Why: the rounds read these lists, not the edges. Sorting the
+    edges by their first endpoint once and cutting them into groups
+    takes [O(m log m)] comparisons, against [n m] tests for one pass
+    over the edges per vertex.
     Lemma: [CRAlgorithmProof.adj_lists_nth]. *)
 
 (** Pairs of numbers by their first component (a vertex). *)
@@ -122,8 +111,6 @@ Definition adj_lists (g : graph) : list (list nat) :=
     What: entry [v] is the list of colours of the neighbours of [v].
     Why: one look-up per entry of the adjacency lists; nothing is
     recomputed from the edges.
-    Cost (per round): one [colour_at u] per entry, at most [n] each:
-    [O(M n)].
     Lemma: [CRAlgorithmProof.neighbour_colours_spec]. *)
 
 (** Inputs: [adj]: adjacency lists; [c]: colouring. Entry [v]: the
@@ -137,10 +124,9 @@ Definition neighbour_colours (adj : list (list nat)) (c : colouring) : list (lis
     What: entry [v] is the colour of [v] followed by its neighbours'
     colours, sorted: the pair of Kiefer's definition as one list.
     Why: sorting makes equal multisets equal lists (Grohe et al.,
-    Sec. 4), so two signatures are compared as lists, not by a search
-    for a matching reordering.
-    Cost (per round): sorting each list, [O(d_v log d_v)] comparisons
-    of colours ([< K]): [O(K M log D)].
+    Sec. 4), so two signatures are compared entry by entry, and step 4
+    can sort them. [O(d_v log d_v)] comparisons per vertex, against
+    up to [d_v^2] for matching equal colours one by one.
     Lemma: [CRAlgorithmProof.round_signatures_spec]. *)
 
 (** Inputs: [p]: a colour and its neighbours' colours. *)
@@ -160,15 +146,13 @@ Definition round_signatures (adj : list (list nat)) (c : colouring) : list (list
 
     What: the new colouring, entry [v] the number of the signature of
     [v] among the distinct signatures ([0 .. K-1]), and [K].
-    Why: sorting the signatures puts equal ones next to each other, so
-    one pass numbers them; the obvious way compares each signature
-    with all earlier ones, up to [n^2 / 2] comparisons. A second sort
-    by vertex puts the numbers back in vertex order.
-    Cost (per round): [index_from] [O(n)]; sorting the signatures,
-    [O(n log n)] comparisons of lists, each at most [D + 1] colours:
-    [O(n log n D K)]; numbering, one list comparison per neighbouring
-    pair: [O((n + m) K)]; sorting back by vertex, [O(n log n)]
-    comparisons of vertices: [O(n^2 log n)].
+    Why: numbers below [n] keep the stored colours small; written out
+    as in the definition, a colour grows exponentially with the
+    rounds (Grohe et al., Sec. 4). Sorting the signatures puts equal
+    ones next to each other, so one pass numbers them: [O(n log n)]
+    comparisons of signatures, against up to [n^2 / 2] for comparing
+    each signature with all earlier ones. A second sort by vertex
+    puts the numbers back in vertex order.
     Lemma: [CRAlgorithmProof.relabel_spec]. *)
 
 (** Lexicographic order on lists of numbers. *)
@@ -248,12 +232,9 @@ Definition relabel (sigs : list (list nat)) : colouring * nat :=
     later one ([CRSpec.stable_at_classes]), so the loop stops there.
     [CR^(k)] runs with fuel [k]; [CR^(∞)] with fuel [n], since round
     [n] is stable ([CRSpec.stable_at_n]).
-    Cost: step 1 once, then per round that runs steps 2 to 4,
-    [O(M n + K M log D + n log n D K + n^2 log n)], plus one
-    comparison of class counts ([<= n]); at most [O(n^2 D log n)]
-    per round, since [M <= n D] and [K <= n]. At most [min(fuel, n)]
-    rounds run: every round before the early stop adds a colour
-    class, starting from 1, and there are at most [n].
+    At most [min(fuel, n)] rounds run: every round before the early
+    stop adds a colour class, starting from 1, and there are at most
+    [n].
     Lemma: [CRAlgorithmProof.run_rounds_represents]; matching
     theorems [CRAlgorithmProof.cr_run_iff] and
     [CRAlgorithmProof.cr_run_inf_iff]. *)
@@ -284,9 +265,6 @@ Definition cr_run (g : graph) (c0 : nat -> list nat) (fuel : nat) : colouring :=
     Why: the colouring is computed once per graph, outside the
     per-pair function; the checker then only compares two colours per
     pair.
-    Cost: [cr_run] once, then per pair two [colour_at] ([<= n] each)
-    and one comparison ([< K]); at most [n^2] pairs: [O(n^3)] on top of
-    [cr_run], plus the checker's own cost ([Checker]).
     Lemma: [CRAlgorithmProof.d_cr_iff_CR],
     [CRAlgorithmProof.d_cr_inf_iff_CR_inf]; the checks'
     guarantees [CRAlgorithmProof.check_cr_correct],

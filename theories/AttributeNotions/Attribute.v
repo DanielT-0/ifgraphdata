@@ -18,10 +18,13 @@
     laws, [apply_on] keeps them, and [attr_dist f] inherits them from
     [f] (the triangle inequality on a well-formed graph, or for
     [apply_on f idx] on any graph). Equal attributes are always similar
-    if [f x x = 0] for all [x].
+    if [f x x = 0] for all [x]. Its last section is the check
+    [check_attr] for an attribute-based notion, which goes through
+    [check_dist], with one guarantee per verdict; the trusted
+    definitions do not depend on it.
 
-    This file knows neither the fairness specification nor the
-    checker. *)
+    Framework rule: a notion counts as attribute-based if its distance
+    is [attr_dist f g]; nothing enforces this. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
@@ -93,7 +96,12 @@ Definition attr_cmp_triangle (f : attr_cmp) : Prop :=
 
 (* ================================================================= *)
 (* ================================================================= *)
-(** * Part B: proved (nothing below is trusted) *)
+(** * Part B: proved, and the check with its guarantees (nothing below is
+    trusted) *)
+
+(* Imported only after Part A: an untrusted file in scope while the
+   trusted definitions are read could shadow a name or a notation. *)
+From IFGraphData.Core Require Import Fairness Checker CheckerProof.
 
 (* ================================================================= *)
 (** ** Absolute difference *)
@@ -234,3 +242,30 @@ Proof.
   intros f idx g Hf i j k _ _ _. unfold attr_dist.
   apply apply_on_triangle, Hf.
 Qed.
+
+(* ================================================================= *)
+(** ** The check
+
+    Dataset, comparison function and threshold in, verdict out: the
+    checker ([check_dist]) on [attr_dist f] of the dataset's own
+    graph. *)
+
+(** Inputs: [D]: dataset; [f]: comparison function; [eps]: threshold. *)
+Definition check_attr (D : dataset) (f : attr_cmp) (eps : nat) : verdict :=
+  check_dist D (attr_dist f (ds_graph D)) eps.
+
+(** One guarantee per verdict. *)
+Theorem check_attr_correct : forall D f eps,
+  match check_attr D f eps with
+  | Fair       => wf_dataset D /\ fair_ds D (within (attr_dist f (ds_graph D)) eps)
+  | Unfair i j => wf_dataset D /\
+                  violation_ds D (within (attr_dist f (ds_graph D)) eps) i j
+  | IllFormed  => ~ wf_dataset D
+  end.
+Proof. intros D f eps. apply check_dist_correct. Qed.
+
+(** Completeness on well-formed input. *)
+Theorem check_attr_complete : forall D f eps,
+  wf_dataset D -> fair_ds D (within (attr_dist f (ds_graph D)) eps) ->
+  check_attr D f eps = Fair.
+Proof. intros D f eps. apply check_dist_complete. Qed.

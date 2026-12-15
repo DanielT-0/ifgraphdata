@@ -20,6 +20,7 @@
 From Stdlib Require Import Arith Bool List Lia Sorted Mergesort Orders.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Checker.
+From IFGraphData.StructuralNotions Require Import Structural.
 
 (* ================================================================= *)
 (** ** Colourings *)
@@ -284,8 +285,8 @@ Definition d_cr_inf (g : graph) : dist :=
 
 (** Inputs: [D]: dataset; [k]: number of rounds. *)
 Definition check_cr (D : dataset) (k : nat) : verdict :=
-  check_dist D (d_cr (ds_graph D) k) 0.
+  check_struct D (fun g => d_cr g k) 0.
 
 (** Inputs: [D]: dataset. The stable colouring, fuel [n]. *)
 Definition check_cr_inf (D : dataset) : verdict :=
-  check_dist D (d_cr_inf (ds_graph D)) 0.
+  check_struct D d_cr_inf 0.

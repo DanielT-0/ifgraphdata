@@ -13,6 +13,7 @@
 From Stdlib Require Import Arith Bool List Lia Permutation.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity.
+From IFGraphData.StructuralNotions Require Import Structural.
 
 (* ================================================================= *)
 (* ================================================================= *)

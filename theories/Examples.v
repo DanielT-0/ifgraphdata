@@ -19,7 +19,7 @@ From Stdlib Require Import Arith List Lia.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker CheckerProof.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
-From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm CRAlgorithmProof Automorphism AutViaCR.
+From IFGraphData.StructuralNotions Require Import Structural CRSpec CRAlgorithm CRAlgorithmProof Automorphism AutViaCR.
 
 (* ================================================================= *)
 (** ** Running example
@@ -192,19 +192,20 @@ Proof. reflexivity. Qed.
 (** ** Checker on the running example
 
     The distance is the sum of absolute differences over all
-    attributes, [attr_dist sum_abs_diff ex_graph].
+    attributes, [attr_dist sum_abs_diff ex_graph]; the check is
+    [check_attr] with [sum_abs_diff].
     Each verdict is computed, then turned into a statement about the
     relation by the correctness theorem. *)
 
 (** Equal attributes, different labels: vertices 0 and 4. *)
 Example ex_unfair_eps0 :
-  check_dist ex_dataset (attr_dist sum_abs_diff ex_graph) 0 = Unfair 0 4.
+  check_attr ex_dataset sum_abs_diff 0 = Unfair 0 4.
 Proof. reflexivity. Qed.
 
 Example ex_violation_eps0 :
   violation_ds ex_dataset (within (attr_dist sum_abs_diff ex_graph) 0) 0 4.
 Proof.
-  pose proof (check_dist_correct ex_dataset (attr_dist sum_abs_diff ex_graph) 0) as H.
+  pose proof (check_attr_correct ex_dataset sum_abs_diff 0) as H.
   rewrite ex_unfair_eps0 in H. exact (proj2 H).
 Qed.
 
@@ -230,20 +231,20 @@ Definition ex_fair_dataset : dataset := {|
 |}.
 
 Example ex_fair_eps0 :
-  check_dist ex_fair_dataset (attr_dist sum_abs_diff ex_graph) 0 = Fair.
+  check_attr ex_fair_dataset sum_abs_diff 0 = Fair.
 Proof. reflexivity. Qed.
 
 Example ex_fair_ds_eps0 :
   fair_ds ex_fair_dataset (within (attr_dist sum_abs_diff ex_graph) 0).
 Proof.
-  pose proof (check_dist_correct ex_fair_dataset (attr_dist sum_abs_diff ex_graph) 0) as H.
+  pose proof (check_attr_correct ex_fair_dataset sum_abs_diff 0) as H.
   rewrite ex_fair_eps0 in H. exact (proj2 H).
 Qed.
 
 (** A larger threshold makes more pairs similar: at [eps = 1] the
     same dataset is unfair, first at (0, 1) (distance 1). *)
 Example ex_unfair_eps1 :
-  check_dist ex_fair_dataset (attr_dist sum_abs_diff ex_graph) 1 = Unfair 0 1.
+  check_attr ex_fair_dataset sum_abs_diff 1 = Unfair 0 1.
 Proof. reflexivity. Qed.
 
 (** One label too few: ill-formed, whatever the distance. *)

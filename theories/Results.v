@@ -9,7 +9,7 @@
 
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker CheckerProof.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
-From IFGraphData.StructuralNotions Require Import CRSpec CRAlgorithm CRAlgorithmProof Automorphism AutViaCR.
+From IFGraphData.StructuralNotions Require Import Structural CRSpec CRAlgorithm CRAlgorithmProof Automorphism AutViaCR.
 
 (* ================================================================= *)
 (** ** C2: the checker (distance + threshold; code in [Checker], proofs in [CheckerProof]) *)
@@ -35,6 +35,12 @@ Print Assumptions fair_union.
 Check attr_dist_equal_attr.
 Print Assumptions attr_dist_equal_attr.
 
+Check check_attr_correct.
+Print Assumptions check_attr_correct.
+
+Check check_attr_complete.
+Print Assumptions check_attr_complete.
+
 Check check_ftu_correct.
 Print Assumptions check_ftu_correct.
 
@@ -43,6 +49,15 @@ Print Assumptions check_ftu_complete.
 
 Check ftu_dist_sens_irrelevant.
 Print Assumptions ftu_dist_sens_irrelevant.
+
+(* ================================================================= *)
+(** ** Structural notions ([Structural]) *)
+
+Check check_struct_correct.
+Print Assumptions check_struct_correct.
+
+Check check_struct_complete.
+Print Assumptions check_struct_complete.
 
 (* ================================================================= *)
 (** ** C3: colour refinement (structural notion) *)

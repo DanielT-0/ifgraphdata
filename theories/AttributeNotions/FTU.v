@@ -19,7 +19,7 @@
     inequality from [f] (no well-formedness needed), and changing
     sensitive attributes leaves it unchanged, for every [f]. Its last
     section is the notion's check [check_ftu], which goes through
-    [check_dist], with one guarantee per verdict; the trusted
+    [check_attr], with one guarantee per verdict; the trusted
     definitions do not depend on it. *)
 
 From Stdlib Require Import Arith Bool List Lia.
@@ -136,7 +136,7 @@ Qed.
 Definition check_ftu (D : dataset) (f : attr_cmp)
                      (sens : list nat) (eps : nat) : verdict :=
   if forallb (fun s => s <? dim (ds_graph D)) sens
-  then check_dist D (ftu_dist f sens (ds_graph D)) eps
+  then check_attr D (apply_on f (unaware (dim (ds_graph D)) sens)) eps
   else IllFormed.
 
 Lemma sens_valid_iff : forall g sens,
@@ -163,8 +163,10 @@ Proof.
   intros D f sens eps. unfold check_ftu.
   destruct (forallb (fun s => s <? dim (ds_graph D)) sens) eqn:Hs.
   - rewrite sens_valid_iff in Hs.
-    pose proof (check_dist_correct D (ftu_dist f sens (ds_graph D)) eps) as H.
-    destruct (check_dist D (ftu_dist f sens (ds_graph D)) eps); try tauto.
+    pose proof (check_attr_correct D (apply_on f (unaware (dim (ds_graph D)) sens)) eps)
+      as H.
+    destruct (check_attr D (apply_on f (unaware (dim (ds_graph D)) sens)) eps);
+      try tauto.
   - right. now apply sens_invalid_iff.
 Qed.
 
@@ -176,5 +178,6 @@ Theorem check_ftu_complete : forall D f sens eps,
 Proof.
   intros D f sens eps [Hwf Hs] Hfair. unfold check_ftu.
   apply sens_valid_iff in Hs. rewrite Hs.
-  exact (check_dist_complete D (ftu_dist f sens (ds_graph D)) eps Hwf Hfair).
+  exact (check_attr_complete D (apply_on f (unaware (dim (ds_graph D)) sens)) eps
+           Hwf Hfair).
 Qed.

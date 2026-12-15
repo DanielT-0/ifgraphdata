@@ -20,13 +20,17 @@
     Part B is proved: the facts the thesis states ([CR_equiv],
     [CR_refines_le], [CR_0], [CR_1_degree], [CR_regular],
     [stable_at_n], [CR_inf_equiv], [CR_inf_sub_CR]) and what their
-    proofs need. [CR_inf_equiv] needs a stable round, so the counting
+    proofs need, and that [CR] and [CR_inf] do not change when the
+    attributes are dropped ([CR_drop_attrs], [CR_inf_drop_attrs]), as
+    they read the graph only through [neighbours] and
+    [num_vertices]. [CR_inf_equiv] needs a stable round, so the counting
     of colour classes behind [stable_at_n] (at most [n] classes) is
     here too. *)
 
 From Stdlib Require Import Arith Bool List Lia Permutation.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity.
+From IFGraphData.StructuralNotions Require Import Structural.
 
 (* ================================================================= *)
 (* ================================================================= *)
@@ -337,4 +341,53 @@ Proof.
   destruct (le_ge_dec k r) as [Hle | Hge].
   - exact (same_colour_le_all g _ _ _ Hle i j Hr).
   - now apply (stable_at_le g _ r k Hs Hge).
+Qed.
+
+(* ================================================================= *)
+(** ** Attributes do not matter *)
+
+(** [same_colour] reads the graph only through [neighbours] and
+    [num_vertices]: two graphs that agree on both give the same
+    colours. *)
+
+Section SameViews.
+  Variables g g' : graph.
+  Hypothesis Hn : num_vertices g = num_vertices g'.
+  Hypothesis Hnb : forall v, neighbours g v = neighbours g' v.
+
+  Lemma same_colour_same_views : forall c0 k i j,
+    same_colour g c0 k i j <-> same_colour g' c0 k i j.
+  Proof.
+    intros c0 k. induction k as [| k IH]; intros i j; [reflexivity |].
+    rewrite !same_colour_S, !Hnb, IH. split; intros [H1 H2]; split; auto;
+      revert H2; apply reorder_match_impl_in; intros x y _ _; apply IH.
+  Qed.
+
+  Lemma stable_at_same_views : forall c0 k,
+    stable_at g c0 k <-> stable_at g' c0 k.
+  Proof.
+    intros c0 k. unfold stable_at. rewrite Hn.
+    split; intros H i j Hi Hj; specialize (H i j Hi Hj);
+      rewrite !same_colour_same_views in *; exact H.
+  Qed.
+
+  Lemma same_colour_inf_same_views : forall c0 i j,
+    same_colour_inf g c0 i j <-> same_colour_inf g' c0 i j.
+  Proof.
+    intros c0 i j. unfold same_colour_inf.
+    split; intros (k & Hs & H); exists k;
+      rewrite stable_at_same_views, same_colour_same_views in *; tauto.
+  Qed.
+End SameViews.
+
+Theorem CR_drop_attrs : forall g k i j, CR (drop_attrs g) k i j <-> CR g k i j.
+Proof.
+  intros g k i j. apply same_colour_same_views. apply neighbours_drop_attrs.
+Qed.
+
+Theorem CR_inf_drop_attrs : forall g i j, CR_inf (drop_attrs g) i j <-> CR_inf g i j.
+Proof.
+  intros g i j. apply same_colour_inf_same_views.
+  - apply num_vertices_drop_attrs.
+  - apply neighbours_drop_attrs.
 Qed.

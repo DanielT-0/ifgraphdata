@@ -15,7 +15,7 @@
 From Stdlib Require Import Arith List Lia Permutation.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
-From IFGraphData.StructuralNotions Require Import CRLists Automorphism CRSpec CRAlgorithm CRAlgorithmProof.
+From IFGraphData.StructuralNotions Require Import Structural CRLists Automorphism CRSpec CRAlgorithm CRAlgorithmProof.
 
 (* ================================================================= *)
 (** ** Aut ⊆ CR *)

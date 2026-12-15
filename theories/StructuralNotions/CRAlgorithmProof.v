@@ -11,7 +11,7 @@
 From Stdlib Require Import Arith Bool List Lia Permutation Sorted Mergesort Orders.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker CheckerProof.
-From IFGraphData.StructuralNotions Require Import CRLists CRSpec CRAlgorithm.
+From IFGraphData.StructuralNotions Require Import Structural CRLists CRSpec CRAlgorithm.
 
 (* ================================================================= *)
 (** ** A colouring that represents a round *)
@@ -570,28 +570,31 @@ Proof.
   rewrite zero_one_within_0, Nat.eqb_eq. now apply cr_run_inf_iff.
 Qed.
 
-(** A relation that equals [within d 0] on the vertices carries the
-    checker's guarantees. *)
+(** A relation that equals [within (struct_dist s (ds_graph D)) 0] on
+    the vertices carries the guarantees of [check_struct]. *)
 Section Transfer.
   Variable D : dataset.
-  Variable d : dist.
+  Variable s : graph -> dist.
   Variable R : rel.
   Hypothesis HdR : forall i j, i < num_vertices (ds_graph D) ->
-    j < num_vertices (ds_graph D) -> (within d 0 i j <-> R i j).
+    j < num_vertices (ds_graph D) ->
+    (within (struct_dist s (ds_graph D)) 0 i j <-> R i j).
 
   Lemma transfer_correct :
-    match check_dist D d 0 with
+    match check_struct D s 0 with
     | Fair       => wf_dataset D /\ fair_ds D R
     | Unfair i j => wf_dataset D /\ violation_ds D R i j
     | IllFormed  => ~ wf_dataset D
     end.
   Proof.
-    pose proof (check_dist_correct D d 0) as H.
-    assert (H1 : sub_on (num_vertices (ds_graph D)) (within d 0) R)
+    pose proof (check_struct_correct D s 0) as H.
+    assert (H1 : sub_on (num_vertices (ds_graph D))
+                   (within (struct_dist s (ds_graph D)) 0) R)
       by (intros i j Hi Hj; now apply HdR).
-    assert (H2 : sub_on (num_vertices (ds_graph D)) R (within d 0))
+    assert (H2 : sub_on (num_vertices (ds_graph D)) R
+                   (within (struct_dist s (ds_graph D)) 0))
       by (intros i j Hi Hj; now apply HdR).
-    destruct (check_dist D d 0).
+    destruct (check_struct D s 0).
     - exact H.
     - destruct H as [Hwf Hv]. split; [exact Hwf |].
       exact (violation_sub_on _ _ _ _ _ _ H1 Hv).
@@ -600,12 +603,31 @@ Section Transfer.
   Qed.
 
   Lemma transfer_complete :
-    wf_dataset D -> fair_ds D R -> check_dist D d 0 = Fair.
+    wf_dataset D -> fair_ds D R -> check_struct D s 0 = Fair.
   Proof.
-    intros Hwf Hfair. apply (check_dist_complete _ _ _ Hwf).
+    intros Hwf Hfair. apply (check_struct_complete _ _ _ Hwf).
     apply (fair_antitone _ _ _ _ (fun i j Hi Hj => proj1 (HdR i j Hi Hj)) Hfair).
   Qed.
 End Transfer.
+
+(** The distances the checks use, on the graph without attributes,
+    are [CR] and [CR_inf] of the graph itself. *)
+Lemma struct_CR : forall D k i j,
+  i < num_vertices (ds_graph D) -> j < num_vertices (ds_graph D) ->
+  (within (struct_dist (fun g => d_cr g k) (ds_graph D)) 0 i j <->
+   CR (ds_graph D) k i j).
+Proof.
+  intros D k i j Hi Hj. unfold struct_dist. rewrite <- CR_drop_attrs.
+  apply d_cr_iff_CR; now rewrite num_vertices_drop_attrs.
+Qed.
+
+Lemma struct_CR_inf : forall D i j,
+  i < num_vertices (ds_graph D) -> j < num_vertices (ds_graph D) ->
+  (within (struct_dist d_cr_inf (ds_graph D)) 0 i j <-> CR_inf (ds_graph D) i j).
+Proof.
+  intros D i j Hi Hj. unfold struct_dist. rewrite <- CR_inf_drop_attrs.
+  apply d_cr_inf_iff_CR_inf; now rewrite num_vertices_drop_attrs.
+Qed.
 
 (** One guarantee per verdict, stated over [CR]. *)
 Theorem check_cr_correct : forall D k,
@@ -616,7 +638,7 @@ Theorem check_cr_correct : forall D k,
   | IllFormed  => ~ wf_dataset D
   end.
 Proof.
-  intros D k. apply transfer_correct. intros i j. apply d_cr_iff_CR.
+  intros D k. apply transfer_correct. intros i j Hi Hj. exact (struct_CR D k i j Hi Hj).
 Qed.
 
 (** Completeness on well-formed input, stated over [CR]. *)
@@ -624,7 +646,7 @@ Theorem check_cr_complete : forall D k,
   wf_dataset D -> fair_ds D (CR (ds_graph D) k) ->
   check_cr D k = Fair.
 Proof.
-  intros D k. apply transfer_complete. intros i j. apply d_cr_iff_CR.
+  intros D k. apply transfer_complete. intros i j Hi Hj. exact (struct_CR D k i j Hi Hj).
 Qed.
 
 (** One guarantee per verdict, stated over [CR_inf]. *)
@@ -636,7 +658,7 @@ Theorem check_cr_inf_correct : forall D,
   | IllFormed  => ~ wf_dataset D
   end.
 Proof.
-  intros D. apply transfer_correct. intros i j. apply d_cr_inf_iff_CR_inf.
+  intros D. apply transfer_correct. intros i j Hi Hj. exact (struct_CR_inf D i j Hi Hj).
 Qed.
 
 (** Completeness on well-formed input, stated over [CR_inf]. *)
@@ -644,5 +666,5 @@ Theorem check_cr_inf_complete : forall D,
   wf_dataset D -> fair_ds D (CR_inf (ds_graph D)) ->
   check_cr_inf D = Fair.
 Proof.
-  intros D. apply transfer_complete. intros i j. apply d_cr_inf_iff_CR_inf.
+  intros D. apply transfer_complete. intros i j Hi Hj. exact (struct_CR_inf D i j Hi Hj).
 Qed.

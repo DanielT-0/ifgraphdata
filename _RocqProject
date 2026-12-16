@@ -14,5 +14,6 @@ theories/StructuralNotions/CRAlgorithm.v
 theories/StructuralNotions/CRAlgorithmProof.v
 theories/StructuralNotions/Automorphism.v
 theories/StructuralNotions/AutViaCR.v
+theories/Comparisons.v
 theories/Results.v
 theories/Examples.v

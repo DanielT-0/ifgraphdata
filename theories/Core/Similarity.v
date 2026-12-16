@@ -37,15 +37,15 @@ Definition rel := nat -> nat -> Prop.
 (* ================================================================= *)
 (** ** Inclusion, union, and laws on [i, j < n] *)
 
-(** Inputs: [n]: number of vertices; [R], [S]: relations. [S]
+(** Inputs: [n]: number of vertices; [R], [R']: relations. [R']
     includes [R] on the vertices: every pair [i, j < n] related by
-    [R] is related by [S]. *)
-Definition sub_on (n : nat) (R S : rel) : Prop :=
-  forall i j, i < n -> j < n -> R i j -> S i j.
+    [R] is related by [R']. *)
+Definition sub_on (n : nat) (R R' : rel) : Prop :=
+  forall i j, i < n -> j < n -> R i j -> R' i j.
 
-(** Inputs: [R], [S]: relations. A pair is related by the union iff
-    it is related by [R] or by [S]. *)
-Definition rel_union (R S : rel) : rel := fun i j => R i j \/ S i j.
+(** Inputs: [R], [R']: relations. A pair is related by the union iff
+    it is related by [R] or by [R']. *)
+Definition rel_union (R R' : rel) : rel := fun i j => R i j \/ R' i j.
 
 (** Inputs (all three laws): [n]: number of vertices; [R]: relation.
     Each law is required on the vertices [i, j, k < n] only. *)
@@ -87,9 +87,9 @@ Definition dist_triangle (n : nat) (d : dist) : Prop :=
 Lemma sub_on_refl : forall n R, sub_on n R R.
 Proof. intros n R i j _ _ H. exact H. Qed.
 
-Lemma sub_on_trans : forall n R S T,
-  sub_on n R S -> sub_on n S T -> sub_on n R T.
-Proof. intros n R S T HRS HST i j Hi Hj H. auto. Qed.
+Lemma sub_on_trans : forall n R R' R'',
+  sub_on n R R' -> sub_on n R' R'' -> sub_on n R R''.
+Proof. intros n R R' R'' H1 H2 i j Hi Hj H. auto. Qed.
 
 Lemma within_refl : forall n d eps,
   dist_self_zero n d -> refl_on n (within d eps).

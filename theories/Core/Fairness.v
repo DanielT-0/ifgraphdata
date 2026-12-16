@@ -52,22 +52,22 @@ Proof.
     exfalso. exact (H i j (conj Hi (conj Hj (conj HR E)))).
 Qed.
 
-Lemma fair_antitone : forall n l R S,
-  sub_on n R S -> fair n l S -> fair n l R.
-Proof. intros n l R S Hsub H i j Hi Hj HR. auto. Qed.
+Lemma fair_antitone : forall n l R R',
+  sub_on n R R' -> fair n l R' -> fair n l R.
+Proof. intros n l R R' Hsub H i j Hi Hj HR. auto. Qed.
 
-Lemma fair_union : forall n l R S,
-  fair n l (rel_union R S) <-> fair n l R /\ fair n l S.
+Lemma fair_union : forall n l R R',
+  fair n l (rel_union R R') <-> fair n l R /\ fair n l R'.
 Proof.
-  intros n l R S. unfold rel_union. split.
+  intros n l R R'. unfold rel_union. split.
   - intros H. split; intros i j Hi Hj HR; apply H; auto.
-  - intros [HR HS] i j Hi Hj [H | H]; auto.
+  - intros [HR HR'] i j Hi Hj [H | H]; auto.
 Qed.
 
 (** A violation of a relation is a violation of every larger one. *)
-Lemma violation_sub_on : forall n l R S i j,
-  sub_on n R S -> violation n l R i j -> violation n l S i j.
+Lemma violation_sub_on : forall n l R R' i j,
+  sub_on n R R' -> violation n l R i j -> violation n l R' i j.
 Proof.
-  intros n l R S i j Hsub (Hi & Hj & HR & Hne).
+  intros n l R R' i j Hsub (Hi & Hj & HR & Hne).
   repeat split; auto.
 Qed.

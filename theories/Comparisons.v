@@ -413,6 +413,156 @@ Qed.
 
 (* ================================================================= *)
 (* ================================================================= *)
+(** * 6.2 Within a kind: attribute-based notions *)
+
+(* ================================================================= *)
+(** ** The threshold *)
+
+(** 2.1: a labelling is fair for [within d eps] iff every pair with
+    different labels is more than [eps] apart; so the largest fair
+    threshold lies just below the least such distance. *)
+Theorem fair_within_iff : forall n l d eps,
+  fair n l (within d eps) <->
+  forall i j, i < n -> j < n -> l i <> l j -> eps < d i j.
+Proof.
+  intros n l d eps. unfold within. split.
+  - intros H i j Hi Hj Hne. destruct (le_lt_dec (d i j) eps) as [Hle | Hlt]; [| exact Hlt].
+    exfalso. exact (Hne (H i j Hi Hj Hle)).
+  - intros H i j Hi Hj Hle. destruct (Nat.eq_dec (l i) (l j)) as [E | Hne]; [exact E |].
+    pose proof (H i j Hi Hj Hne). lia.
+Qed.
+
+(** 2.2: fair at a threshold, fair at every smaller one. *)
+Corollary fair_within_mono : forall n l d eps eps',
+  eps <= eps' -> fair n l (within d eps') -> fair n l (within d eps).
+Proof. intros n l d eps eps' Hle. apply fair_antitone, within_mono, Hle. Qed.
+
+(* ================================================================= *)
+(** ** Fewer compared positions *)
+
+Lemma subseq_filter : forall (p q : nat -> bool) l,
+  (forall x, p x = true -> q x = true) -> subseq (filter p l) (filter q l).
+Proof.
+  intros p q l H. induction l as [| a l IH]; simpl; [constructor |].
+  destruct (p a) eqn:Ep.
+  - rewrite (H a Ep). now constructor.
+  - destruct (q a); [now constructor | exact IH].
+Qed.
+
+Lemma existsb_eqb_iff : forall k sens, existsb (Nat.eqb k) sens = true <-> In k sens.
+Proof.
+  intros k sens. rewrite existsb_exists. split.
+  - intros (x & Hx & E). apply Nat.eqb_eq in E. now subst.
+  - intros H. exists k. split; [exact H | apply Nat.eqb_refl].
+Qed.
+
+(** More sensitive positions, fewer compared positions. *)
+Lemma unaware_subseq : forall dim sens sens',
+  incl sens sens' -> subseq (unaware dim sens') (unaware dim sens).
+Proof.
+  intros dim sens sens' Hincl. apply subseq_filter. intros k H.
+  apply negb_true_iff in H. apply negb_true_iff.
+  apply not_true_iff_false. intros Hk. apply existsb_eqb_iff, Hincl in Hk.
+  apply existsb_eqb_iff in Hk. congruence.
+Qed.
+
+(** The three toolbox functions do not grow when positions are dropped. *)
+Lemma drop_mono_sum_abs_diff : drop_mono sum_abs_diff.
+Proof. intros I J x y H. unfold apply_on, project. induction H; simpl; lia. Qed.
+
+Lemma drop_mono_max_abs_diff : drop_mono max_abs_diff.
+Proof. intros I J x y H. unfold apply_on, project. induction H; simpl; lia. Qed.
+
+Lemma drop_mono_count_diff : drop_mono count_diff.
+Proof. intros I J x y H. unfold apply_on, project. induction H; simpl; lia. Qed.
+
+(** 2.3: with more sensitive positions, more pairs are FTU-similar. *)
+Theorem ftu_sub_more_sens : forall f sens sens' g n eps,
+  drop_mono f -> incl sens sens' ->
+  sub_on n (within (ftu_dist f sens g) eps) (within (ftu_dist f sens' g) eps).
+Proof.
+  intros f sens sens' g n eps Hf Hincl i j _ _ H. unfold within, ftu_dist, attr_dist in *.
+  pose proof (Hf _ _ (attr g i) (attr g j) (unaware_subseq (dim g) _ _ Hincl)). lia.
+Qed.
+
+Corollary ftu_fair_more_sens : forall f sens sens' g n l eps,
+  drop_mono f -> incl sens sens' ->
+  fair n l (within (ftu_dist f sens' g) eps) -> fair n l (within (ftu_dist f sens g) eps).
+Proof.
+  intros f sens sens' g n l eps Hf Hincl. apply fair_antitone.
+  now apply ftu_sub_more_sens.
+Qed.
+
+Lemma check_ftu_fair : forall D f sens eps,
+  check_ftu D f sens eps = Fair ->
+  wf_dataset D /\ sens_valid (ds_graph D) sens /\
+  fair_ds D (within (ftu_dist f sens (ds_graph D)) eps).
+Proof.
+  intros D f sens eps H. pose proof (check_ftu_correct D f sens eps) as C.
+  now rewrite H in C.
+Qed.
+
+Corollary check_ftu_more_sens : forall D f sens sens' eps,
+  drop_mono f -> incl sens sens' ->
+  check_ftu D f sens' eps = Fair -> check_ftu D f sens eps = Fair.
+Proof.
+  intros D f sens sens' eps Hf Hincl H.
+  destruct (check_ftu_fair D f sens' eps H) as (_ & Hs' & _).
+  assert (Hs : sens_valid (ds_graph D) sens) by (intros p Hp; apply Hs', Hincl, Hp).
+  revert H. apply (verdict_transfer (fun D => check_ftu D f sens' eps)
+                     (fun D => check_ftu D f sens eps)
+                     (fun D => within (ftu_dist f sens' (ds_graph D)) eps)
+                     (fun D => within (ftu_dist f sens (ds_graph D)) eps)).
+  - intros H. destruct (check_ftu_fair D f sens' eps H) as (Hwf & _ & Hfair). tauto.
+  - intros Hwf Hfair. now apply check_ftu_complete.
+  - now apply ftu_fair_more_sens.
+Qed.
+
+(* ================================================================= *)
+(** ** The two ends: every position sensitive, none sensitive *)
+
+(** 2.4: with every position sensitive, all pairs are FTU-similar (if
+    [f] puts two empty vectors within [eps]). *)
+Theorem ftu_all_sens_total : forall f sens g eps,
+  (forall p, p < dim g -> In p sens) -> f [] [] <= eps ->
+  forall i j, within (ftu_dist f sens g) eps i j.
+Proof.
+  intros f sens g eps Hall Hf i j. unfold within, ftu_dist, attr_dist, apply_on.
+  replace (unaware (dim g) sens) with (@nil nat); [exact Hf |].
+  symmetry. apply filter_none. intros p Hp. apply in_seq in Hp.
+  apply negb_false_iff, existsb_eqb_iff, Hall. lia.
+Qed.
+
+Corollary ftu_all_sens_fair_iff : forall f sens g n l eps,
+  (forall p, p < dim g -> In p sens) -> f [] [] <= eps ->
+  (fair n l (within (ftu_dist f sens g) eps) <->
+   forall i j, i < n -> j < n -> l i = l j).
+Proof.
+  intros f sens g n l eps Hall Hf. split.
+  - intros H i j Hi Hj. apply H; auto. now apply ftu_all_sens_total.
+  - intros H i j Hi Hj _. auto.
+Qed.
+
+Lemma project_seq : forall x, project (seq 0 (length x)) x = x.
+Proof.
+  intros x. unfold project. apply (nth_ext _ _ 0 0).
+  - now rewrite length_map, length_seq.
+  - intros k Hk. rewrite length_map, length_seq in Hk. now rewrite nth_map_seq.
+Qed.
+
+(** With no sensitive position, FTU compares the full vectors. *)
+Lemma ftu_no_sens_full : forall f g i j,
+  wf_graph g -> i < num_vertices g -> j < num_vertices g ->
+  ftu_dist f [] g i j = attr_dist f g i j.
+Proof.
+  intros f g i j Hwf Hi Hj. unfold ftu_dist, attr_dist, apply_on.
+  replace (unaware (dim g) []) with (seq 0 (dim g)) by (symmetry; now apply filter_all).
+  rewrite <- (attr_length g i Hwf Hi) at 1. rewrite <- (attr_length g j Hwf Hj).
+  now rewrite !project_seq.
+Qed.
+
+(* ================================================================= *)
+(* ================================================================= *)
 (** * 6.2 Within a kind: structural notions *)
 
 (* ================================================================= *)

@@ -386,3 +386,440 @@ Lemma verdict_transfer : forall (c1 c2 : dataset -> verdict) (R R' : dataset -> 
 Proof.
   intros c1 c2 R R' D H1 H2 H3 Hc. destruct (H1 Hc) as [Hwf Hf]. auto.
 Qed.
+
+(* ================================================================= *)
+(** ** Labellings as datasets *)
+
+(** A labelling turned into a dataset on [g] (one label per vertex). *)
+Definition dataset_of (g : graph) (l : nat -> nat) : dataset :=
+  {| ds_graph := g; ds_labels := map l (seq 0 (num_vertices g)) |}.
+
+Lemma label_dataset_of : forall g l i,
+  i < num_vertices g -> label (dataset_of g l) i = l i.
+Proof. intros g l i Hi. unfold label. simpl. now apply nth_map_seq. Qed.
+
+Lemma wf_dataset_of : forall g l, wf_graph g -> wf_dataset (dataset_of g l).
+Proof.
+  intros g l Hwf. split; [exact Hwf |]. simpl. now rewrite length_map, length_seq.
+Qed.
+
+Lemma fair_ds_dataset_of : forall g l R,
+  fair_ds (dataset_of g l) R <-> fair (num_vertices g) l R.
+Proof.
+  intros g l R. unfold fair_ds, fair. simpl.
+  split; intros H i j Hi Hj HR; specialize (H i j Hi Hj HR);
+    rewrite !label_dataset_of in *; assumption.
+Qed.
+
+(* ================================================================= *)
+(* ================================================================= *)
+(** * 6.2 Within a kind: structural notions *)
+
+(* ================================================================= *)
+(** ** Swapping two vertices *)
+
+(** The map that exchanges [i] and [j] and fixes every other vertex. *)
+Definition swap (i j : nat) : nat -> nat :=
+  fun v => if v =? i then j else if v =? j then i else v.
+
+Lemma swap_l : forall i j, swap i j i = j.
+Proof. intros i j. unfold swap. now rewrite Nat.eqb_refl. Qed.
+
+Lemma swap_r : forall i j, swap i j j = i.
+Proof.
+  intros i j. unfold swap. destruct (Nat.eqb_spec j i); [congruence |].
+  now rewrite Nat.eqb_refl.
+Qed.
+
+Lemma swap_other : forall i j v, v <> i -> v <> j -> swap i j v = v.
+Proof.
+  intros i j v Hi Hj. unfold swap.
+  destruct (Nat.eqb_spec v i), (Nat.eqb_spec v j); congruence.
+Qed.
+
+Lemma swap_involutive : forall i j v, swap i j (swap i j v) = v.
+Proof.
+  intros i j v. unfold swap.
+  destruct (Nat.eqb_spec v i), (Nat.eqb_spec v j), (Nat.eqb_spec j i),
+           (Nat.eqb_spec i j); subst;
+    rewrite ?Nat.eqb_refl; try reflexivity;
+    repeat match goal with
+           | |- context [?a =? ?b] => destruct (Nat.eqb_spec a b)
+           end; congruence.
+Qed.
+
+Lemma swap_lt : forall n i j v, i < n -> j < n -> v < n -> swap i j v < n.
+Proof.
+  intros n i j v Hi Hj Hv. unfold swap.
+  destruct (v =? i), (v =? j); assumption.
+Qed.
+
+(** A swap of two vertices that preserves adjacency is an automorphism. *)
+Lemma swap_automorphism : forall g i j,
+  i < num_vertices g -> j < num_vertices g ->
+  (forall a b, a < num_vertices g -> b < num_vertices g ->
+     adj g (swap i j a) (swap i j b) = adj g a b) ->
+  is_automorphism g (swap i j).
+Proof.
+  intros g i j Hi Hj Hadj. repeat split.
+  - intros v Hv. now apply swap_lt.
+  - intros a b _ _ E. rewrite <- (swap_involutive i j a), <- (swap_involutive i j b).
+    now rewrite E.
+  - intros v Hv. exists (swap i j v). split; [now apply swap_lt |].
+    apply swap_involutive.
+  - exact Hadj.
+Qed.
+
+(* ================================================================= *)
+(** ** The chain *)
+
+Lemma eq_sub_same_nbrs : forall g,
+  sub_on (num_vertices g) (@eq nat) (same_nbrs g).
+Proof. intros g i j _ _ <- v _. tauto. Qed.
+
+(** Under [same_nbrs], [i] and [j] see every third vertex alike, and
+    neither has a self-loop unless [i = j]. *)
+Lemma same_nbrs_other : forall g i j v,
+  same_nbrs g i j -> v < num_vertices g -> v <> i -> v <> j ->
+  adj g i v = adj g j v.
+Proof.
+  intros g i j v H Hv Hi Hj. specialize (H v Hv).
+  destruct (adj g i v), (adj g j v); try reflexivity; exfalso.
+  - destruct (proj1 H (conj eq_refl Hj)). discriminate.
+  - destruct (proj2 H (conj eq_refl Hi)). discriminate.
+Qed.
+
+Lemma same_nbrs_loops : forall g i j,
+  same_nbrs g i j -> i < num_vertices g -> j < num_vertices g -> i <> j ->
+  adj g i i = false /\ adj g j j = false.
+Proof.
+  intros g i j H Hi Hj Hij. split.
+  - destruct (adj g i i) eqn:E; [| reflexivity].
+    destruct (proj1 (H i Hi) (conj E Hij)). contradiction.
+  - destruct (adj g j j) eqn:E; [| reflexivity].
+    destruct (proj2 (H j Hj) (conj E (not_eq_sym Hij))). contradiction.
+Qed.
+
+Lemma same_nbrs_swap_adj : forall g i j,
+  same_nbrs g i j -> i < num_vertices g -> j < num_vertices g ->
+  forall a b, a < num_vertices g -> b < num_vertices g ->
+    adj g (swap i j a) (swap i j b) = adj g a b.
+Proof.
+  intros g i j H Hi Hj a b Ha Hb.
+  destruct (Nat.eq_dec i j) as [<- | Hij].
+  { unfold swap. destruct (a =? i) eqn:E1, (b =? i) eqn:E2;
+      try apply Nat.eqb_eq in E1; try apply Nat.eqb_eq in E2; subst; reflexivity. }
+  destruct (same_nbrs_loops g i j H Hi Hj Hij) as [Li Lj].
+  destruct (Nat.eq_dec a i) as [-> | Hai];
+    [rewrite swap_l | destruct (Nat.eq_dec a j) as [-> | Haj];
+                      [rewrite swap_r | rewrite (swap_other i j a Hai Haj)]];
+  (destruct (Nat.eq_dec b i) as [-> | Hbi];
+    [rewrite swap_l | destruct (Nat.eq_dec b j) as [-> | Hbj];
+                      [rewrite swap_r | rewrite (swap_other i j b Hbi Hbj)]]);
+  first [ reflexivity | congruence | apply adj_sym
+        | apply (same_nbrs_other g i j); assumption
+        | symmetry; apply (same_nbrs_other g i j); assumption
+        | rewrite (adj_sym g a i), (adj_sym g a j);
+          first [ apply (same_nbrs_other g i j); assumption
+                | symmetry; apply (same_nbrs_other g i j); assumption ] ].
+Qed.
+
+Lemma same_nbrs_sub_Aut : forall g,
+  sub_on (num_vertices g) (same_nbrs g) (Aut g).
+Proof.
+  intros g i j Hi Hj H. exists (swap i j). split; [| apply swap_l].
+  apply swap_automorphism; [exact Hi | exact Hj |].
+  now apply same_nbrs_swap_adj.
+Qed.
+
+(** Key lemma, for any initial colouring that the automorphism
+    preserves: every vertex has the same colour as its image, in every
+    round. An automorphism maps the neighbours of [u] onto a
+    reordering of the neighbours of [phi u]. *)
+Lemma aut_same_colour : forall g c0 phi,
+  is_automorphism g phi ->
+  (forall u, u < num_vertices g -> c0 (phi u) = c0 u) ->
+  forall k u, u < num_vertices g -> same_colour g c0 k u (phi u).
+Proof.
+  intros g c0 phi Haut Hc0 k.
+  induction k as [| k IH]; intros u Hu.
+  - simpl. symmetry. now apply Hc0.
+  - apply same_colour_S. split; [now apply IH |].
+    exists (map phi (neighbours g u)). split.
+    + apply Permutation_sym. now apply aut_neighbours.
+    + apply Forall2_map_r. intros x Hx. apply IH.
+      exact (neighbours_lt g u x Hx).
+Qed.
+
+Theorem Aut_sub_CR : forall g k,
+  sub_on (num_vertices g) (Aut g) (CR g k).
+Proof.
+  intros g k i j Hi _ (phi & Haut & <-).
+  apply aut_same_colour; auto.
+Qed.
+
+Lemma Aut_sub_CR_inf : forall g,
+  sub_on (num_vertices g) (Aut g) (CR_inf g).
+Proof.
+  intros g i j Hi Hj H. exists (num_vertices g).
+  split; [apply stable_at_n | exact (Aut_sub_CR g _ i j Hi Hj H)].
+Qed.
+
+(** 2.5: equality, same neighbours, automorphisms, the stable colouring
+    and the rounds of colour refinement, each inside the next. *)
+Theorem structural_chain : forall g k,
+  let n := num_vertices g in
+  sub_on n (@eq nat) (same_nbrs g) /\
+  sub_on n (same_nbrs g) (Aut g) /\
+  sub_on n (Aut g) (CR_inf g) /\
+  sub_on n (CR_inf g) (CR g (S k)) /\
+  sub_on n (CR g (S k)) (CR g k) /\
+  (forall i j, CR g 0 i j).
+Proof.
+  intros g k n.
+  refine (conj _ (conj _ (conj _ (conj _ (conj _ _))))).
+  - apply eq_sub_same_nbrs.
+  - apply same_nbrs_sub_Aut.
+  - apply Aut_sub_CR_inf.
+  - apply CR_inf_sub_CR.
+  - apply CR_refines_le. lia.
+  - intros i j. apply CR_0.
+Qed.
+
+Corollary CR_fair_Aut_fair : forall D k,
+  fair_ds D (CR (ds_graph D) k) -> fair_ds D (Aut (ds_graph D)).
+Proof. intros D k. apply fair_antitone. apply Aut_sub_CR. Qed.
+
+Corollary CR_inf_fair_Aut_fair : forall D,
+  fair_ds D (CR_inf (ds_graph D)) -> fair_ds D (Aut (ds_graph D)).
+Proof. intros D. apply fair_antitone. apply Aut_sub_CR_inf. Qed.
+
+(* ================================================================= *)
+(** ** Every round can split a pair: paths
+
+    The path [0 - 1 - ... - (m-1)]. After [r] rounds a vertex's colour
+    tells its distance to the nearer end, capped at [r]. *)
+
+Definition path_graph (m : nat) : graph :=
+  {| dim := 0; vertex_attrs := repeat [] m;
+     edges := map (fun v => (v, S v)) (seq 0 (m - 1)) |}.
+
+Lemma num_vertices_path : forall m, num_vertices (path_graph m) = m.
+Proof. intros m. unfold num_vertices. simpl. apply repeat_length. Qed.
+
+Lemma wf_path : forall m, wf_graph (path_graph m).
+Proof.
+  intros m. split.
+  - intros v Hv. simpl in Hv. apply repeat_spec in Hv. now subst.
+  - intros i j Hin. rewrite num_vertices_path. simpl in Hin.
+    apply in_map_iff in Hin as (v & E & Hv). injection E as <- <-.
+    apply in_seq in Hv. lia.
+Qed.
+
+Lemma adj_path : forall m x y,
+  adj (path_graph m) x y = true <-> (y = S x \/ x = S y) /\ x < m /\ y < m.
+Proof.
+  intros m x y. rewrite adj_iff. simpl. rewrite !in_map_iff. split.
+  - intros [(v & E & Hv) | (v & E & Hv)]; injection E as <- <-;
+      apply in_seq in Hv; lia.
+  - intros [[-> | ->] [Hx Hy]]; [left; exists x | right; exists y];
+      split; try reflexivity; apply in_seq; lia.
+Qed.
+
+Lemma in_neighbours_path : forall m x y,
+  In y (neighbours (path_graph m) x) <-> (y = S x \/ x = S y) /\ x < m /\ y < m.
+Proof.
+  intros m x y. rewrite in_neighbours_iff, adj_path, num_vertices_path. tauto.
+Qed.
+
+(** The degree, through the explicit neighbour list. *)
+Lemma degree_path : forall m x l,
+  NoDup l -> (forall y, In y l <-> (y = S x \/ x = S y) /\ x < m /\ y < m) ->
+  length (neighbours (path_graph m) x) = length l.
+Proof.
+  intros m x l Hnd Hl. apply Permutation_length, NoDup_Permutation.
+  - apply neighbours_NoDup.
+  - exact Hnd.
+  - intros y. rewrite in_neighbours_path, Hl. reflexivity.
+Qed.
+
+Lemma degree_path_inner : forall m x, 0 < x -> S x < m ->
+  length (neighbours (path_graph m) x) = 2.
+Proof.
+  intros m x H0 Hm. apply (degree_path m x [x - 1; S x]).
+  - constructor; [simpl; lia | constructor; [simpl; tauto | constructor]].
+  - intros y. simpl. lia.
+Qed.
+
+Lemma degree_path_end : forall m x, 2 <= m -> (x = 0 \/ x = m - 1) ->
+  length (neighbours (path_graph m) x) = 1.
+Proof.
+  intros m x Hm [-> | ->].
+  - apply (degree_path m 0 [1]); [repeat constructor; simpl; tauto |].
+    intros y. simpl. lia.
+  - apply (degree_path m (m - 1) [m - 2]); [repeat constructor; simpl; tauto |].
+    intros y. simpl. lia.
+Qed.
+
+Lemma Forall2_in_r : forall (A B : Type) (R : A -> B -> Prop) a b y,
+  Forall2 R a b -> In y b -> exists x, In x a /\ R x y.
+Proof.
+  intros A B R a b y HF. induction HF as [| x y' a b Hxy _ IH]; [contradiction |].
+  intros [<- | Hy]; [now exists x; split; [left |] |].
+  destruct (IH Hy) as (x' & Hx' & H). exists x'. split; [now right | exact H].
+Qed.
+
+(** Vertices at distance at least [r] from both ends agree after [r]
+    rounds. *)
+Lemma path_CR_inner : forall m r u v,
+  r <= u -> r <= v -> r + u < m -> r + v < m -> CR (path_graph m) r u v.
+Proof.
+  intros m r. induction r as [| r IH]; intros u v Hu Hv Hu' Hv'; [apply CR_0 |].
+  unfold CR. apply same_colour_S. split; [apply IH; lia |].
+  exists (neighbours (path_graph m) v). split; [reflexivity |].
+  apply Forall2_all_in.
+  - rewrite !degree_path_inner by lia. reflexivity.
+  - intros x y Hx Hy. apply in_neighbours_path in Hx, Hy. apply IH; lia.
+Qed.
+
+(** After [r] rounds two vertices have the same distance to the nearer
+    end, capped at [r]. *)
+Lemma path_CR_depth : forall m r u v, u < m -> v < m ->
+  CR (path_graph m) r u v ->
+  Nat.min (Nat.min u (m - 1 - u)) r = Nat.min (Nat.min v (m - 1 - v)) r.
+Proof.
+  intros m r. induction r as [| r IH]; intros u v Hu Hv H; [lia |].
+  pose proof (IH u v Hu Hv (proj1 H)) as Hr.
+  assert (Aux : forall u v, u < m -> v < m -> CR (path_graph m) (S r) u v ->
+                  ~ (S r <= Nat.min u (m - 1 - u) /\ Nat.min v (m - 1 - v) = r)).
+  { clear u v Hu Hv H Hr. intros u v Hu Hv H [Hau Hav].
+    destruct H as [_ Hm]. destruct r as [| r].
+    - apply reorder_match_length in Hm.
+      rewrite degree_path_inner, degree_path_end in Hm by lia. discriminate.
+    - destruct Hm as (l & Hp & HF).
+      set (w := if v <=? m - 1 - v then v - 1 else S v).
+      assert (Hw : In w (neighbours (path_graph m) v))
+        by (apply in_neighbours_path; unfold w; destruct (Nat.leb_spec v (m - 1 - v)); lia).
+      assert (Haw : Nat.min w (m - 1 - w) = r)
+        by (unfold w; destruct (Nat.leb_spec v (m - 1 - v)); lia).
+      apply (Permutation_in w (Permutation_sym Hp)) in Hw.
+      destruct (Forall2_in_r _ _ _ _ _ w HF Hw) as (x & Hx & Hxw).
+      apply in_neighbours_path in Hx.
+      assert (Hw' : w < m) by (unfold w; destruct (Nat.leb_spec v (m - 1 - v)); lia).
+      pose proof (IH x w ltac:(lia) Hw' Hxw). lia. }
+  pose proof (Aux u v Hu Hv H).
+  pose proof (Aux v u Hv Hu (same_colour_sym_all _ _ _ _ _ H)). lia.
+Qed.
+
+(** 2.7: every round of colour refinement splits some pair. *)
+Theorem CR_rounds_strict : forall k, exists g i j,
+  i < num_vertices g /\ j < num_vertices g /\ CR g k i j /\ ~ CR g (S k) i j.
+Proof.
+  intros k. exists (path_graph (2 * k + 4)), k, (S k).
+  rewrite num_vertices_path. repeat split; try lia.
+  - apply path_CR_inner; lia.
+  - intros H. apply path_CR_depth in H; lia.
+Qed.
+
+Corollary CR_rounds_strict_fair : forall k, exists D,
+  wf_dataset D /\ fair_ds D (CR (ds_graph D) (S k)) /\
+  ~ fair_ds D (CR (ds_graph D) k).
+Proof.
+  intros k. set (g := path_graph (2 * k + 4)).
+  assert (Hn : num_vertices g = 2 * k + 4) by apply num_vertices_path.
+  destruct (fair_separation (num_vertices g) (CR g (S k)) (CR g k) k (S k))
+    as (l & Hf & Hnf).
+  - apply rel_dec_CR.
+  - lia.
+  - lia.
+  - apply path_CR_inner; lia.
+  - rewrite eq_closure_equiv by (apply CR_equiv || lia).
+    intros H. apply path_CR_depth in H; lia.
+  - exists (dataset_of g l). split; [apply wf_dataset_of, wf_path |].
+    simpl. rewrite !fair_ds_dataset_of. tauto.
+Qed.
+
+(* ================================================================= *)
+(** ** Rounds and the stable colouring *)
+
+(** 2.8: from round [n] on, [CR] is the stable colouring. *)
+Theorem CR_stable_eq : forall g k i j,
+  num_vertices g <= k -> i < num_vertices g -> j < num_vertices g ->
+  (CR g k i j <-> CR_inf g i j).
+Proof.
+  intros g k i j Hk Hi Hj. unfold CR_inf. rewrite same_colour_inf_iff_n by assumption.
+  unfold CR. symmetry. exact (stable_at_le g _ _ k (stable_at_n g _) Hk i j Hi Hj).
+Qed.
+
+Corollary fair_CR_some_round_iff : forall D,
+  (exists k, fair_ds D (CR (ds_graph D) k)) <-> fair_ds D (CR_inf (ds_graph D)).
+Proof.
+  intros D. split.
+  - intros [k Hf]. exact (fair_antitone _ _ _ _ (CR_inf_sub_CR _ k) Hf).
+  - intros Hf. exists (num_vertices (ds_graph D)).
+    apply (fair_antitone _ _ _ _ (fun i j Hi Hj => proj1 (CR_stable_eq _ _ i j (le_n _) Hi Hj))).
+    exact Hf.
+Qed.
+
+Lemma check_cr_fair : forall D k,
+  check_cr D k = Fair -> wf_dataset D /\ fair_ds D (CR (ds_graph D) k).
+Proof. intros D k H. pose proof (check_cr_correct D k) as C. now rewrite H in C. Qed.
+
+Lemma check_cr_inf_fair : forall D,
+  check_cr_inf D = Fair -> wf_dataset D /\ fair_ds D (CR_inf (ds_graph D)).
+Proof. intros D H. pose proof (check_cr_inf_correct D) as C. now rewrite H in C. Qed.
+
+Corollary check_cr_mono : forall D k k',
+  k <= k' -> check_cr D k = Fair -> check_cr D k' = Fair.
+Proof.
+  intros D k k' Hle.
+  apply (verdict_transfer (fun D => check_cr D k) (fun D => check_cr D k')
+           (fun D => CR (ds_graph D) k) (fun D => CR (ds_graph D) k')).
+  - apply check_cr_fair.
+  - apply check_cr_complete.
+  - apply fair_antitone, CR_refines_le, Hle.
+Qed.
+
+Corollary check_cr_check_cr_inf : forall D k,
+  check_cr D k = Fair -> check_cr_inf D = Fair.
+Proof.
+  intros D k.
+  apply (verdict_transfer (fun D => check_cr D k) check_cr_inf
+           (fun D => CR (ds_graph D) k) (fun D => CR_inf (ds_graph D))).
+  - apply check_cr_fair.
+  - apply check_cr_inf_complete.
+  - apply fair_antitone, CR_inf_sub_CR.
+Qed.
+
+(* ================================================================= *)
+(** ** What the CR checks prove about [Aut] *)
+
+(** 2.9: a [Fair] verdict of a CR check proves [Aut]-fairness. *)
+Corollary check_cr_proves_Aut_fair : forall D k,
+  check_cr D k = Fair -> wf_dataset D /\ fair_ds D (Aut (ds_graph D)).
+Proof.
+  intros D k H. destruct (check_cr_fair D k H) as [Hwf Hf].
+  split; [exact Hwf | exact (CR_fair_Aut_fair D k Hf)].
+Qed.
+
+Corollary check_cr_inf_proves_Aut_fair : forall D,
+  check_cr_inf D = Fair -> wf_dataset D /\ fair_ds D (Aut (ds_graph D)).
+Proof.
+  intros D H. destruct (check_cr_inf_fair D H) as [Hwf Hf].
+  split; [exact Hwf | exact (CR_inf_fair_Aut_fair D Hf)].
+Qed.
+
+(* ================================================================= *)
+(** ** The two ends of the chain *)
+
+(** 2.10: round 0 relates all pairs, so it forces one label. *)
+Lemma fair_CR_0_iff : forall D,
+  fair_ds D (CR (ds_graph D) 0) <->
+  forall i j, i < num_vertices (ds_graph D) -> j < num_vertices (ds_graph D) ->
+    label D i = label D j.
+Proof.
+  intros D. split; intros H i j Hi Hj; [apply H; auto; apply CR_0 | intros _; auto].
+Qed.
+
+Lemma fair_eq_always : forall n l, fair n l (@eq nat).
+Proof. intros n l i j _ _ ->. reflexivity. Qed.

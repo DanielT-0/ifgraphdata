@@ -9,7 +9,8 @@
     (thesis Ch. 5).
     At the end,
     separate from the running example: a triangle next to a 4-cycle
-    that shows that the Aut check via colour refinement is not complete
+    that is [Aut]-fair although the CR checks answer [Unfair], and
+    small graphs that show each step of the structural chain strict
     (thesis Ch. 6).
 
     This file comes last in the build. No file in [theories/] other
@@ -19,7 +20,8 @@ From Stdlib Require Import Arith List Lia.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker CheckerProof.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
-From IFGraphData.StructuralNotions Require Import Structural CRSpec CRAlgorithm CRAlgorithmProof Automorphism AutViaCR.
+From IFGraphData.StructuralNotions Require Import Structural CRSpec CRAlgorithm CRAlgorithmProof Automorphism.
+From IFGraphData Require Import Comparisons.
 
 (* ================================================================= *)
 (** ** Running example
@@ -596,8 +598,9 @@ Proof.
     tauto || reflexivity.
 Qed.
 
-(** ... yet the check cannot show it: [certify_aut] answers [Unfair]
-    for every [k], since the dataset is not CR-fair. *)
+(** ... yet the CR checks cannot show it: [check_cr] answers [Unfair]
+    for every [k], since the dataset is not CR-fair (a [Fair] verdict
+    would prove [Aut]-fairness, [check_cr_proves_Aut_fair]). *)
 Lemma ex_c3c4_cr_unfair : forall k, ~ fair_ds D_c3c4 (CR g_c3c4 k).
 Proof.
   intros k H. specialize (H 0 3 ltac:(cbn; lia) ltac:(cbn; lia)
@@ -605,23 +608,23 @@ Proof.
   discriminate.
 Qed.
 
-Lemma ex_c3c4_certify : forall k, exists i j, certify_aut D_c3c4 k = Unfair i j.
+Lemma ex_c3c4_check_cr : forall k, exists i j, check_cr D_c3c4 k = Unfair i j.
 Proof.
   intros k. pose proof (check_cr_correct D_c3c4 k) as H.
-  unfold certify_aut. destruct (check_cr D_c3c4 k) as [| i j |].
+  destruct (check_cr D_c3c4 k) as [| i j |].
   - exfalso. exact (H D_c3c4_wf).
   - now exists i, j.
   - exfalso. exact (ex_c3c4_cr_unfair k (proj2 H)).
 Qed.
 
 (** The reported pair for k = 1, 2, 3. *)
-Example ex_c3c4_certify_1 : certify_aut D_c3c4 1 = Unfair 0 3.
+Example ex_c3c4_check_cr_1 : check_cr D_c3c4 1 = Unfair 0 3.
 Proof. vm_compute. reflexivity. Qed.
 
-Example ex_c3c4_certify_2 : certify_aut D_c3c4 2 = Unfair 0 3.
+Example ex_c3c4_check_cr_2 : check_cr D_c3c4 2 = Unfair 0 3.
 Proof. vm_compute. reflexivity. Qed.
 
-Example ex_c3c4_certify_3 : certify_aut D_c3c4 3 = Unfair 0 3.
+Example ex_c3c4_check_cr_3 : check_cr D_c3c4 3 = Unfair 0 3.
 Proof. vm_compute. reflexivity. Qed.
 
 (** The stable colouring does not separate the triangle from the
@@ -632,8 +635,148 @@ Proof. vm_compute. reflexivity. Qed.
 Example ex_c3c4_CR_inf : CR_inf g_c3c4 0 3.
 Proof. apply cr_run_inf_iff; [cbn; lia | cbn; lia | reflexivity]. Qed.
 
+(** Nor is the dataset fair for the stable colouring. *)
+Example ex_c3c4_CR_inf_unfair : ~ fair_ds D_c3c4 (CR_inf g_c3c4).
+Proof.
+  intros H. specialize (H 0 3 ltac:(cbn; lia) ltac:(cbn; lia) ex_c3c4_CR_inf).
+  discriminate.
+Qed.
+
+(* ================================================================= *)
+(** ** The structural chain is strict (thesis Ch. 6.2)
+
+    Each inclusion of [structural_chain] is strict: a pair related by
+    the coarser relation and not by the finer one, and a dataset fair
+    under the finer relation but not under the coarser one. The step
+    [Aut] vs. [CR_inf] is the triangle and the 4-cycle above. *)
+
+(** Untrusted helper: [same_nbrs] as a boolean test. *)
+Definition same_nbrsb (g : graph) (i j : nat) : bool :=
+  forallb (fun v => Bool.eqb (adj g i v && negb (v =? j)) (adj g j v && negb (v =? i)))
+          (seq 0 (num_vertices g)).
+
+Lemma same_nbrsb_iff : forall g i j, same_nbrsb g i j = true <-> same_nbrs g i j.
+Proof.
+  intros g i j. unfold same_nbrsb, same_nbrs. rewrite forallb_forall.
+  split; intros H v Hv.
+  - assert (Hin : In v (seq 0 (num_vertices g))) by (apply in_seq; lia).
+    specialize (H v Hin). apply Bool.eqb_prop in H.
+    rewrite <- (Nat.eqb_neq v j), <- (Nat.eqb_neq v i).
+    destruct (adj g i v), (adj g j v), (v =? j), (v =? i); simpl in H;
+      intuition congruence.
+  - apply in_seq in Hv. specialize (H v ltac:(lia)).
+    rewrite <- (Nat.eqb_neq v j), <- (Nat.eqb_neq v i) in H.
+    apply Bool.eqb_true_iff.
+    destruct (adj g i v), (adj g j v), (v =? j), (v =? i); simpl;
+      intuition congruence.
+Qed.
+
+(** (a) Equality vs. same neighbours: two leaves of a star. *)
+Definition g_star : graph := {|
+  dim := 0; vertex_attrs := [[]; []; []; []];
+  edges := [(0, 1); (0, 2); (0, 3)]
+|}.
+
+Definition D_star : dataset := {| ds_graph := g_star; ds_labels := [0; 0; 1; 0] |}.
+
+Example star_same_nbrs_1_2 : same_nbrs g_star 1 2 /\ 1 <> 2.
+Proof. split; [apply same_nbrsb_iff; reflexivity | discriminate]. Qed.
+
+Example D_star_fair_eq : wf_dataset D_star /\ fair_ds D_star (@eq nat).
+Proof. split; [apply wf_datasetb_iff; reflexivity | apply fair_eq_always]. Qed.
+
+Example D_star_unfair_same_nbrs : ~ fair_ds D_star (same_nbrs g_star).
+Proof.
+  intros H. specialize (H 1 2 ltac:(cbn; lia) ltac:(cbn; lia)
+                          (proj1 star_same_nbrs_1_2)).
+  discriminate.
+Qed.
+
+(** (b) Same neighbours vs. [Aut]: adjacent vertices 0 and 1 of a
+    4-cycle. *)
+Definition g_c4 : graph := {|
+  dim := 0; vertex_attrs := [[]; []; []; []];
+  edges := [(0, 1); (1, 2); (2, 3); (3, 0)]
+|}.
+
+Definition D_c4 : dataset := {| ds_graph := g_c4; ds_labels := [0; 1; 0; 1] |}.
+
+(** The rotation by one step. *)
+Definition rot4 (v : nat) : nat :=
+  match v with 0 => 1 | 1 => 2 | 2 => 3 | 3 => 0 | _ => v end.
+
+Lemma c4_rot4_automorphism : is_automorphism g_c4 rot4.
+Proof.
+  repeat split.
+  - intros i Hi. cbn in *. do 4 (destruct i as [| i]; [cbn; lia |]). lia.
+  - intros i j Hi Hj E. cbn in Hi, Hj.
+    do 4 (destruct i as [| i]; [do 4 (destruct j as [| j]; [cbn in E; congruence |]); lia |]).
+    lia.
+  - intros j Hj. cbn in Hj. exists (match j with 0 => 3 | S j' => j' end).
+    do 4 (destruct j as [| j]; [split; [cbn; lia | reflexivity] |]). lia.
+  - intros i j Hi Hj. cbn in Hi, Hj.
+    do 4 (destruct i as [| i]; [do 4 (destruct j as [| j]; [reflexivity |]); lia |]).
+    lia.
+Qed.
+
+Example c4_Aut_0_1 : Aut g_c4 0 1.
+Proof. exists rot4. split; [exact c4_rot4_automorphism | reflexivity]. Qed.
+
+Example c4_not_same_nbrs_0_1 : ~ same_nbrs g_c4 0 1.
+Proof. intros H. apply same_nbrsb_iff in H. vm_compute in H. discriminate. Qed.
+
+Example D_c4_fair_same_nbrs : wf_dataset D_c4 /\ fair_ds D_c4 (same_nbrs g_c4).
+Proof.
+  apply (check_dataset_fair D_c4 (same_nbrs g_c4) (same_nbrsb g_c4)).
+  - intros i j _ _ H. now apply same_nbrsb_iff.
+  - vm_compute. reflexivity.
+Qed.
+
+Example D_c4_unfair_Aut : ~ fair_ds D_c4 (Aut g_c4).
+Proof.
+  intros H. specialize (H 0 1 ltac:(cbn; lia) ltac:(cbn; lia) c4_Aut_0_1).
+  discriminate.
+Qed.
+
+(** (c) [Aut] vs. [CR_inf]: the triangle and the 4-cycle,
+    [ex_c3c4_not_aut], [ex_c3c4_CR_inf], [ex_c3c4_aut_fair],
+    [ex_c3c4_CR_inf_unfair]. *)
+
+(** (d) [CR_inf] vs. [CR 1]: vertices 0 and 4 of the running example. *)
+Example ex_CR_inf_0_4 : ~ CR_inf ex_graph 0 4.
+Proof.
+  intros H. apply cr_run_inf_iff in H; [| cbn; lia | cbn; lia].
+  vm_compute in H. discriminate.
+Qed.
+
+Example ex_cr_fair_dataset_CR1_unfair : ~ fair_ds ex_cr_fair_dataset (CR ex_graph 1).
+Proof.
+  intros H. specialize (H 0 4 ltac:(cbn; lia) ltac:(cbn; lia) ex_CR_0_4_k1).
+  discriminate.
+Qed.
+
+(** (e) [CR 2] vs. [CR 1]: the same pair, [ex_cr_0_4_k1] and
+    [ex_cr_0_4_k2]; a dataset that is fair after two rounds and not
+    after one. *)
+Definition ex_cr2_dataset : dataset := {|
+  ds_graph  := ex_graph;
+  ds_labels := [0; 0; 0; 0; 1; 0]
+|}.
+
+Example ex_cr2_fair_k2 : check_cr ex_cr2_dataset 2 = Fair.
+Proof. vm_compute. reflexivity. Qed.
+
+Example ex_cr2_fair_ds_k2 : fair_ds ex_cr2_dataset (CR ex_graph 2).
+Proof. exact (proj2 (check_cr_fair _ _ ex_cr2_fair_k2)). Qed.
+
+Example ex_cr2_CR1_unfair : ~ fair_ds ex_cr2_dataset (CR ex_graph 1).
+Proof.
+  intros H. specialize (H 0 4 ltac:(cbn; lia) ltac:(cbn; lia) ex_CR_0_4_k1).
+  discriminate.
+Qed.
+
 Print Assumptions ex_c3c4_cr.
 Print Assumptions ex_c3c4_not_aut.
 Print Assumptions ex_c3c4_aut_fair.
 Print Assumptions ex_c3c4_cr_unfair.
-Print Assumptions ex_c3c4_certify.
+Print Assumptions ex_c3c4_check_cr.

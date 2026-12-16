@@ -6,9 +6,8 @@
 
     Part A holds the trusted definitions [is_automorphism] and
     [Aut]. Part B is proved: [Aut] is an equivalence on
-    the vertices ([Aut_equiv]), an automorphism maps the neighbours of [i] onto the
-    neighbours of [phi i], and a triangle helper (untrusted) used by
-    the examples. *)
+    the vertices ([Aut_equiv]), and an automorphism maps the neighbours of [i] onto the
+    neighbours of [phi i]. *)
 
 From Stdlib Require Import Arith Bool List Lia Permutation.
 Import ListNotations.
@@ -176,51 +175,4 @@ Proof.
       split; [exact Hy |]. now rewrite <- (Ha i y Hi Hy).
     + intros (y & <- & Hin). apply in_neighbours_iff in Hin as [Hy Hadj].
       split; [now apply Hr |]. now rewrite (Ha i y Hi Hy).
-Qed.
-
-(* ================================================================= *)
-(** ** Triangles (untrusted helper for the examples) *)
-
-(** [u] lies on a triangle. *)
-Definition in_triangle (g : graph) (u : nat) : Prop :=
-  exists a b, a < num_vertices g /\ b < num_vertices g /\
-    adj g u a = true /\ adj g a b = true /\ adj g b u = true.
-
-Definition in_triangleb (g : graph) (u : nat) : bool :=
-  let vs := seq 0 (num_vertices g) in
-  existsb (fun a => existsb (fun b => adj g u a && adj g a b && adj g b u) vs) vs.
-
-Lemma in_triangleb_iff : forall g u, in_triangleb g u = true <-> in_triangle g u.
-Proof.
-  intros g u. unfold in_triangleb, in_triangle. rewrite existsb_exists. split.
-  - intros (a & Ha & H). apply existsb_exists in H as (b & Hb & H).
-    apply in_seq in Ha, Hb. rewrite !andb_true_iff in H.
-    exists a, b. repeat split; try lia; tauto.
-  - intros (a & b & Ha & Hb & H1 & H2 & H3). exists a.
-    split; [apply in_seq; lia |]. apply existsb_exists. exists b.
-    split; [apply in_seq; lia |]. now rewrite H1, H2, H3.
-Qed.
-
-Lemma in_triangleb_spec : forall g u, reflect (in_triangle g u) (in_triangleb g u).
-Proof. intros g u. apply iff_reflect. symmetry. apply in_triangleb_iff. Qed.
-
-Lemma aut_in_triangle : forall g phi u,
-  is_automorphism g phi -> u < num_vertices g ->
-  in_triangle g u -> in_triangle g (phi u).
-Proof.
-  intros g phi u (Hr & _ & _ & Ha) Hu (a & b & Ha' & Hb & H1 & H2 & H3).
-  exists (phi a), (phi b). repeat split; auto; now rewrite Ha.
-Qed.
-
-(** Automorphic vertices are both on a triangle or both not. *)
-Theorem Aut_in_triangle : forall g i j,
-  i < num_vertices g -> Aut g i j -> (in_triangle g i <-> in_triangle g j).
-Proof.
-  intros g i j Hi H. pose proof (Aut_bounded g i j Hi H) as Hj.
-  pose proof (Aut_sym g i j Hi Hj H) as H'.
-  destruct H as (phi & Haut & <-).
-  destruct H' as (psi & Haut' & Epsi).
-  split; intros Ht.
-  - now apply aut_in_triangle.
-  - rewrite <- Epsi. now apply aut_in_triangle.
 Qed.

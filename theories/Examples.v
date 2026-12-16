@@ -6,7 +6,8 @@
     Ch. 4 and Ch. 5), with Fairness Through Unawareness (FTU), with a
     distance given as a table (thesis Ch. 4; plus two tables of the
     wrong shape) and with the structural notions CR^(k) and CR^(∞)
-    (thesis Ch. 5).
+    (thesis Ch. 5), and a union of two equivalences that is not
+    transitive (thesis Ch. 6).
     At the end,
     separate from the running example: a triangle next to a 4-cycle
     that is [Aut]-fair although the CR checks answer [Unfair], and
@@ -16,7 +17,7 @@
     This file comes last in the build. No file in [theories/] other
     than later example files may import it. *)
 
-From Stdlib Require Import Arith List Lia.
+From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker CheckerProof.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
@@ -506,6 +507,47 @@ Proof.
 Qed.
 
 (* ================================================================= *)
+(** ** A union of two equivalences is not transitive (thesis Ch. 6.1)
+
+    On the running example: FTU with positions 0 and 1 sensitive (so
+    only position 2 is compared) at [eps = 0], and [CR] after one round
+    (equal degree). Both are equivalences; their union, the relation
+    checked when both notions are checked, is not: 2 and 3 agree at
+    position 2, 3 and 0 have degree 2, but 2 and 0 differ in both. *)
+
+Definition ex_pos2 : rel := within (ftu_dist sum_abs_diff [0; 1] ex_graph) 0.
+
+Example ex_pos2_equiv : equiv_on 6 ex_pos2.
+Proof.
+  split; [| split].
+  - exact (within_refl _ _ 0 (ftu_dist_self_zero _ [0; 1] ex_graph sum_abs_diff_self_zero)).
+  - exact (within_sym _ _ 0 (ftu_dist_sym _ [0; 1] ex_graph sum_abs_diff_sym)).
+  - exact (within_0_trans _ _ (ftu_dist_triangle _ [0; 1] ex_graph sum_abs_diff_triangle)).
+Qed.
+
+Example ex_CR1_equiv : equiv_on 6 (CR ex_graph 1).
+Proof. exact (CR_equiv ex_graph 1). Qed.
+
+Example ex_union_not_trans :
+  rel_union ex_pos2 (CR ex_graph 1) 2 3 /\
+  rel_union ex_pos2 (CR ex_graph 1) 3 0 /\
+  ~ rel_union ex_pos2 (CR ex_graph 1) 2 0.
+Proof.
+  split; [| split].
+  - left. unfold ex_pos2, within. vm_compute. lia.
+  - right. apply CR_1_degree. reflexivity.
+  - intros [H | H].
+    + unfold ex_pos2, within in H. vm_compute in H. lia.
+    + apply CR_1_degree in H. discriminate.
+Qed.
+
+Example ex_union_not_trans_on : ~ trans_on 6 (rel_union ex_pos2 (CR ex_graph 1)).
+Proof.
+  intros H. destruct ex_union_not_trans as (H1 & H2 & H3).
+  exact (H3 (H 2 3 0 ltac:(lia) ltac:(lia) ltac:(lia) H1 H2)).
+Qed.
+
+(* ================================================================= *)
 (** ** The comparison functions
 
     The vectors of vertices 2 and 5 of the running example, [[1; 0; 1]]
@@ -525,6 +567,53 @@ Proof. reflexivity. Qed.
 Example cmp_count_diff :
   count_diff (attr ex_graph 2) (attr ex_graph 5) = 2.
 Proof. reflexivity. Qed.
+
+(* ================================================================= *)
+(** ** Triangles (helper for the triangle and 4-cycle below) *)
+
+(** [u] lies on a triangle. *)
+Definition in_triangle (g : graph) (u : nat) : Prop :=
+  exists a b, a < num_vertices g /\ b < num_vertices g /\
+    adj g u a = true /\ adj g a b = true /\ adj g b u = true.
+
+Definition in_triangleb (g : graph) (u : nat) : bool :=
+  let vs := seq 0 (num_vertices g) in
+  existsb (fun a => existsb (fun b => adj g u a && adj g a b && adj g b u) vs) vs.
+
+Lemma in_triangleb_iff : forall g u, in_triangleb g u = true <-> in_triangle g u.
+Proof.
+  intros g u. unfold in_triangleb, in_triangle. rewrite existsb_exists. split.
+  - intros (a & Ha & H). apply existsb_exists in H as (b & Hb & H).
+    apply in_seq in Ha, Hb. rewrite !andb_true_iff in H.
+    exists a, b. repeat split; try lia; tauto.
+  - intros (a & b & Ha & Hb & H1 & H2 & H3). exists a.
+    split; [apply in_seq; lia |]. apply existsb_exists. exists b.
+    split; [apply in_seq; lia |]. now rewrite H1, H2, H3.
+Qed.
+
+Lemma in_triangleb_spec : forall g u, reflect (in_triangle g u) (in_triangleb g u).
+Proof. intros g u. apply iff_reflect. symmetry. apply in_triangleb_iff. Qed.
+
+Lemma aut_in_triangle : forall g phi u,
+  is_automorphism g phi -> u < num_vertices g ->
+  in_triangle g u -> in_triangle g (phi u).
+Proof.
+  intros g phi u (Hr & _ & _ & Ha) Hu (a & b & Ha' & Hb & H1 & H2 & H3).
+  exists (phi a), (phi b). repeat split; auto; now rewrite Ha.
+Qed.
+
+(** Automorphic vertices are both on a triangle or both not. *)
+Theorem Aut_in_triangle : forall g i j,
+  i < num_vertices g -> Aut g i j -> (in_triangle g i <-> in_triangle g j).
+Proof.
+  intros g i j Hi H. pose proof (Aut_bounded g i j Hi H) as Hj.
+  pose proof (Aut_sym g i j Hi Hj H) as H'.
+  destruct H as (phi & Haut & <-).
+  destruct H' as (psi & Haut' & Epsi).
+  split; intros Ht.
+  - now apply aut_in_triangle.
+  - rewrite <- Epsi. now apply aut_in_triangle.
+Qed.
 
 (* ================================================================= *)
 (** ** Automorphic equivalence vs. colour refinement: a triangle and a 4-cycle

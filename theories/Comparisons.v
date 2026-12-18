@@ -406,13 +406,6 @@ Proof.
   pose proof (Hf _ _ (attr g i) (attr g j) (unaware_subseq (dim g) _ _ Hincl)). lia.
 Qed.
 
-Lemma project_seq : forall x, project (seq 0 (length x)) x = x.
-Proof.
-  intros x. unfold project. apply (nth_ext _ _ 0 0).
-  - now rewrite length_map, length_seq.
-  - intros k Hk. rewrite length_map, length_seq in Hk. now rewrite nth_map_seq.
-Qed.
-
 (* ================================================================= *)
 (* ================================================================= *)
 (** * 6.2 Within a kind: structural notions *)
@@ -839,94 +832,94 @@ Proof.
   do 4 (destruct v as [| v]; [cbn; intuition discriminate |]). lia.
 Qed.
 
-(** The two datasets on the star, for any relation between [Aut] and
-    round 1 of colour refinement. *)
-Lemma star_separate : forall (R : graph -> rel) d f ea,
-  (forall g, sub_on (num_vertices g) (R g) (CR g 1)) ->
-  (forall g, sub_on (num_vertices g) (Aut g) (R g)) ->
+(** On the star, a structural relation that is an equivalence, does
+    not relate the centre 0 to the leaf 1 and relates the leaves 1 and
+    2 is incomparable with any attribute-based notion that meets H1
+    and H2: neither implication holds for all attributes and labels. *)
+Lemma star_incomparable : forall s es d ys f ea (R : rel),
+  length ys = 4 -> Forall (fun y => length y = d) ys ->
   cmp_self_within f d ea -> cmp_far_vectors f d ea 4 ->
-  exists D1 D2,
-    wf_dataset D1 /\ edges (ds_graph D1) = star_edges /\
-    num_vertices (ds_graph D1) = 4 /\ dim (ds_graph D1) = d /\
-    wf_dataset D2 /\ edges (ds_graph D2) = star_edges /\
-    num_vertices (ds_graph D2) = 4 /\ dim (ds_graph D2) = d /\
-    fair_ds D1 (R (ds_graph D1)) /\ ~ fair_ds D1 (within (attr_dist f (ds_graph D1)) ea) /\
-    fair_ds D2 (within (attr_dist f (ds_graph D2)) ea) /\ ~ fair_ds D2 (R (ds_graph D2)).
+  let g := star_graph d ys in
+  equiv_on 4 R ->
+  (forall i j, i < 4 -> j < 4 -> (within (struct_dist s g) es i j <-> R i j)) ->
+  ~ R 0 1 -> R 1 2 ->
+  ~ (forall g' l, only_attrs_differ g g' ->
+       fair 4 l R -> fair 4 l (within (attr_dist f g') ea)) /\
+  ~ (forall g' l, only_attrs_differ g g' ->
+       fair 4 l (within (attr_dist f g') ea) -> fair 4 l R).
 Proof.
-  intros R d f ea HR1 HAut (x & Hx & Hxx) (xs & Hlen & Hxs & Hfar).
-  set (D1 := {| ds_graph := star_graph d [x; x; x; x]; ds_labels := [0; 1; 1; 1] |}).
-  set (D2 := {| ds_graph := star_graph d xs; ds_labels := [0; 1; 2; 3] |}).
-  assert (Hn1 : num_vertices (ds_graph D1) = 4) by reflexivity.
-  assert (Hn2 : num_vertices (ds_graph D2) = 4) by exact Hlen.
-  exists D1, D2.
-  assert (W1 : wf_dataset D1).
-  { split; [apply star_wf; [reflexivity | repeat constructor; exact Hx] | reflexivity]. }
-  assert (W2 : wf_dataset D2).
-  { split; [now apply star_wf | rewrite Hn2; reflexivity]. }
-  assert (F1 : fair_ds D1 (R (ds_graph D1))).
-  { intros i j Hi Hj H. rewrite Hn1 in Hi, Hj.
-    pose proof (HR1 (ds_graph D1) i j ltac:(lia) ltac:(lia) H) as H1. apply CR_1_degree in H1.
-    simpl ds_graph in H1. rewrite !star_degree in H1 by (reflexivity || lia).
-    do 4 (destruct i as [| i]; [do 4 (destruct j as [| j];
-            [first [reflexivity | discriminate] |]); lia |]). lia. }
-  assert (U1 : ~ fair_ds D1 (within (attr_dist f (ds_graph D1)) ea)).
-  { intros H. specialize (H 0 1 ltac:(rewrite Hn1; lia) ltac:(rewrite Hn1; lia) Hxx).
-    discriminate. }
-  assert (F2 : fair_ds D2 (within (attr_dist f (ds_graph D2)) ea)).
-  { intros i j Hi Hj H. rewrite Hn2 in Hi, Hj.
-    destruct (Nat.eq_dec i j) as [<- | Hne]; [reflexivity |].
-    exfalso. pose proof (Hfar i j Hi Hj Hne). unfold within, attr_dist, attr in H.
-    simpl in H. lia. }
-  assert (U2 : ~ fair_ds D2 (R (ds_graph D2))).
-  { intros H. assert (H12 : R (ds_graph D2) 1 2).
-    { apply HAut; [rewrite Hn2; lia | rewrite Hn2; lia |].
-      apply same_nbrs_sub_Aut; [rewrite Hn2; lia | rewrite Hn2; lia |].
-      now apply star_same_nbrs_1_2. }
-    specialize (H 1 2 ltac:(rewrite Hn2; lia) ltac:(rewrite Hn2; lia) H12).
-    discriminate. }
-  repeat (split; [assumption || reflexivity |]). exact U2.
+  intros s es d ys f ea R Hlen Hys H1 H2 g HR HsR H01 H12.
+  assert (Hwf : wf_graph g) by now apply star_wf.
+  assert (Hn : num_vertices g = 4) by exact Hlen.
+  assert (Hfair : forall l, fair 4 l R <-> fair 4 l (within (struct_dist s g) es))
+    by (intros l; split; apply fair_antitone; intros i j Hi Hj; apply HsR; assumption).
+  split.
+  - intros H. apply H01.
+    pose proof (proj1 (struct_implies_attr_iff s f g es ea Hwf H1)) as Hiff.
+    cbv zeta in Hiff. rewrite Hn in Hiff.
+    apply (eq_closure_equiv 4 R 0 1 HR); [lia | lia |].
+    apply (eq_closure_ext 4 (within (struct_dist s g) es) R HsR).
+    apply Hiff; [| lia | lia].
+    intros g' l Hg Hf. apply (H g' l Hg). now apply Hfair.
+  - intros H.
+    assert (H2' : cmp_far_vectors f (dim g) ea (num_vertices g)) by (rewrite Hn; exact H2).
+    pose proof (proj1 (attr_implies_struct_iff s f g es ea Hwf H2')) as Hiff.
+    cbv zeta in Hiff. rewrite Hn in Hiff.
+    assert (E : 1 = 2); [| discriminate].
+    apply Hiff; [| lia | lia | apply HsR; [lia | lia | exact H12]].
+    intros g' l Hg Hf. apply Hfair. exact (H g' l Hg Hf).
 Qed.
 
-(** 3.2: for every [k >= 1], colour refinement and any attribute-based
-    notion that meets H1 and H2 are incomparable: on the star with
-    three leaves, each has a dataset fair under it and unfair under the
-    other. *)
-Theorem cr_attr_separate : forall k d f ea,
-  1 <= k -> cmp_self_within f d ea -> cmp_far_vectors f d ea 4 ->
-  exists D1 D2,
-    wf_dataset D1 /\ edges (ds_graph D1) = star_edges /\
-    num_vertices (ds_graph D1) = 4 /\ dim (ds_graph D1) = d /\
-    wf_dataset D2 /\ edges (ds_graph D2) = star_edges /\
-    num_vertices (ds_graph D2) = 4 /\ dim (ds_graph D2) = d /\
-    fair_ds D1 (CR (ds_graph D1) k) /\ ~ fair_ds D1 (within (attr_dist f (ds_graph D1)) ea) /\
-    fair_ds D2 (within (attr_dist f (ds_graph D2)) ea) /\ ~ fair_ds D2 (CR (ds_graph D2) k).
+(** For every [k >= 1], colour refinement and any attribute-based
+    notion that meets H1 and H2 are incomparable on the star with three
+    leaves: fairness under either implies fairness under the other not
+    for all attributes and labels. *)
+Theorem cr_attr_separate : forall k d ys f ea,
+  1 <= k -> length ys = 4 -> Forall (fun y => length y = d) ys ->
+  cmp_self_within f d ea -> cmp_far_vectors f d ea 4 ->
+  let g := star_graph d ys in
+  ~ (forall g' l, only_attrs_differ g g' ->
+       fair 4 l (CR g k) -> fair 4 l (within (attr_dist f g') ea)) /\
+  ~ (forall g' l, only_attrs_differ g g' ->
+       fair 4 l (within (attr_dist f g') ea) -> fair 4 l (CR g k)).
 Proof.
-  intros k d f ea Hk H1 H2. apply (star_separate (fun g => CR g k) d f ea).
-  - intros g. apply CR_refines_le, Hk.
-  - intros g. apply Aut_sub_CR.
-  - exact H1.
-  - exact H2.
+  intros k d ys f ea Hk Hlen Hys H1 H2 g.
+  assert (Hn : num_vertices g = 4) by exact Hlen.
+  apply (star_incomparable (fun g => d_cr g k) 0 d ys f ea (CR g k) Hlen Hys H1 H2).
+  - rewrite <- Hn. apply CR_equiv.
+  - intros i j Hi Hj. apply (struct_CR {| ds_graph := g; ds_labels := [] |});
+      cbn [ds_graph]; lia.
+  - intros H. apply (CR_refines_le g 1 k Hk) in H; [| lia | lia].
+    apply CR_1_degree in H. unfold g in H.
+    rewrite !star_degree in H by (exact Hlen || lia). discriminate.
+  - apply Aut_sub_CR; [lia | lia |]. apply same_nbrs_sub_Aut; [lia | lia |].
+    now apply star_same_nbrs_1_2.
 Qed.
 
-Theorem cr_inf_attr_separate : forall d f ea,
+Theorem cr_inf_attr_separate : forall d ys f ea,
+  length ys = 4 -> Forall (fun y => length y = d) ys ->
   cmp_self_within f d ea -> cmp_far_vectors f d ea 4 ->
-  exists D1 D2,
-    wf_dataset D1 /\ edges (ds_graph D1) = star_edges /\
-    num_vertices (ds_graph D1) = 4 /\ dim (ds_graph D1) = d /\
-    wf_dataset D2 /\ edges (ds_graph D2) = star_edges /\
-    num_vertices (ds_graph D2) = 4 /\ dim (ds_graph D2) = d /\
-    fair_ds D1 (CR_inf (ds_graph D1)) /\ ~ fair_ds D1 (within (attr_dist f (ds_graph D1)) ea) /\
-    fair_ds D2 (within (attr_dist f (ds_graph D2)) ea) /\ ~ fair_ds D2 (CR_inf (ds_graph D2)).
+  let g := star_graph d ys in
+  ~ (forall g' l, only_attrs_differ g g' ->
+       fair 4 l (CR_inf g) -> fair 4 l (within (attr_dist f g') ea)) /\
+  ~ (forall g' l, only_attrs_differ g g' ->
+       fair 4 l (within (attr_dist f g') ea) -> fair 4 l (CR_inf g)).
 Proof.
-  intros d f ea H1 H2. apply (star_separate CR_inf d f ea).
-  - intros g. apply CR_inf_sub_CR.
-  - intros g. apply Aut_sub_CR_inf.
-  - exact H1.
-  - exact H2.
+  intros d ys f ea Hlen Hys H1 H2 g.
+  assert (Hn : num_vertices g = 4) by exact Hlen.
+  apply (star_incomparable d_cr_inf 0 d ys f ea (CR_inf g) Hlen Hys H1 H2).
+  - rewrite <- Hn. apply CR_inf_equiv.
+  - intros i j Hi Hj. apply (struct_CR_inf {| ds_graph := g; ds_labels := [] |});
+      cbn [ds_graph]; lia.
+  - intros H. apply (CR_inf_sub_CR g 1) in H; [| lia | lia].
+    apply CR_1_degree in H. unfold g in H.
+    rewrite !star_degree in H by (exact Hlen || lia). discriminate.
+  - apply Aut_sub_CR_inf; [lia | lia |]. apply same_nbrs_sub_Aut; [lia | lia |].
+    now apply star_same_nbrs_1_2.
 Qed.
 
 (* ================================================================= *)
-(** ** Hypotheses H1 and H2 for the toolbox and FTU *)
+(** ** Hypotheses H1 and H2 for FTU *)
 
 (** H1 holds for every comparison function with distance 0 to itself. *)
 Lemma self_zero_self_within : forall f dim eps,
@@ -936,40 +929,10 @@ Proof.
   split; [apply repeat_length | rewrite Hf; lia].
 Qed.
 
-Lemma self_within_sum_abs_diff : forall dim eps, cmp_self_within sum_abs_diff dim eps.
-Proof. intros. apply self_zero_self_within, sum_abs_diff_self_zero. Qed.
-
-Lemma self_within_max_abs_diff : forall dim eps, cmp_self_within max_abs_diff dim eps.
-Proof. intros. apply self_zero_self_within, max_abs_diff_self_zero. Qed.
-
-Lemma self_within_count_diff : forall dim eps, cmp_self_within count_diff dim eps.
-Proof. intros. apply self_zero_self_within, count_diff_self_zero. Qed.
-
 (** For FTU with any of the three: [apply_on] keeps distance 0 to itself. *)
 Lemma self_within_apply_on : forall f idx dim eps,
   attr_cmp_self_zero f -> cmp_self_within (apply_on f idx) dim eps.
 Proof. intros. now apply self_zero_self_within, apply_on_self_zero. Qed.
-
-(** H2 carries over between comparison functions that agree on
-    vectors of length [dim]. *)
-Lemma far_vectors_ext : forall (f f' : attr_cmp) dim eps n,
-  (forall x y, length x = dim -> length y = dim -> f x y = f' x y) ->
-  cmp_far_vectors f dim eps n -> cmp_far_vectors f' dim eps n.
-Proof.
-  intros f f' dim eps n Hff (xs & Hlen & Hxs & Hfar). exists xs.
-  split; [exact Hlen | split; [exact Hxs |]].
-  intros i j Hi Hj Hne. rewrite <- Hff.
-  - now apply Hfar.
-  - apply (proj1 (Forall_forall _ xs) Hxs), nth_In. lia.
-  - apply (proj1 (Forall_forall _ xs) Hxs), nth_In. lia.
-Qed.
-
-Lemma apply_on_seq : forall f dim x y,
-  length x = dim -> length y = dim -> apply_on f (seq 0 dim) x y = f x y.
-Proof.
-  intros f dim x y Hx Hy. unfold apply_on.
-  rewrite <- Hx at 1. rewrite <- Hy. now rewrite !project_seq.
-Qed.
 
 Lemma abs_diff_mul_far : forall i j eps,
   i <> j -> eps < abs_diff (i * S eps) (j * S eps).
@@ -1019,24 +982,6 @@ Proof.
   intros [<- | H]; simpl; [lia | specialize (IH H); lia].
 Qed.
 
-Lemma far_sum_abs_diff : forall dim eps n,
-  1 <= dim -> cmp_far_vectors sum_abs_diff dim eps n.
-Proof.
-  intros dim eps n Hd. apply (far_vectors_ext (apply_on sum_abs_diff (seq 0 dim))).
-  - apply apply_on_seq.
-  - apply (far_vectors_at _ dim eps n 0); [lia |]. intros x y _ _.
-    apply sum_abs_diff_project_ge, in_seq. lia.
-Qed.
-
-Lemma far_max_abs_diff : forall dim eps n,
-  1 <= dim -> cmp_far_vectors max_abs_diff dim eps n.
-Proof.
-  intros dim eps n Hd. apply (far_vectors_ext (apply_on max_abs_diff (seq 0 dim))).
-  - apply apply_on_seq.
-  - apply (far_vectors_at _ dim eps n 0); [lia |]. intros x y _ _.
-    apply max_abs_diff_project_ge, in_seq. lia.
-Qed.
-
 Lemma far_ftu_sum_abs_diff : forall dim sens eps n p,
   p < dim -> ~ In p sens ->
   cmp_far_vectors (apply_on sum_abs_diff (unaware dim sens)) dim eps n.
@@ -1079,14 +1024,6 @@ Proof.
     apply repeat_length.
   - intros i j Hi Hj Hne. rewrite !nth_map_seq by assumption. unfold apply_on.
     rewrite !(project_repeat idx _ dim Hidx), count_diff_repeat by exact Hne. exact Hlen.
-Qed.
-
-Lemma far_count_diff : forall dim eps n,
-  eps < dim -> cmp_far_vectors count_diff dim eps n.
-Proof.
-  intros dim eps n Hd. apply (far_vectors_ext (apply_on count_diff (seq 0 dim))).
-  - apply apply_on_seq.
-  - apply far_count_at; [intros k Hk; apply in_seq in Hk; lia | now rewrite length_seq].
 Qed.
 
 Lemma far_ftu_count_diff : forall dim sens eps n,
@@ -1193,32 +1130,12 @@ Proof.
   - apply (Ht (phi i) i (phi j)); auto. apply (Ht i j (phi j)); auto.
 Qed.
 
-Lemma Aut_image : forall g phi u,
-  is_automorphism g phi -> Aut g u (phi u).
-Proof. intros g phi u H. now exists phi. Qed.
-
 Lemma CR_image_iff : forall g k phi i j,
   is_automorphism g phi -> i < num_vertices g -> j < num_vertices g ->
   (CR g k (phi i) (phi j) <-> CR g k i j).
 Proof.
   intros g k phi i j Haut. apply equiv_image_iff; [apply CR_equiv | apply Haut |].
   intros u Hu. now apply aut_same_colour.
-Qed.
-
-Lemma CR_inf_image_iff : forall g phi i j,
-  is_automorphism g phi -> i < num_vertices g -> j < num_vertices g ->
-  (CR_inf g (phi i) (phi j) <-> CR_inf g i j).
-Proof.
-  intros g phi i j Haut. apply equiv_image_iff; [apply CR_inf_equiv | apply Haut |].
-  intros u Hu. apply Aut_sub_CR_inf; [exact Hu | now apply Haut | now apply Aut_image].
-Qed.
-
-Lemma Aut_image_iff : forall g phi i j,
-  is_automorphism g phi -> i < num_vertices g -> j < num_vertices g ->
-  (Aut g (phi i) (phi j) <-> Aut g i j).
-Proof.
-  intros g phi i j Haut. apply equiv_image_iff; [apply Aut_equiv | apply Haut |].
-  intros u _. now apply Aut_image.
 Qed.
 
 (** A 0/1 distance read off a colouring respects automorphisms if the
@@ -1237,53 +1154,4 @@ Proof.
   pose proof (cr_run_iff g (fun _ => []) k i j Hi Hj) as E1.
   pose proof (cr_run_iff g (fun _ => []) k (phi i) (phi j) (Hr i Hi) (Hr j Hj)) as E2.
   cbv zeta in E1, E2. rewrite E1, E2. now apply CR_image_iff.
-Qed.
-
-Lemma respects_aut_d_cr_inf : respects_aut d_cr_inf.
-Proof.
-  intros g phi Haut i j Hi Hj. unfold d_cr_inf. cbv zeta. apply zero_one_image.
-  pose proof Haut as (Hr & _).
-  pose proof (cr_run_inf_iff g (fun _ => []) i j Hi Hj) as E1.
-  pose proof (cr_run_inf_iff g (fun _ => []) (phi i) (phi j) (Hr i Hi) (Hr j Hj)) as E2.
-  cbv zeta in E1, E2. rewrite E1, E2. now apply CR_inf_image_iff.
-Qed.
-
-(** The same for the relations [CR g k], [CR_inf g] and [Aut g]. *)
-Corollary CR_attr_determined : forall g k i j i' j',
-  attrs_determine_edges g ->
-  i < num_vertices g -> j < num_vertices g ->
-  i' < num_vertices g -> j' < num_vertices g ->
-  attr g i = attr g i' -> attr g j = attr g j' -> (i = j <-> i' = j') ->
-  (CR g k i j <-> CR g k i' j').
-Proof.
-  intros g k i j i' j' Hd Hi Hj Hi' Hj' Ei Ej Heq.
-  destruct (attr_pairs_automorphism g i j i' j' Hd Hi Hj Hi' Hj' Ei Ej Heq)
-    as (phi & Haut & <- & <-).
-  symmetry. now apply CR_image_iff.
-Qed.
-
-Corollary CR_inf_attr_determined : forall g i j i' j',
-  attrs_determine_edges g ->
-  i < num_vertices g -> j < num_vertices g ->
-  i' < num_vertices g -> j' < num_vertices g ->
-  attr g i = attr g i' -> attr g j = attr g j' -> (i = j <-> i' = j') ->
-  (CR_inf g i j <-> CR_inf g i' j').
-Proof.
-  intros g i j i' j' Hd Hi Hj Hi' Hj' Ei Ej Heq.
-  destruct (attr_pairs_automorphism g i j i' j' Hd Hi Hj Hi' Hj' Ei Ej Heq)
-    as (phi & Haut & <- & <-).
-  symmetry. now apply CR_inf_image_iff.
-Qed.
-
-Corollary Aut_attr_determined : forall g i j i' j',
-  attrs_determine_edges g ->
-  i < num_vertices g -> j < num_vertices g ->
-  i' < num_vertices g -> j' < num_vertices g ->
-  attr g i = attr g i' -> attr g j = attr g j' -> (i = j <-> i' = j') ->
-  (Aut g i j <-> Aut g i' j').
-Proof.
-  intros g i j i' j' Hd Hi Hj Hi' Hj' Ei Ej Heq.
-  destruct (attr_pairs_automorphism g i j i' j' Hd Hi Hj Hi' Hj' Ei Ej Heq)
-    as (phi & Haut & <- & <-).
-  symmetry. now apply Aut_image_iff.
 Qed.

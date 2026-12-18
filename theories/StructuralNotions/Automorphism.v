@@ -1,6 +1,6 @@
 (** * Automorphism
 
-    Structural automorphic equivalence (thesis Ch. 5): two vertices
+    Structural automorphic equivalence: two vertices
     are equivalent if some automorphism of the graph maps one to the
     other. Attributes are ignored. Nothing here refers to colour refinement.
 

@@ -1,20 +1,19 @@
 (** * Comparisons
 
-    The results of thesis Ch. 6: when fairness under one similarity
-    relation implies fairness under another. The sections of Part B
-    mirror the three sections of the chapter:
-    - 6.1 Comparing through relations: fairness and the equivalence
+    When fairness under one similarity relation implies fairness
+    under another. Part B has three parts:
+    - Comparing through relations: fairness and the equivalence
       closure, and which implications between fairness notions hold
       for every labelling;
-    - 6.2 Within a kind: FTU along its sensitive positions, and the
-      chain of structural relations from equality to colour
-      refinement, with every round of colour refinement strict;
-    - 6.3 Across kinds: attribute-based against structural notions
-      when only the attributes vary (in general and on a star), and
+    - Within a kind: FTU along its sensitive positions, and the chain
+      of structural relations from equality to colour refinement,
+      with every round of colour refinement strict;
+    - Across kinds: attribute-based against structural notions when
+      only the attributes vary (in general and on a star), and
       structural notions on edges that come from the attributes.
 
     Part A holds the trusted definitions that the statements of this
-    chapter use and that no earlier file defines:
+    file use and that no earlier file defines:
     - relations: [eq_closure], [rel_dec], [same_nbrs];
     - attribute positions and comparison functions: [subseq],
       [drop_mono], [cmp_self_within], [cmp_far_vectors];
@@ -138,7 +137,7 @@ From IFGraphData.StructuralNotions Require Import CRLists CRSpec CRAlgorithm CRA
 
 (* ================================================================= *)
 (* ================================================================= *)
-(** * 6.1 Comparing through relations *)
+(** * Comparing through relations *)
 
 (* ================================================================= *)
 (** ** The equivalence closure *)
@@ -187,7 +186,7 @@ Proof.
     now apply (Ht i j k).
 Qed.
 
-(** 1.4: fairness for [R] is fairness for its equivalence closure. *)
+(** Fairness for [R] is fairness for its equivalence closure. *)
 Theorem fair_eq_closure : forall n l R,
   fair n l R <-> fair n l (eq_closure n R).
 Proof.
@@ -325,7 +324,7 @@ Qed.
 (* ================================================================= *)
 (** ** Implications between fairness notions *)
 
-(** 1.5: fairness for [R] implies fairness for [R'], for every
+(** Fairness for [R] implies fairness for [R'], for every
     labelling, iff [R'] lies inside the closure of [R]. *)
 Theorem fair_implies_iff_sub_closure : forall n R R',
   rel_dec n R ->
@@ -342,7 +341,7 @@ Proof.
     exact (proj1 (fair_eq_closure n l R) Hf).
 Qed.
 
-(** 1.5b: a pair outside the closure separates the two notions. *)
+(** A pair outside the closure separates the two notions. *)
 Corollary fair_separation : forall n R R' i j,
   rel_dec n R -> i < n -> j < n -> R' i j -> ~ eq_closure n R i j ->
   exists l, fair n l R /\ ~ fair n l R'.
@@ -363,7 +362,7 @@ Qed.
 
 (* ================================================================= *)
 (* ================================================================= *)
-(** * 6.2 Within a kind: attribute-based notions *)
+(** * Within a kind: attribute-based notions *)
 
 (* ================================================================= *)
 (** ** Fewer compared positions *)
@@ -404,7 +403,7 @@ Proof. intros I J x y H. unfold apply_on, project. induction H; simpl; lia. Qed.
 Lemma drop_mono_count_diff : drop_mono count_diff.
 Proof. intros I J x y H. unfold apply_on, project. induction H; simpl; lia. Qed.
 
-(** 2.3: with more sensitive positions, more pairs are FTU-similar. *)
+(** With more sensitive positions, more pairs are FTU-similar. *)
 Theorem ftu_sub_more_sens : forall f sens sens' g n eps,
   drop_mono f -> incl sens sens' ->
   sub_on n (within (ftu_dist f sens g) eps) (within (ftu_dist f sens' g) eps).
@@ -415,7 +414,7 @@ Qed.
 
 (* ================================================================= *)
 (* ================================================================= *)
-(** * 6.2 Within a kind: structural notions *)
+(** * Within a kind: structural notions *)
 
 (* ================================================================= *)
 (** ** Swapping two vertices *)
@@ -567,7 +566,7 @@ Proof.
   split; [apply stable_at_n | exact (Aut_sub_CR g _ i j Hi Hj H)].
 Qed.
 
-(** 2.5: equality, same neighbours, automorphisms, the stable colouring
+(** Equality, same neighbours, automorphisms, the stable colouring
     and the rounds of colour refinement, each inside the next. *)
 Theorem structural_chain : forall g k,
   let n := num_vertices g in
@@ -696,7 +695,7 @@ Proof.
   pose proof (Aux v u Hv Hu (same_colour_sym_all _ _ _ _ _ H)). lia.
 Qed.
 
-(** 2.7: every round of colour refinement splits some pair. *)
+(** Every round of colour refinement splits some pair. *)
 Theorem CR_rounds_strict : forall k, exists g i j,
   i < num_vertices g /\ j < num_vertices g /\ CR g k i j /\ ~ CR g (S k) i j.
 Proof.
@@ -719,11 +718,11 @@ Qed.
 
 (* ================================================================= *)
 (* ================================================================= *)
-(** * 6.3 Across kinds
+(** * Across kinds
 
-    The structural relation is [within (struct_dist s g) es] (in the
-    text R_{d_s,ε′}), the attribute-based one
-    [within (attr_dist f g') ea] (R_{d_f,ε}). *)
+    The structural relation is [within (struct_dist s g) es]
+    (R_{d_s,ε′}), the attribute-based one [within (attr_dist f g') ea]
+    (R_{d_f,ε}). *)
 
 (* ================================================================= *)
 (** ** Only the attributes vary *)
@@ -735,7 +734,7 @@ Proof.
   apply nth_repeat.
 Qed.
 
-(** 3.1a: fairness under the structural relation implies fairness
+(** Fairness under the structural relation implies fairness
     under the attribute-based one for every choice of attributes and
     labels iff the closure of the structural relation relates all
     vertices. *)
@@ -764,7 +763,7 @@ Proof.
     exact (proj1 (fair_eq_closure n l _) Hf i j Hi Hj (Htot i j Hi Hj)).
 Qed.
 
-(** 3.1b: fairness under the attribute-based relation implies fairness
+(** Fairness under the attribute-based relation implies fairness
     under the structural one for every choice of attributes and labels
     iff the structural relation relates no two distinct vertices. *)
 Theorem attr_implies_struct_iff : forall s f g es ea,
@@ -824,8 +823,9 @@ Qed.
 
 (** On the star, a structural relation that is an equivalence, does
     not relate the centre 0 to the leaf 1 and relates the leaves 1 and
-    2 is incomparable with any attribute-based notion that meets H1
-    and H2: neither implication holds for all attributes and labels. *)
+    2 is incomparable with any attribute-based notion whose comparison
+    function meets [cmp_self_within] and [cmp_far_vectors]: neither
+    implication holds for all attributes and labels. *)
 Lemma star_incomparable : forall s es d ys f ea (R : rel),
   length ys = 4 -> Forall (fun y => length y = d) ys ->
   cmp_self_within f d ea -> cmp_far_vectors f d ea 4 ->
@@ -861,9 +861,10 @@ Proof.
 Qed.
 
 (** For every [k >= 1], colour refinement and any attribute-based
-    notion that meets H1 and H2 are incomparable on the star with three
-    leaves: fairness under either implies fairness under the other not
-    for all attributes and labels. *)
+    notion that meets [cmp_self_within] and [cmp_far_vectors] are
+    incomparable on the star with three leaves: fairness under either
+    implies fairness under the other not for all attributes and
+    labels. *)
 Theorem cr_attr_separate : forall k d ys f ea,
   1 <= k -> length ys = 4 -> Forall (fun y => length y = d) ys ->
   cmp_self_within f d ea -> cmp_far_vectors f d ea 4 ->
@@ -909,9 +910,10 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** Hypotheses H1 and H2 for FTU *)
+(** ** [cmp_self_within] and [cmp_far_vectors] for FTU *)
 
-(** H1 holds for every comparison function with distance 0 to itself. *)
+(** [cmp_self_within] holds for every comparison function with
+    distance 0 to itself. *)
 Lemma self_zero_self_within : forall f dim eps,
   attr_cmp_self_zero f -> cmp_self_within f dim eps.
 Proof.
@@ -1034,7 +1036,7 @@ Proof.
   destruct (Nat.eqb_spec v i), (Nat.eqb_spec v j); subst; congruence.
 Qed.
 
-(** 3.3: on edges that come from the attributes, exchanging two
+(** On edges that come from the attributes, exchanging two
     vertices with equal attribute vectors is an automorphism. *)
 Theorem attr_equal_swap_aut : forall g i j,
   attrs_determine_edges g -> i < num_vertices g -> j < num_vertices g ->
@@ -1090,7 +1092,7 @@ Proof.
   intros g phi H. unfold is_automorphism in *. now rewrite num_vertices_drop_attrs.
 Qed.
 
-(** 3.4: on edges that come from the attributes, a structural notion
+(** On edges that come from the attributes, a structural notion
     that respects automorphisms gives two pairs the same distance if
     their attribute vectors agree position by position. *)
 Theorem struct_dist_attr_determined : forall s g i j i' j',

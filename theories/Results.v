@@ -13,7 +13,7 @@ From IFGraphData.StructuralNotions Require Import Structural CRSpec CRAlgorithm 
 From IFGraphData Require Import Comparisons.
 
 (* ================================================================= *)
-(** ** C2: the checker (distance + threshold; code in [Checker], proofs in [CheckerProof]) *)
+(** ** The checker (distance + threshold; code in [Checker], proofs in [CheckerProof]) *)
 
 Check check_dist_correct.
 Print Assumptions check_dist_correct.
@@ -59,7 +59,7 @@ Check check_struct_complete.
 Print Assumptions check_struct_complete.
 
 (* ================================================================= *)
-(** ** C3: colour refinement (structural notion) *)
+(** ** Colour refinement (structural notion) *)
 
 (** Specification ([CRSpec]). *)
 
@@ -108,13 +108,13 @@ Check check_cr_inf_complete.
 Print Assumptions check_cr_inf_complete.
 
 (* ================================================================= *)
-(** ** Automorphic equivalence ([Automorphism]; compared in Ch. 6 only) *)
+(** ** Automorphic equivalence ([Automorphism]; only compared, no check of its own) *)
 
 Check Aut_equiv.
 Print Assumptions Aut_equiv.
 
 (* ================================================================= *)
-(** ** C4, Ch. 6.1: comparing through relations ([Fairness], [Comparisons]) *)
+(** ** Comparisons: comparing through relations ([Fairness], [Comparisons]) *)
 
 Check fair_antitone.
 Print Assumptions fair_antitone.
@@ -135,7 +135,7 @@ Check fair_separation.
 Print Assumptions fair_separation.
 
 (* ================================================================= *)
-(** ** C4, Ch. 6.2: attribute-based notions ([Similarity], [Comparisons]) *)
+(** ** Comparisons: attribute-based notions ([Similarity], [Comparisons]) *)
 
 Check within_mono.
 Print Assumptions within_mono.
@@ -153,7 +153,7 @@ Check drop_mono_count_diff.
 Print Assumptions drop_mono_count_diff.
 
 (* ================================================================= *)
-(** ** C4, Ch. 6.2: structural notions ([CRSpec], [Comparisons]) *)
+(** ** Comparisons: structural notions ([CRSpec], [Comparisons]) *)
 
 Check CR_0.
 Print Assumptions CR_0.
@@ -174,7 +174,7 @@ Check check_cr_inf_proves_Aut_fair.
 Print Assumptions check_cr_inf_proves_Aut_fair.
 
 (* ================================================================= *)
-(** ** C4, Ch. 6.3: across kinds ([Comparisons]) *)
+(** ** Comparisons: attribute-based against structural notions ([Comparisons]) *)
 
 Check struct_implies_attr_iff.
 Print Assumptions struct_implies_attr_iff.

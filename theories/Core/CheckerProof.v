@@ -1,6 +1,6 @@
 (** * CheckerProof
 
-    The proofs about the checker of [Checker] (thesis Ch. 4). Nothing
+    The proofs about the checker of [Checker]. Nothing
     here is trusted or runs.
 
     A test [brel] is a separate object from the relation [rel] it is

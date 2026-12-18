@@ -1,7 +1,7 @@
 (** * Graph
 
-    Graphs and datasets and their well-formedness conditions (thesis
-    Ch. 4): data and well-formedness only. The computed views
+    Graphs and datasets and their well-formedness conditions: data
+    and well-formedness only. The computed views
     (adjacency, neighbours, degree) are in
     [StructuralNotions/Structural], since only structural code reads
     them.

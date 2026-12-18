@@ -1,6 +1,6 @@
 (** * Fairness
 
-    The label-level fairness specification (thesis Ch. 4).
+    The label-level fairness specification.
 
     Part A holds the trusted definitions. A labelling is fair for a
     similarity relation [R] on the vertices [i, j < n] if any two

@@ -1,6 +1,6 @@
 (** * CRSpec
 
-    Colour refinement (1-WL), the specification (thesis Ch. 5). After
+    Colour refinement (1-WL), the specification. After
     Kiefer 2020, Def. 2.1: a vertex's colour after [k+1] rounds is the
     pair of its colour after [k] rounds and the multiset of its
     neighbours' colours after [k] rounds. [same_colour] says that two
@@ -17,7 +17,7 @@
     colouring [c0]), the structural notion [CR] (uniform initial
     colour), [stable_at], [same_colour_inf] and [CR_inf].
 
-    Part B is proved: the facts the thesis states ([CR_equiv],
+    Part B is proved: the facts about [CR] and [CR_inf] ([CR_equiv],
     [CR_refines_le], [CR_0], [CR_1_degree], [CR_regular],
     [stable_at_n], [CR_inf_equiv], [CR_inf_sub_CR]) and what their
     proofs need. [CR_inf_equiv] needs a stable round, so the counting
@@ -95,7 +95,7 @@ Proof. intros g i u H. now apply in_neighbours_iff in H. Qed.
 (* ================================================================= *)
 (** ** An equivalence that gets finer with every round *)
 
-(** The facts on [CR g k] that the thesis states, and the laws behind them. *)
+(** The facts on [CR g k], and the laws behind them. *)
 
 Section Laws.
   Variable g : graph.
@@ -311,7 +311,7 @@ Qed.
 (* ================================================================= *)
 (** ** The stable colouring *)
 
-(** The facts on [CR_inf] that the thesis states. *)
+(** The facts on [CR_inf]. *)
 
 Theorem CR_inf_equiv : forall g, equiv_on (num_vertices g) (CR_inf g).
 Proof.

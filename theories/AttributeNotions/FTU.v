@@ -1,6 +1,6 @@
 (** * FTU
 
-    Fairness Through Unawareness (thesis Ch. 5): one concrete
+    Fairness Through Unawareness: one concrete
     attribute-based notion.
 
     FTU means: ignore the sensitive positions. [unaware dim sens]

@@ -1,6 +1,6 @@
 (** * Similarity
 
-    The similarity layer (thesis Ch. 4).
+    The similarity layer.
 
     A similarity notion is a relation [rel] on vertices: the
     mathematical notion. Every notion reaches the checker as a

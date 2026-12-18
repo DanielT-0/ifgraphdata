@@ -1,9 +1,9 @@
 (** * CRAlgorithm
 
-    Colour refinement (1-WL), the algorithm (thesis Ch. 5): only the
-    code that runs. It computes [CRSpec.same_colour] and
-    [CRSpec.same_colour_inf] with Alg. 1 of the thesis, made concrete
-    as Grohe et al. 2021 suggest: one naive round at a time (Sec. 2),
+    Colour refinement (1-WL), the algorithm: only the code that runs.
+    It computes [CRSpec.same_colour] and [CRSpec.same_colour_inf] by
+    refining a colouring round by round, made concrete as Grohe et
+    al. 2021 suggest: one naive round at a time (Sec. 2),
     and in every round the multisets are sorted lexicographically and
     labelled by integers (Sec. 4). This is not their quasilinear
     algorithm, which yields only the stable colouring.
@@ -14,7 +14,7 @@
     the Stdlib sort modules require.
 
     Costs in the step headers are counted in comparisons, neither
-    proven nor measured (thesis App. C). [n] vertices, [m] stored
+    proven nor measured. [n] vertices, [m] stored
     edges, [d_v] the degree of [v]. *)
 
 From Stdlib Require Import Arith Bool List Lia Sorted Mergesort Orders.

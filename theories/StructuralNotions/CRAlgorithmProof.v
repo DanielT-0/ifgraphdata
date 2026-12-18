@@ -1,7 +1,7 @@
 (** * CRAlgorithmProof
 
     Colour refinement: the proofs about the algorithm of
-    [CRAlgorithm] (thesis Ch. 5). Nothing here is trusted or runs.
+    [CRAlgorithm]. Nothing here is trusted or runs.
     Each step of [CRAlgorithm] has one lemma that the rounds use (named
     in that step's header); the matching theorems [cr_run_iff] (fuel
     [k], [same_colour] after [k] rounds) and [cr_run_inf_iff] (fuel

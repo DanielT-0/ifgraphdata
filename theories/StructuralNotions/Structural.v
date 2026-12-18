@@ -1,7 +1,7 @@
 (** * Structural
 
     The views of a graph that structural notions read, and the general
-    structural distance (thesis Ch. 4, Ch. 7).
+    structural distance.
 
     Part A holds the trusted definitions: the computed views
     (adjacency [adj], [neighbours], [degree]), [drop_attrs], which

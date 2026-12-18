@@ -2,16 +2,13 @@
 
     A small running example, one ill-formed graph per
     well-formedness condition, and the checker run on the running
-    example with the attribute distance over all attributes (thesis
-    Ch. 4 and Ch. 5), with Fairness Through Unawareness (FTU), with a
-    distance given as a table (thesis Ch. 4; plus two tables of the
-    wrong shape) and with the structural notions CR^(k) and CR^(∞)
-    (thesis Ch. 5).
-    At the end,
-    separate from the running example: a triangle next to a 4-cycle
-    that is [Aut]-fair although the CR checks answer [Unfair], and
-    small graphs that show each step of the structural chain strict
-    (thesis Ch. 6).
+    example with the attribute distance over all attributes, with
+    Fairness Through Unawareness (FTU), with a distance given as a
+    table (plus two tables of the wrong shape) and with the structural
+    notions CR^(k) and CR^(∞). At the end, separate from the running
+    example: a triangle next to a 4-cycle that is [Aut]-fair although
+    the CR checks answer [Unfair], and small graphs that show each
+    step of the structural chain strict.
 
     This file comes last in the build. No file in [theories/] other
     than later example files may import it. *)
@@ -358,7 +355,7 @@ Proof. intros eps. reflexivity. Qed.
 (* ================================================================= *)
 (** ** CR on the running example
 
-    Colour refinement from one uniform colour (thesis Ch. 5). The
+    Colour refinement from one uniform colour. The
     expected values were computed by hand. *)
 
 (** Vertices 0 and 1 are similar in every round and labelled
@@ -690,7 +687,7 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** The structural chain is strict (thesis Ch. 6.2)
+(** ** The structural chain is strict
 
     Each inclusion of [structural_chain] is strict: a pair related by
     the coarser relation and not by the finer one, and a dataset fair

@@ -1,6 +1,6 @@
 (** * Attribute
 
-    The general attribute-based similarity notion (thesis Ch. 5).
+    The general attribute-based similarity notion.
 
     Part A holds the trusted definitions: [attr_dist f g] compares the
     full attribute vectors of two vertices with a comparison function

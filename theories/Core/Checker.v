@@ -1,6 +1,6 @@
 (** * Checker
 
-    The verified fairness checker (thesis Ch. 4): the trusted
+    The verified fairness checker: the trusted
     definitions and the code that runs. The proofs are in
     [CheckerProof].
 
@@ -82,7 +82,7 @@ Definition withinb (d : dist) (eps : nat) : brel := fun i j => d i j <=? eps.
     relation, only a test.
     Cost: at most [n^2] evaluations of [r], each with two label
     look-ups and one comparison of labels (costs the smaller label;
-    the thesis assumes number of labels below [n], which gives [O(n^3)] for the search).
+    with fewer than [n] distinct labels this gives [O(n^3)] for the search).
     Lemma: [CheckerProof.find_violation_some_violation],
     [CheckerProof.find_violation_none_fair]. *)
 

@@ -217,30 +217,3 @@ Print Assumptions cr_inf_attr_separate.
 
 Check struct_dist_attr_determined.
 Print Assumptions struct_dist_attr_determined.
-
-(* ================================================================= *)
-(** ** C4, Ch. 6.4: adding a vertex ([Comparisons]) *)
-
-Check attr_dist_add_vertex.
-Print Assumptions attr_dist_add_vertex.
-
-Check ftu_dist_add_vertex.
-Print Assumptions ftu_dist_add_vertex.
-
-Check fair_add_vertex_attr.
-Print Assumptions fair_add_vertex_attr.
-
-Check violation_add_vertex_attr.
-Print Assumptions violation_add_vertex_attr.
-
-Check fair_add_vertex_ftu.
-Print Assumptions fair_add_vertex_ftu.
-
-Check violation_add_vertex_ftu.
-Print Assumptions violation_add_vertex_ftu.
-
-Check cr_add_vertex_breaks.
-Print Assumptions cr_add_vertex_breaks.
-
-Check cr_add_vertex_repairs.
-Print Assumptions cr_add_vertex_repairs.

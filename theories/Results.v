@@ -140,20 +140,8 @@ Print Assumptions fair_separation.
 Check within_mono.
 Print Assumptions within_mono.
 
-Check fair_within_iff.
-Print Assumptions fair_within_iff.
-
-Check fair_within_mono.
-Print Assumptions fair_within_mono.
-
 Check ftu_sub_more_sens.
 Print Assumptions ftu_sub_more_sens.
-
-Check ftu_fair_more_sens.
-Print Assumptions ftu_fair_more_sens.
-
-Check check_ftu_more_sens.
-Print Assumptions check_ftu_more_sens.
 
 (* ================================================================= *)
 (** ** C4, Ch. 6.2: structural notions ([CRSpec], [Comparisons]) *)
@@ -172,30 +160,6 @@ Print Assumptions structural_chain.
 
 Check CR_rounds_strict.
 Print Assumptions CR_rounds_strict.
-
-Check CR_rounds_strict_fair.
-Print Assumptions CR_rounds_strict_fair.
-
-Check CR_stable_eq.
-Print Assumptions CR_stable_eq.
-
-Check fair_CR_some_round_iff.
-Print Assumptions fair_CR_some_round_iff.
-
-Check check_cr_mono.
-Print Assumptions check_cr_mono.
-
-Check check_cr_check_cr_inf.
-Print Assumptions check_cr_check_cr_inf.
-
-Check CR_fair_Aut_fair.
-Print Assumptions CR_fair_Aut_fair.
-
-Check CR_inf_fair_Aut_fair.
-Print Assumptions CR_inf_fair_Aut_fair.
-
-Check check_cr_proves_Aut_fair.
-Print Assumptions check_cr_proves_Aut_fair.
 
 Check check_cr_inf_proves_Aut_fair.
 Print Assumptions check_cr_inf_proves_Aut_fair.

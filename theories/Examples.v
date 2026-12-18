@@ -730,7 +730,7 @@ Example star_same_nbrs_1_2 : same_nbrs g_star 1 2 /\ 1 <> 2.
 Proof. split; [apply same_nbrsb_iff; reflexivity | discriminate]. Qed.
 
 Example D_star_fair_eq : wf_dataset D_star /\ fair_ds D_star (@eq nat).
-Proof. split; [apply wf_datasetb_iff; reflexivity | apply fair_eq_always]. Qed.
+Proof. split; [apply wf_datasetb_iff; reflexivity | intros i j _ _ ->; reflexivity]. Qed.
 
 Example D_star_unfair_same_nbrs : ~ fair_ds D_star (same_nbrs g_star).
 Proof.
@@ -814,7 +814,10 @@ Example ex_cr2_fair_k2 : check_cr ex_cr2_dataset 2 = Fair.
 Proof. vm_compute. reflexivity. Qed.
 
 Example ex_cr2_fair_ds_k2 : fair_ds ex_cr2_dataset (CR ex_graph 2).
-Proof. exact (proj2 (check_cr_fair _ _ ex_cr2_fair_k2)). Qed.
+Proof.
+  pose proof (check_cr_correct ex_cr2_dataset 2) as H.
+  rewrite ex_cr2_fair_k2 in H. exact (proj2 H).
+Qed.
 
 Example ex_cr2_CR1_unfair : ~ fair_ds ex_cr2_dataset (CR ex_graph 1).
 Proof.

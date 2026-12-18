@@ -354,75 +354,9 @@ Proof.
   intros i j _ _. unfold within. apply Nat.leb_le.
 Qed.
 
-Lemma rel_dec_CR : forall n g k, rel_dec n (CR g k).
-Proof.
-  intros n g k. exists (same_colourb g (fun _ => []) k).
-  intros i j _ _. apply same_colourb_iff.
-Qed.
-
-(* ================================================================= *)
-(** ** Verdicts *)
-
-(** 1.6: an implication between fairness notions carries over to the
-    verdicts of their checks. *)
-Lemma verdict_transfer : forall (c1 c2 : dataset -> verdict) (R R' : dataset -> rel) D,
-  (c1 D = Fair -> wf_dataset D /\ fair_ds D (R D)) ->
-  (wf_dataset D -> fair_ds D (R' D) -> c2 D = Fair) ->
-  (fair_ds D (R D) -> fair_ds D (R' D)) ->
-  c1 D = Fair -> c2 D = Fair.
-Proof.
-  intros c1 c2 R R' D H1 H2 H3 Hc. destruct (H1 Hc) as [Hwf Hf]. auto.
-Qed.
-
-(* ================================================================= *)
-(** ** Labellings as datasets *)
-
-(** A labelling turned into a dataset on [g] (one label per vertex). *)
-Definition dataset_of (g : graph) (l : nat -> nat) : dataset :=
-  {| ds_graph := g; ds_labels := map l (seq 0 (num_vertices g)) |}.
-
-Lemma label_dataset_of : forall g l i,
-  i < num_vertices g -> label (dataset_of g l) i = l i.
-Proof. intros g l i Hi. unfold label. simpl. now apply nth_map_seq. Qed.
-
-Lemma wf_dataset_of : forall g l, wf_graph g -> wf_dataset (dataset_of g l).
-Proof.
-  intros g l Hwf. split; [exact Hwf |]. simpl. now rewrite length_map, length_seq.
-Qed.
-
-Lemma fair_ds_dataset_of : forall g l R,
-  fair_ds (dataset_of g l) R <-> fair (num_vertices g) l R.
-Proof.
-  intros g l R. unfold fair_ds, fair. simpl.
-  split; intros H i j Hi Hj HR; specialize (H i j Hi Hj HR);
-    rewrite !label_dataset_of in *; assumption.
-Qed.
-
 (* ================================================================= *)
 (* ================================================================= *)
 (** * 6.2 Within a kind: attribute-based notions *)
-
-(* ================================================================= *)
-(** ** The threshold *)
-
-(** 2.1: a labelling is fair for [within d eps] iff every pair with
-    different labels is more than [eps] apart; so the largest fair
-    threshold lies just below the least such distance. *)
-Theorem fair_within_iff : forall n l d eps,
-  fair n l (within d eps) <->
-  forall i j, i < n -> j < n -> l i <> l j -> eps < d i j.
-Proof.
-  intros n l d eps. unfold within. split.
-  - intros H i j Hi Hj Hne. destruct (le_lt_dec (d i j) eps) as [Hle | Hlt]; [| exact Hlt].
-    exfalso. exact (Hne (H i j Hi Hj Hle)).
-  - intros H i j Hi Hj Hle. destruct (Nat.eq_dec (l i) (l j)) as [E | Hne]; [exact E |].
-    pose proof (H i j Hi Hj Hne). lia.
-Qed.
-
-(** 2.2: fair at a threshold, fair at every smaller one. *)
-Corollary fair_within_mono : forall n l d eps eps',
-  eps <= eps' -> fair n l (within d eps') -> fair n l (within d eps).
-Proof. intros n l d eps eps' Hle. apply fair_antitone, within_mono, Hle. Qed.
 
 (* ================================================================= *)
 (** ** Fewer compared positions *)
@@ -472,80 +406,11 @@ Proof.
   pose proof (Hf _ _ (attr g i) (attr g j) (unaware_subseq (dim g) _ _ Hincl)). lia.
 Qed.
 
-Corollary ftu_fair_more_sens : forall f sens sens' g n l eps,
-  drop_mono f -> incl sens sens' ->
-  fair n l (within (ftu_dist f sens' g) eps) -> fair n l (within (ftu_dist f sens g) eps).
-Proof.
-  intros f sens sens' g n l eps Hf Hincl. apply fair_antitone.
-  now apply ftu_sub_more_sens.
-Qed.
-
-Lemma check_ftu_fair : forall D f sens eps,
-  check_ftu D f sens eps = Fair ->
-  wf_dataset D /\ sens_valid (ds_graph D) sens /\
-  fair_ds D (within (ftu_dist f sens (ds_graph D)) eps).
-Proof.
-  intros D f sens eps H. pose proof (check_ftu_correct D f sens eps) as C.
-  now rewrite H in C.
-Qed.
-
-Corollary check_ftu_more_sens : forall D f sens sens' eps,
-  drop_mono f -> incl sens sens' ->
-  check_ftu D f sens' eps = Fair -> check_ftu D f sens eps = Fair.
-Proof.
-  intros D f sens sens' eps Hf Hincl H.
-  destruct (check_ftu_fair D f sens' eps H) as (_ & Hs' & _).
-  assert (Hs : sens_valid (ds_graph D) sens) by (intros p Hp; apply Hs', Hincl, Hp).
-  revert H. apply (verdict_transfer (fun D => check_ftu D f sens' eps)
-                     (fun D => check_ftu D f sens eps)
-                     (fun D => within (ftu_dist f sens' (ds_graph D)) eps)
-                     (fun D => within (ftu_dist f sens (ds_graph D)) eps)).
-  - intros H. destruct (check_ftu_fair D f sens' eps H) as (Hwf & _ & Hfair). tauto.
-  - intros Hwf Hfair. now apply check_ftu_complete.
-  - now apply ftu_fair_more_sens.
-Qed.
-
-(* ================================================================= *)
-(** ** The two ends: every position sensitive, none sensitive *)
-
-(** 2.4: with every position sensitive, all pairs are FTU-similar (if
-    [f] puts two empty vectors within [eps]). *)
-Theorem ftu_all_sens_total : forall f sens g eps,
-  (forall p, p < dim g -> In p sens) -> f [] [] <= eps ->
-  forall i j, within (ftu_dist f sens g) eps i j.
-Proof.
-  intros f sens g eps Hall Hf i j. unfold within, ftu_dist, attr_dist, apply_on.
-  replace (unaware (dim g) sens) with (@nil nat); [exact Hf |].
-  symmetry. apply filter_none. intros p Hp. apply in_seq in Hp.
-  apply negb_false_iff, existsb_eqb_iff, Hall. lia.
-Qed.
-
-Corollary ftu_all_sens_fair_iff : forall f sens g n l eps,
-  (forall p, p < dim g -> In p sens) -> f [] [] <= eps ->
-  (fair n l (within (ftu_dist f sens g) eps) <->
-   forall i j, i < n -> j < n -> l i = l j).
-Proof.
-  intros f sens g n l eps Hall Hf. split.
-  - intros H i j Hi Hj. apply H; auto. now apply ftu_all_sens_total.
-  - intros H i j Hi Hj _. auto.
-Qed.
-
 Lemma project_seq : forall x, project (seq 0 (length x)) x = x.
 Proof.
   intros x. unfold project. apply (nth_ext _ _ 0 0).
   - now rewrite length_map, length_seq.
   - intros k Hk. rewrite length_map, length_seq in Hk. now rewrite nth_map_seq.
-Qed.
-
-(** With no sensitive position, FTU compares the full vectors. *)
-Lemma ftu_no_sens_full : forall f g i j,
-  wf_graph g -> i < num_vertices g -> j < num_vertices g ->
-  ftu_dist f [] g i j = attr_dist f g i j.
-Proof.
-  intros f g i j Hwf Hi Hj. unfold ftu_dist, attr_dist, apply_on.
-  replace (unaware (dim g) []) with (seq 0 (dim g)) by (symmetry; now apply filter_all).
-  rewrite <- (attr_length g i Hwf Hi) at 1. rewrite <- (attr_length g j Hwf Hj).
-  now rewrite !project_seq.
 Qed.
 
 (* ================================================================= *)
@@ -723,14 +588,6 @@ Proof.
   - intros i j. apply CR_0.
 Qed.
 
-Corollary CR_fair_Aut_fair : forall D k,
-  fair_ds D (CR (ds_graph D) k) -> fair_ds D (Aut (ds_graph D)).
-Proof. intros D k. apply fair_antitone. apply Aut_sub_CR. Qed.
-
-Corollary CR_inf_fair_Aut_fair : forall D,
-  fair_ds D (CR_inf (ds_graph D)) -> fair_ds D (Aut (ds_graph D)).
-Proof. intros D. apply fair_antitone. apply Aut_sub_CR_inf. Qed.
-
 (* ================================================================= *)
 (** ** Every round can split a pair: paths
 
@@ -858,108 +715,16 @@ Proof.
   - intros H. apply path_CR_depth in H; lia.
 Qed.
 
-Corollary CR_rounds_strict_fair : forall k, exists D,
-  wf_dataset D /\ fair_ds D (CR (ds_graph D) (S k)) /\
-  ~ fair_ds D (CR (ds_graph D) k).
-Proof.
-  intros k. set (g := path_graph (2 * k + 4)).
-  assert (Hn : num_vertices g = 2 * k + 4) by apply num_vertices_path.
-  destruct (fair_separation (num_vertices g) (CR g (S k)) (CR g k) k (S k))
-    as (l & Hf & Hnf).
-  - apply rel_dec_CR.
-  - lia.
-  - lia.
-  - apply path_CR_inner; lia.
-  - rewrite eq_closure_equiv by (apply CR_equiv || lia).
-    intros H. apply path_CR_depth in H; lia.
-  - exists (dataset_of g l). split; [apply wf_dataset_of, wf_path |].
-    simpl. rewrite !fair_ds_dataset_of. tauto.
-Qed.
-
-(* ================================================================= *)
-(** ** Rounds and the stable colouring *)
-
-(** 2.8: from round [n] on, [CR] is the stable colouring. *)
-Theorem CR_stable_eq : forall g k i j,
-  num_vertices g <= k -> i < num_vertices g -> j < num_vertices g ->
-  (CR g k i j <-> CR_inf g i j).
-Proof.
-  intros g k i j Hk Hi Hj. unfold CR_inf. rewrite same_colour_inf_iff_n by assumption.
-  unfold CR. symmetry. exact (stable_at_le g _ _ k (stable_at_n g _) Hk i j Hi Hj).
-Qed.
-
-Corollary fair_CR_some_round_iff : forall D,
-  (exists k, fair_ds D (CR (ds_graph D) k)) <-> fair_ds D (CR_inf (ds_graph D)).
-Proof.
-  intros D. split.
-  - intros [k Hf]. exact (fair_antitone _ _ _ _ (CR_inf_sub_CR _ k) Hf).
-  - intros Hf. exists (num_vertices (ds_graph D)).
-    apply (fair_antitone _ _ _ _ (fun i j Hi Hj => proj1 (CR_stable_eq _ _ i j (le_n _) Hi Hj))).
-    exact Hf.
-Qed.
-
-Lemma check_cr_fair : forall D k,
-  check_cr D k = Fair -> wf_dataset D /\ fair_ds D (CR (ds_graph D) k).
-Proof. intros D k H. pose proof (check_cr_correct D k) as C. now rewrite H in C. Qed.
-
-Lemma check_cr_inf_fair : forall D,
-  check_cr_inf D = Fair -> wf_dataset D /\ fair_ds D (CR_inf (ds_graph D)).
-Proof. intros D H. pose proof (check_cr_inf_correct D) as C. now rewrite H in C. Qed.
-
-Corollary check_cr_mono : forall D k k',
-  k <= k' -> check_cr D k = Fair -> check_cr D k' = Fair.
-Proof.
-  intros D k k' Hle.
-  apply (verdict_transfer (fun D => check_cr D k) (fun D => check_cr D k')
-           (fun D => CR (ds_graph D) k) (fun D => CR (ds_graph D) k')).
-  - apply check_cr_fair.
-  - apply check_cr_complete.
-  - apply fair_antitone, CR_refines_le, Hle.
-Qed.
-
-Corollary check_cr_check_cr_inf : forall D k,
-  check_cr D k = Fair -> check_cr_inf D = Fair.
-Proof.
-  intros D k.
-  apply (verdict_transfer (fun D => check_cr D k) check_cr_inf
-           (fun D => CR (ds_graph D) k) (fun D => CR_inf (ds_graph D))).
-  - apply check_cr_fair.
-  - apply check_cr_inf_complete.
-  - apply fair_antitone, CR_inf_sub_CR.
-Qed.
-
 (* ================================================================= *)
 (** ** What the CR checks prove about [Aut] *)
-
-(** 2.9: a [Fair] verdict of a CR check proves [Aut]-fairness. *)
-Corollary check_cr_proves_Aut_fair : forall D k,
-  check_cr D k = Fair -> wf_dataset D /\ fair_ds D (Aut (ds_graph D)).
-Proof.
-  intros D k H. destruct (check_cr_fair D k H) as [Hwf Hf].
-  split; [exact Hwf | exact (CR_fair_Aut_fair D k Hf)].
-Qed.
 
 Corollary check_cr_inf_proves_Aut_fair : forall D,
   check_cr_inf D = Fair -> wf_dataset D /\ fair_ds D (Aut (ds_graph D)).
 Proof.
-  intros D H. destruct (check_cr_inf_fair D H) as [Hwf Hf].
-  split; [exact Hwf | exact (CR_inf_fair_Aut_fair D Hf)].
+  intros D H. pose proof (check_cr_inf_correct D) as C. rewrite H in C.
+  destruct C as [Hwf Hf]. split; [exact Hwf |].
+  exact (fair_antitone _ _ _ _ (Aut_sub_CR_inf _) Hf).
 Qed.
-
-(* ================================================================= *)
-(** ** The two ends of the chain *)
-
-(** 2.10: round 0 relates all pairs, so it forces one label. *)
-Lemma fair_CR_0_iff : forall D,
-  fair_ds D (CR (ds_graph D) 0) <->
-  forall i j, i < num_vertices (ds_graph D) -> j < num_vertices (ds_graph D) ->
-    label D i = label D j.
-Proof.
-  intros D. split; intros H i j Hi Hj; [apply H; auto; apply CR_0 | intros _; auto].
-Qed.
-
-Lemma fair_eq_always : forall n l, fair n l (@eq nat).
-Proof. intros n l i j _ _ ->. reflexivity. Qed.
 
 (* ================================================================= *)
 (* ================================================================= *)

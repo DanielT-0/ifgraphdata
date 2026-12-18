@@ -6,15 +6,22 @@
     - 6.1 Comparing through relations: fairness and the equivalence
       closure, and which implications between fairness notions hold
       for every labelling;
-    - 6.2 Within a kind: attribute-based notions along their
-      parameters (threshold, sensitive positions), and the chain of
-      structural relations from equality to colour refinement;
+    - 6.2 Within a kind: FTU along its sensitive positions, and the
+      chain of structural relations from equality to colour
+      refinement, with every round of colour refinement strict;
     - 6.3 Across kinds: attribute-based against structural notions
-      when only the attributes vary, and structural notions on edges
-      that come from the attributes.
+      when only the attributes vary (in general and on a star), and
+      structural notions on edges that come from the attributes.
 
     Part A holds the trusted definitions that the statements of this
-    chapter use and that no earlier file defines. Part B is proved.
+    chapter use and that no earlier file defines:
+    - relations: [eq_closure], [rel_dec], [same_nbrs];
+    - attribute positions and comparison functions: [subseq],
+      [drop_mono], [cmp_self_within], [cmp_far_vectors];
+    - graphs that differ in their attributes, and edges from the
+      attributes: [only_attrs_differ], [attrs_determine_edges],
+      [respects_aut].
+    Part B is proved.
 
     Names of relations: two general relations are [R] and [R']. *)
 
@@ -594,15 +601,6 @@ Definition path_graph (m : nat) : graph :=
 Lemma num_vertices_path : forall m, num_vertices (path_graph m) = m.
 Proof. intros m. unfold num_vertices. simpl. apply repeat_length. Qed.
 
-Lemma wf_path : forall m, wf_graph (path_graph m).
-Proof.
-  intros m. split.
-  - intros v Hv. simpl in Hv. apply repeat_spec in Hv. now subst.
-  - intros i j Hin. rewrite num_vertices_path. simpl in Hin.
-    apply in_map_iff in Hin as (v & E & Hv). injection E as <- <-.
-    apply in_seq in Hv. lia.
-Qed.
-
 Lemma adj_path : forall m x y,
   adj (path_graph m) x y = true <-> (y = S x \/ x = S y) /\ x < m /\ y < m.
 Proof.
@@ -729,14 +727,6 @@ Qed.
 
 (* ================================================================= *)
 (** ** Only the attributes vary *)
-
-(** A structural notion does not see the attributes. *)
-Lemma struct_dist_only_attrs : forall s g g',
-  only_attrs_differ g g' -> struct_dist s g' = struct_dist s g.
-Proof.
-  intros s g g' (He & Hn & _ & _). unfold struct_dist, drop_attrs.
-  unfold num_vertices in Hn. rewrite He, !map_const, Hn. reflexivity.
-Qed.
 
 Lemma nth_repeat_lt : forall (A : Type) (x d : A) n i,
   i < n -> nth i (repeat x n) d = x.

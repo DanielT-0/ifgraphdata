@@ -647,7 +647,7 @@ Qed.
 
 (** ... yet the CR checks cannot show it: [check_cr] answers [Unfair]
     for every [k], since the dataset is not CR-fair (a [Fair] verdict
-    would prove [Aut]-fairness, [check_cr_proves_Aut_fair]). *)
+    would prove [Aut]-fairness, by [Aut_sub_CR]). *)
 Lemma ex_c3c4_cr_unfair : forall k, ~ fair_ds D_c3c4 (CR g_c3c4 k).
 Proof.
   intros k H. specialize (H 0 3 ltac:(cbn; lia) ltac:(cbn; lia)

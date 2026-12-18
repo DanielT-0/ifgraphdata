@@ -143,6 +143,15 @@ Print Assumptions within_mono.
 Check ftu_sub_more_sens.
 Print Assumptions ftu_sub_more_sens.
 
+Check drop_mono_sum_abs_diff.
+Print Assumptions drop_mono_sum_abs_diff.
+
+Check drop_mono_max_abs_diff.
+Print Assumptions drop_mono_max_abs_diff.
+
+Check drop_mono_count_diff.
+Print Assumptions drop_mono_count_diff.
+
 (* ================================================================= *)
 (** ** C4, Ch. 6.2: structural notions ([CRSpec], [Comparisons]) *)
 
@@ -173,6 +182,18 @@ Print Assumptions struct_implies_attr_iff.
 Check attr_implies_struct_iff.
 Print Assumptions attr_implies_struct_iff.
 
+Check self_within_apply_on.
+Print Assumptions self_within_apply_on.
+
+Check far_ftu_sum_abs_diff.
+Print Assumptions far_ftu_sum_abs_diff.
+
+Check far_ftu_max_abs_diff.
+Print Assumptions far_ftu_max_abs_diff.
+
+Check far_ftu_count_diff.
+Print Assumptions far_ftu_count_diff.
+
 Check cr_attr_separate.
 Print Assumptions cr_attr_separate.
 
@@ -181,3 +202,9 @@ Print Assumptions cr_inf_attr_separate.
 
 Check struct_dist_attr_determined.
 Print Assumptions struct_dist_attr_determined.
+
+Check respects_aut_d_cr.
+Print Assumptions respects_aut_d_cr.
+
+Check attr_equal_Aut.
+Print Assumptions attr_equal_Aut.

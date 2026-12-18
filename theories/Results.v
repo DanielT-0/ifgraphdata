@@ -134,9 +134,6 @@ Print Assumptions fair_implies_iff_sub_closure.
 Check fair_separation.
 Print Assumptions fair_separation.
 
-Check verdict_transfer.
-Print Assumptions verdict_transfer.
-
 (* ================================================================= *)
 (** ** C4, Ch. 6.2: attribute-based notions ([Similarity], [Comparisons]) *)
 

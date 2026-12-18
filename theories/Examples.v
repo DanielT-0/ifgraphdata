@@ -6,8 +6,7 @@
     Ch. 4 and Ch. 5), with Fairness Through Unawareness (FTU), with a
     distance given as a table (thesis Ch. 4; plus two tables of the
     wrong shape) and with the structural notions CR^(k) and CR^(∞)
-    (thesis Ch. 5), and a union of two equivalences that is not
-    transitive (thesis Ch. 6).
+    (thesis Ch. 5).
     At the end,
     separate from the running example: a triangle next to a 4-cycle
     that is [Aut]-fair although the CR checks answer [Unfair], and
@@ -504,47 +503,6 @@ Example ex_cr_inf_fair_ds : fair_ds ex_cr_fair_dataset (CR_inf ex_graph).
 Proof.
   pose proof (check_cr_inf_correct ex_cr_fair_dataset) as H.
   rewrite ex_cr_inf_fair in H. exact (proj2 H).
-Qed.
-
-(* ================================================================= *)
-(** ** A union of two equivalences is not transitive (thesis Ch. 6.1)
-
-    On the running example: FTU with positions 0 and 1 sensitive (so
-    only position 2 is compared) at [eps = 0], and [CR] after one round
-    (equal degree). Both are equivalences; their union, the relation
-    checked when both notions are checked, is not: 2 and 3 agree at
-    position 2, 3 and 0 have degree 2, but 2 and 0 differ in both. *)
-
-Definition ex_pos2 : rel := within (ftu_dist sum_abs_diff [0; 1] ex_graph) 0.
-
-Example ex_pos2_equiv : equiv_on 6 ex_pos2.
-Proof.
-  split; [| split].
-  - exact (within_refl _ _ 0 (ftu_dist_self_zero _ [0; 1] ex_graph sum_abs_diff_self_zero)).
-  - exact (within_sym _ _ 0 (ftu_dist_sym _ [0; 1] ex_graph sum_abs_diff_sym)).
-  - exact (within_0_trans _ _ (ftu_dist_triangle _ [0; 1] ex_graph sum_abs_diff_triangle)).
-Qed.
-
-Example ex_CR1_equiv : equiv_on 6 (CR ex_graph 1).
-Proof. exact (CR_equiv ex_graph 1). Qed.
-
-Example ex_union_not_trans :
-  rel_union ex_pos2 (CR ex_graph 1) 2 3 /\
-  rel_union ex_pos2 (CR ex_graph 1) 3 0 /\
-  ~ rel_union ex_pos2 (CR ex_graph 1) 2 0.
-Proof.
-  split; [| split].
-  - left. unfold ex_pos2, within. vm_compute. lia.
-  - right. apply CR_1_degree. reflexivity.
-  - intros [H | H].
-    + unfold ex_pos2, within in H. vm_compute in H. lia.
-    + apply CR_1_degree in H. discriminate.
-Qed.
-
-Example ex_union_not_trans_on : ~ trans_on 6 (rel_union ex_pos2 (CR ex_graph 1)).
-Proof.
-  intros H. destruct ex_union_not_trans as (H1 & H2 & H3).
-  exact (H3 (H 2 3 0 ltac:(lia) ltac:(lia) ltac:(lia) H1 H2)).
 Qed.
 
 (* ================================================================= *)

@@ -2,24 +2,22 @@
 
     When fairness under one similarity relation implies fairness
     under another. Part B has three parts:
-    - Comparing through relations: fairness and the equivalence
-      closure, and which implications between fairness notions hold
-      for every labelling;
-    - Within a kind: FTU along its sensitive positions, and the chain
-      of structural relations from equality to colour refinement,
-      with every round of colour refinement strict;
-    - Across kinds: attribute-based against structural notions when
-      only the attributes vary (in general and on a star), and
-      structural notions on edges that come from the attributes.
+    - Fairness and the equivalence closure: fairness for a relation
+      is fairness for its closure, and an implication between fairness
+      notions holds for every labelling iff one relation lies inside
+      the closure of the other;
+    - The structural chain: same neighbours, automorphisms, the stable
+      colouring and the rounds of colour refinement, each inside the
+      next, every round strict, and what a pass of the stable check
+      proves about automorphisms;
+    - Attribute-based against structural notions: with only the
+      attributes varied on a fixed graph, neither kind of fairness
+      implies the other.
 
     Part A holds the trusted definitions that the statements of this
     file use and that no earlier file defines:
     - relations: [eq_closure], [rel_dec], [same_nbrs];
-    - attribute positions and comparison functions: [subseq],
-      [drop_mono], [cmp_self_within], [cmp_far_vectors];
-    - graphs that differ in their attributes, and edges from the
-      attributes: [only_attrs_differ], [attrs_determine_edges],
-      [respects_aut].
+    - graphs that differ in their attributes: [only_attrs_differ].
     Part B is proved.
 
     Names of relations: two general relations are [R] and [R']. *)
@@ -63,67 +61,13 @@ Definition same_nbrs (g : graph) : rel := fun i j =>
     ((adj g i v = true /\ v <> j) <-> (adj g j v = true /\ v <> i)).
 
 (* ================================================================= *)
-(** ** Attribute positions and comparison functions *)
-
-(** Inputs: [I], [J]: lists of attribute positions. [subseq I J]: [I]
-    is [J] with some entries deleted, the order kept. (The Stdlib has
-    no subsequence relation on lists.) Constructors: [subseq_nil]: the
-    empty list; [subseq_skip]: an entry of [J] deleted;
-    [subseq_keep]: an entry of [J] kept. *)
-Inductive subseq : list nat -> list nat -> Prop :=
-| subseq_nil  : subseq [] []
-| subseq_skip : forall a I J, subseq I J -> subseq I (a :: J)
-| subseq_keep : forall a I J, subseq I J -> subseq (a :: I) (a :: J).
-
-(** Inputs: [f]: comparison function. [f] does not grow when positions
-    are dropped: compared on a subsequence [I] of the positions [J], two
-    vectors are at most as far apart as on [J]. Used as a
-    hypothesis only. *)
-Definition drop_mono (f : attr_cmp) : Prop :=
-  forall I J x y, subseq I J -> apply_on f I x y <= apply_on f J x y.
-
-(** Inputs: [f]: comparison function; [dim]: vector length; [eps]:
-    threshold. Some vector of length [dim] is within [eps] of itself
-    under [f]. Used as a hypothesis only. *)
-Definition cmp_self_within (f : attr_cmp) (dim eps : nat) : Prop :=
-  exists x, length x = dim /\ f x x <= eps.
-
-(** Inputs: [f]: comparison function; [dim]: vector length; [eps]:
-    threshold; [n]: number of vectors. There are [n] vectors of length
-    [dim] that are pairwise more than [eps] apart under [f]. Used as a
-    hypothesis only. *)
-Definition cmp_far_vectors (f : attr_cmp) (dim eps n : nat) : Prop :=
-  exists xs, length xs = n /\ Forall (fun x => length x = dim) xs /\
-    forall i j, i < n -> j < n -> i <> j -> eps < f (nth i xs []) (nth j xs []).
-
-(* ================================================================= *)
-(** ** Graphs that differ in their attributes, and edges from the
-    attributes *)
+(** ** Graphs that differ in their attributes *)
 
 (** Inputs: [g], [g']: graphs. Only the attributes differ: [g'] has the
     same edges, vertices and dimension as [g], and is well-formed. *)
 Definition only_attrs_differ (g g' : graph) : Prop :=
   edges g' = edges g /\ num_vertices g' = num_vertices g /\ dim g' = dim g /\
   wf_graph g'.
-
-(** Inputs: [g]: graph. The edges come from the attributes: whether two
-    distinct vertices are adjacent depends only on their two attribute
-    vectors, and so does whether a vertex has a self-loop. Any rule
-    qualifies, also one that depends on the whole dataset. *)
-Definition attrs_determine_edges (g : graph) : Prop :=
-  let n := num_vertices g in
-  (forall u v u' v', u < n -> v < n -> u' < n -> v' < n -> u <> v -> u' <> v' ->
-     attr g u = attr g u' -> attr g v = attr g v' -> adj g u v = adj g u' v') /\
-  (forall u u', u < n -> u' < n -> attr g u = attr g u' -> adj g u u = adj g u' u').
-
-(** Inputs: [s]: structural notion (a graph to a distance). [s]
-    respects automorphisms: moving both vertices by an automorphism of
-    the graph leaves their distance unchanged. Used as a hypothesis
-    only. *)
-Definition respects_aut (s : graph -> dist) : Prop :=
-  forall g phi, is_automorphism g phi ->
-    forall i j, i < num_vertices g -> j < num_vertices g ->
-      s g (phi i) (phi j) = s g i j.
 
 (* ================================================================= *)
 (* ================================================================= *)
@@ -132,12 +76,11 @@ Definition respects_aut (s : graph -> dist) : Prop :=
 (* Imported only after Part A: an untrusted file in scope while the
    trusted definitions are read could shadow a name or a notation. *)
 From IFGraphData.Core Require Import Checker CheckerProof.
-From IFGraphData.AttributeNotions Require Import FTU.
 From IFGraphData.StructuralNotions Require Import CRLists CRSpec CRAlgorithm CRAlgorithmProof.
 
 (* ================================================================= *)
 (* ================================================================= *)
-(** * Comparing through relations *)
+(** * Fairness and the equivalence closure *)
 
 (* ================================================================= *)
 (** ** The equivalence closure *)
@@ -315,12 +258,6 @@ Proof.
   - exact Hj.
 Qed.
 
-Lemma rel_dec_eq_closure : forall n R, rel_dec n R -> rel_dec n (eq_closure n R).
-Proof.
-  intros n R [Rb HRb]. exists (fun i j => closure_class n Rb i =? closure_class n Rb j).
-  intros i j Hi Hj. rewrite Nat.eqb_eq. now apply closure_class_spec.
-Qed.
-
 (* ================================================================= *)
 (** ** Implications between fairness notions *)
 
@@ -362,59 +299,7 @@ Qed.
 
 (* ================================================================= *)
 (* ================================================================= *)
-(** * Within a kind: attribute-based notions *)
-
-(* ================================================================= *)
-(** ** Fewer compared positions *)
-
-Lemma subseq_filter : forall (p q : nat -> bool) l,
-  (forall x, p x = true -> q x = true) -> subseq (filter p l) (filter q l).
-Proof.
-  intros p q l H. induction l as [| a l IH]; simpl; [constructor |].
-  destruct (p a) eqn:Ep.
-  - rewrite (H a Ep). now constructor.
-  - destruct (q a); [now constructor | exact IH].
-Qed.
-
-Lemma existsb_eqb_iff : forall k sens, existsb (Nat.eqb k) sens = true <-> In k sens.
-Proof.
-  intros k sens. rewrite existsb_exists. split.
-  - intros (x & Hx & E). apply Nat.eqb_eq in E. now subst.
-  - intros H. exists k. split; [exact H | apply Nat.eqb_refl].
-Qed.
-
-(** More sensitive positions, fewer compared positions. *)
-Lemma unaware_subseq : forall dim sens sens',
-  incl sens sens' -> subseq (unaware dim sens') (unaware dim sens).
-Proof.
-  intros dim sens sens' Hincl. apply subseq_filter. intros k H.
-  apply negb_true_iff in H. apply negb_true_iff.
-  apply not_true_iff_false. intros Hk. apply existsb_eqb_iff, Hincl in Hk.
-  apply existsb_eqb_iff in Hk. congruence.
-Qed.
-
-(** The three toolbox functions do not grow when positions are dropped. *)
-Lemma drop_mono_sum_abs_diff : drop_mono sum_abs_diff.
-Proof. intros I J x y H. unfold apply_on, project. induction H; simpl; lia. Qed.
-
-Lemma drop_mono_max_abs_diff : drop_mono max_abs_diff.
-Proof. intros I J x y H. unfold apply_on, project. induction H; simpl; lia. Qed.
-
-Lemma drop_mono_count_diff : drop_mono count_diff.
-Proof. intros I J x y H. unfold apply_on, project. induction H; simpl; lia. Qed.
-
-(** With more sensitive positions, more pairs are FTU-similar. *)
-Theorem ftu_sub_more_sens : forall f sens sens' g n eps,
-  drop_mono f -> incl sens sens' ->
-  sub_on n (within (ftu_dist f sens g) eps) (within (ftu_dist f sens' g) eps).
-Proof.
-  intros f sens sens' g n eps Hf Hincl i j _ _ H. unfold within, ftu_dist, attr_dist in *.
-  pose proof (Hf _ _ (attr g i) (attr g j) (unaware_subseq (dim g) _ _ Hincl)). lia.
-Qed.
-
-(* ================================================================= *)
-(* ================================================================= *)
-(** * Within a kind: structural notions *)
+(** * The structural chain *)
 
 (* ================================================================= *)
 (** ** Swapping two vertices *)
@@ -706,7 +591,7 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** What the CR checks prove about [Aut] *)
+(** ** What a pass of the stable check proves about [Aut] *)
 
 Corollary check_cr_inf_proves_Aut_fair : forall D,
   check_cr_inf D = Fair -> wf_dataset D /\ fair_ds D (Aut (ds_graph D)).
@@ -718,432 +603,101 @@ Qed.
 
 (* ================================================================= *)
 (* ================================================================= *)
-(** * Across kinds
+(** * Attribute-based against structural notions
 
-    The structural relation is [within (struct_dist s g) es]
-    (R_{d_s,ε′}), the attribute-based one [within (attr_dist f g') ea]
-    (R_{d_f,ε}). *)
-
-(* ================================================================= *)
-(** ** Only the attributes vary *)
-
-Lemma nth_repeat_lt : forall (A : Type) (x d : A) n i,
-  i < n -> nth i (repeat x n) d = x.
-Proof.
-  intros A x d n i Hi. rewrite (nth_indep _ d x) by (rewrite repeat_length; lia).
-  apply nth_repeat.
-Qed.
-
-(** Fairness under the structural relation implies fairness
-    under the attribute-based one for every choice of attributes and
-    labels iff the closure of the structural relation relates all
-    vertices. *)
-Theorem struct_implies_attr_iff : forall s f g es ea,
-  wf_graph g -> cmp_self_within f (dim g) ea ->
-  let n := num_vertices g in
-  ((forall g' l, only_attrs_differ g g' ->
-      fair n l (within (struct_dist s g) es) -> fair n l (within (attr_dist f g') ea)) <->
-   forall i j, i < n -> j < n -> eq_closure n (within (struct_dist s g) es) i j).
-Proof.
-  intros s f g es ea [Hdim Hb] (x & Hx & Hfx) n. split.
-  - intros H i j Hi Hj.
-    set (g' := {| dim := dim g; vertex_attrs := repeat x n; edges := edges g |}).
-    assert (Hn' : num_vertices g' = n) by (unfold num_vertices; simpl; apply repeat_length).
-    assert (Hg' : only_attrs_differ g g').
-    { refine (conj eq_refl (conj Hn' (conj eq_refl _))). split.
-      - intros v Hv. simpl in Hv. apply repeat_spec in Hv. now subst.
-      - intros a b Hab. rewrite Hn'. now apply Hb. }
-    apply (proj1 (fair_implies_iff_sub_closure n _ (within (attr_dist f g') ea)
-                    (rel_dec_within n (struct_dist s g) es))).
-    + intros l Hl. now apply H.
-    + exact Hi.
-    + exact Hj.
-    + unfold within, attr_dist, attr. simpl. now rewrite !nth_repeat_lt.
-  - intros Htot g' l _ Hf i j Hi Hj _.
-    exact (proj1 (fair_eq_closure n l _) Hf i j Hi Hj (Htot i j Hi Hj)).
-Qed.
-
-(** Fairness under the attribute-based relation implies fairness
-    under the structural one for every choice of attributes and labels
-    iff the structural relation relates no two distinct vertices. *)
-Theorem attr_implies_struct_iff : forall s f g es ea,
-  wf_graph g -> cmp_far_vectors f (dim g) ea (num_vertices g) ->
-  let n := num_vertices g in
-  ((forall g' l, only_attrs_differ g g' ->
-      fair n l (within (attr_dist f g') ea) -> fair n l (within (struct_dist s g) es)) <->
-   forall i j, i < n -> j < n -> within (struct_dist s g) es i j -> i = j).
-Proof.
-  intros s f g es ea [Hdim Hb] (xs & Hlen & Hxs & Hfar) n. split.
-  - intros H i j Hi Hj Hs.
-    set (g' := {| dim := dim g; vertex_attrs := xs; edges := edges g |}).
-    assert (Hn' : num_vertices g' = n) by exact Hlen.
-    assert (Hg' : only_attrs_differ g g').
-    { refine (conj eq_refl (conj Hn' (conj eq_refl _))). split.
-      - intros v Hv. simpl in Hv. now apply (proj1 (Forall_forall _ xs) Hxs).
-      - intros a b Hab. rewrite Hn'. now apply Hb. }
-    assert (Hfair : fair n (fun v => v) (within (attr_dist f g') ea)).
-    { intros a b Ha Hb' Hab. destruct (Nat.eq_dec a b) as [E | Hne]; [exact E |].
-      exfalso. unfold within, attr_dist, attr in Hab. simpl in Hab.
-      pose proof (Hfar a b Ha Hb' Hne). lia. }
-    exact (H g' (fun v => v) Hg' Hfair i j Hi Hj Hs).
-  - intros Hid g' l _ _ i j Hi Hj Hs. now rewrite (Hid i j Hi Hj Hs).
-Qed.
+    On a fixed graph [g] only the attributes vary: [g'] is [g] with
+    other attributes. The structural relation is
+    [within (struct_dist s g') es], the attribute-based one
+    [within (attr_dist f g') ea]. *)
 
 (* ================================================================= *)
-(** ** Colour refinement against an attribute-based notion: a star *)
+(** ** Changing the attributes *)
 
-(** The star with centre 0 and leaves 1, 2, 3. *)
-Definition star_edges : list (nat * nat) := [(0, 1); (0, 2); (0, 3)].
+Lemma map_const_repeat : forall (A B : Type) (b : B) (l : list A),
+  map (fun _ => b) l = repeat b (length l).
+Proof. intros A B b l. induction l as [| a l IH]; simpl; [reflexivity | now rewrite IH]. Qed.
 
-Definition star_graph (d : nat) (ys : list (list nat)) : graph :=
-  {| dim := d; vertex_attrs := ys; edges := star_edges |}.
-
-Lemma star_wf : forall d ys,
-  length ys = 4 -> Forall (fun y => length y = d) ys -> wf_graph (star_graph d ys).
+(** The structural distance does not change with the attributes. *)
+Lemma struct_dist_same_edges : forall s g g',
+  only_attrs_differ g g' -> struct_dist s g' = struct_dist s g.
 Proof.
-  intros d ys Hlen Hys. split.
-  - intros v Hv. exact (proj1 (Forall_forall _ ys) Hys v Hv).
-  - intros i j H. unfold num_vertices. simpl in *. rewrite Hlen.
-    destruct H as [E | [E | [E | []]]]; injection E as <- <-; lia.
+  intros s g g' (He & Hn & _ & _). unfold struct_dist, drop_attrs.
+  rewrite He, !map_const_repeat. unfold num_vertices in Hn. now rewrite Hn.
 Qed.
 
-Lemma star_degree : forall d ys v, length ys = 4 -> v < 4 ->
-  degree (star_graph d ys) v = if v =? 0 then 3 else 1.
+(** [g] with the attribute vector [a v] at each vertex [v]. *)
+Definition with_attrs (g : graph) (a : nat -> list nat) : graph :=
+  {| dim := dim g; vertex_attrs := map a (seq 0 (num_vertices g)); edges := edges g |}.
+
+Lemma with_attrs_only_attrs_differ : forall g a,
+  wf_graph g -> (forall v, v < num_vertices g -> length (a v) = dim g) ->
+  only_attrs_differ g (with_attrs g a).
 Proof.
-  intros d ys v Hlen Hv. unfold degree, neighbours.
-  replace (num_vertices (star_graph d ys)) with 4 by (symmetry; exact Hlen).
-  do 4 (destruct v as [| v]; [reflexivity |]). lia.
+  intros g a [_ Hb] Ha.
+  assert (Hn : num_vertices (with_attrs g a) = num_vertices g)
+    by (unfold with_attrs, num_vertices; simpl; now rewrite length_map, length_seq).
+  refine (conj eq_refl (conj Hn (conj eq_refl _))). split.
+  - intros v Hv. simpl in Hv. apply in_map_iff in Hv as (u & <- & Hu).
+    apply in_seq in Hu. apply Ha. lia.
+  - intros i j Hij. rewrite Hn. now apply Hb.
 Qed.
 
-Lemma star_same_nbrs_1_2 : forall d ys, length ys = 4 -> same_nbrs (star_graph d ys) 1 2.
-Proof.
-  intros d ys Hlen v Hv. unfold num_vertices in Hv. simpl in Hv. rewrite Hlen in Hv.
-  do 4 (destruct v as [| v]; [cbn; intuition discriminate |]). lia.
-Qed.
-
-(** On the star, a structural relation that is an equivalence, does
-    not relate the centre 0 to the leaf 1 and relates the leaves 1 and
-    2 is incomparable with any attribute-based notion whose comparison
-    function meets [cmp_self_within] and [cmp_far_vectors]: neither
-    implication holds for all attributes and labels. *)
-Lemma star_incomparable : forall s es d ys f ea (R : rel),
-  length ys = 4 -> Forall (fun y => length y = d) ys ->
-  cmp_self_within f d ea -> cmp_far_vectors f d ea 4 ->
-  let g := star_graph d ys in
-  equiv_on 4 R ->
-  (forall i j, i < 4 -> j < 4 -> (within (struct_dist s g) es i j <-> R i j)) ->
-  ~ R 0 1 -> R 1 2 ->
-  ~ (forall g' l, only_attrs_differ g g' ->
-       fair 4 l R -> fair 4 l (within (attr_dist f g') ea)) /\
-  ~ (forall g' l, only_attrs_differ g g' ->
-       fair 4 l (within (attr_dist f g') ea) -> fair 4 l R).
-Proof.
-  intros s es d ys f ea R Hlen Hys H1 H2 g HR HsR H01 H12.
-  assert (Hwf : wf_graph g) by now apply star_wf.
-  assert (Hn : num_vertices g = 4) by exact Hlen.
-  assert (Hfair : forall l, fair 4 l R <-> fair 4 l (within (struct_dist s g) es))
-    by (intros l; split; apply fair_antitone; intros i j Hi Hj; apply HsR; assumption).
-  split.
-  - intros H. apply H01.
-    pose proof (proj1 (struct_implies_attr_iff s f g es ea Hwf H1)) as Hiff.
-    cbv zeta in Hiff. rewrite Hn in Hiff.
-    apply (eq_closure_equiv 4 R 0 1 HR); [lia | lia |].
-    apply (eq_closure_ext 4 (within (struct_dist s g) es) R HsR).
-    apply Hiff; [| lia | lia].
-    intros g' l Hg Hf. apply (H g' l Hg). now apply Hfair.
-  - intros H.
-    assert (H2' : cmp_far_vectors f (dim g) ea (num_vertices g)) by (rewrite Hn; exact H2).
-    pose proof (proj1 (attr_implies_struct_iff s f g es ea Hwf H2')) as Hiff.
-    cbv zeta in Hiff. rewrite Hn in Hiff.
-    assert (E : 1 = 2); [| discriminate].
-    apply Hiff; [| lia | lia | apply HsR; [lia | lia | exact H12]].
-    intros g' l Hg Hf. apply Hfair. exact (H g' l Hg Hf).
-Qed.
-
-(** For every [k >= 1], colour refinement and any attribute-based
-    notion that meets [cmp_self_within] and [cmp_far_vectors] are
-    incomparable on the star with three leaves: fairness under either
-    implies fairness under the other not for all attributes and
-    labels. *)
-Theorem cr_attr_separate : forall k d ys f ea,
-  1 <= k -> length ys = 4 -> Forall (fun y => length y = d) ys ->
-  cmp_self_within f d ea -> cmp_far_vectors f d ea 4 ->
-  let g := star_graph d ys in
-  ~ (forall g' l, only_attrs_differ g g' ->
-       fair 4 l (CR g k) -> fair 4 l (within (attr_dist f g') ea)) /\
-  ~ (forall g' l, only_attrs_differ g g' ->
-       fair 4 l (within (attr_dist f g') ea) -> fair 4 l (CR g k)).
-Proof.
-  intros k d ys f ea Hk Hlen Hys H1 H2 g.
-  assert (Hn : num_vertices g = 4) by exact Hlen.
-  apply (star_incomparable (fun g => d_cr g k) 0 d ys f ea (CR g k) Hlen Hys H1 H2).
-  - rewrite <- Hn. apply CR_equiv.
-  - intros i j Hi Hj. apply (struct_CR {| ds_graph := g; ds_labels := [] |});
-      cbn [ds_graph]; lia.
-  - intros H. apply (CR_refines_le g 1 k Hk) in H; [| lia | lia].
-    apply CR_1_degree in H. unfold g in H.
-    rewrite !star_degree in H by (exact Hlen || lia). discriminate.
-  - apply Aut_sub_CR; [lia | lia |]. apply same_nbrs_sub_Aut; [lia | lia |].
-    now apply star_same_nbrs_1_2.
-Qed.
-
-Theorem cr_inf_attr_separate : forall d ys f ea,
-  length ys = 4 -> Forall (fun y => length y = d) ys ->
-  cmp_self_within f d ea -> cmp_far_vectors f d ea 4 ->
-  let g := star_graph d ys in
-  ~ (forall g' l, only_attrs_differ g g' ->
-       fair 4 l (CR_inf g) -> fair 4 l (within (attr_dist f g') ea)) /\
-  ~ (forall g' l, only_attrs_differ g g' ->
-       fair 4 l (within (attr_dist f g') ea) -> fair 4 l (CR_inf g)).
-Proof.
-  intros d ys f ea Hlen Hys H1 H2 g.
-  assert (Hn : num_vertices g = 4) by exact Hlen.
-  apply (star_incomparable d_cr_inf 0 d ys f ea (CR_inf g) Hlen Hys H1 H2).
-  - rewrite <- Hn. apply CR_inf_equiv.
-  - intros i j Hi Hj. apply (struct_CR_inf {| ds_graph := g; ds_labels := [] |});
-      cbn [ds_graph]; lia.
-  - intros H. apply (CR_inf_sub_CR g 1) in H; [| lia | lia].
-    apply CR_1_degree in H. unfold g in H.
-    rewrite !star_degree in H by (exact Hlen || lia). discriminate.
-  - apply Aut_sub_CR_inf; [lia | lia |]. apply same_nbrs_sub_Aut; [lia | lia |].
-    now apply star_same_nbrs_1_2.
-Qed.
+Lemma attr_with_attrs : forall g a v,
+  v < num_vertices g -> attr (with_attrs g a) v = a v.
+Proof. intros g a v Hv. unfold attr. simpl. now apply nth_map_seq. Qed.
 
 (* ================================================================= *)
-(** ** [cmp_self_within] and [cmp_far_vectors] for FTU *)
+(** ** Neither kind implies the other *)
 
-(** [cmp_self_within] holds for every comparison function with
-    distance 0 to itself. *)
-Lemma self_zero_self_within : forall f dim eps,
-  attr_cmp_self_zero f -> cmp_self_within f dim eps.
-Proof.
-  intros f dim eps Hf. exists (repeat 0 dim).
-  split; [apply repeat_length | rewrite Hf; lia].
-Qed.
-
-(** For FTU with any of the three: [apply_on] keeps distance 0 to itself. *)
-Lemma self_within_apply_on : forall f idx dim eps,
-  attr_cmp_self_zero f -> cmp_self_within (apply_on f idx) dim eps.
-Proof. intros. now apply self_zero_self_within, apply_on_self_zero. Qed.
-
-Lemma abs_diff_mul_far : forall i j eps,
-  i <> j -> eps < abs_diff (i * S eps) (j * S eps).
-Proof.
-  intros i j eps Hne. unfold abs_diff.
-  destruct (Nat.lt_gt_cases i j) as [[Hlt | Hgt] _]; [exact Hne | |].
-  - assert (S i * S eps <= j * S eps) by (apply Nat.mul_le_mono_r; lia).
-    simpl in *. lia.
-  - assert (S j * S eps <= i * S eps) by (apply Nat.mul_le_mono_r; lia).
-    simpl in *. lia.
-Qed.
-
-(** The vector of length [dim] that is [c] at position [p] and 0
-    elsewhere. *)
-Definition vec_at (dim p c : nat) : list nat :=
-  map (fun q => if q =? p then c else 0) (seq 0 dim).
-
-(** A comparison function that sees the absolute difference at a
-    position [p < dim] has [n] far vectors, for every [n]. *)
-Lemma far_vectors_at : forall (f : attr_cmp) dim eps n p, p < dim ->
-  (forall x y, length x = dim -> length y = dim ->
-     abs_diff (nth p x 0) (nth p y 0) <= f x y) ->
-  cmp_far_vectors f dim eps n.
-Proof.
-  intros f dim eps n p Hp Hf.
-  exists (map (fun i => vec_at dim p (i * S eps)) (seq 0 n)).
-  split; [now rewrite length_map, length_seq |]. split.
-  - apply Forall_forall. intros x Hx. apply in_map_iff in Hx as (i & <- & _).
-    unfold vec_at. now rewrite length_map, length_seq.
-  - intros i j Hi Hj Hne. rewrite !nth_map_seq by assumption.
-    eapply Nat.lt_le_trans; [| apply Hf; unfold vec_at; now rewrite length_map, length_seq].
-    unfold vec_at. rewrite !nth_map_seq by exact Hp. rewrite Nat.eqb_refl.
-    now apply abs_diff_mul_far.
-Qed.
-
-Lemma sum_abs_diff_project_ge : forall idx p x y, In p idx ->
-  abs_diff (nth p x 0) (nth p y 0) <= sum_abs_diff (project idx x) (project idx y).
-Proof.
-  intros idx p x y. induction idx as [| a idx IH]; [contradiction |].
-  intros [<- | H]; simpl; [lia | specialize (IH H); lia].
-Qed.
-
-Lemma max_abs_diff_project_ge : forall idx p x y, In p idx ->
-  abs_diff (nth p x 0) (nth p y 0) <= max_abs_diff (project idx x) (project idx y).
-Proof.
-  intros idx p x y. induction idx as [| a idx IH]; [contradiction |].
-  intros [<- | H]; simpl; [lia | specialize (IH H); lia].
-Qed.
-
-Lemma far_ftu_sum_abs_diff : forall dim sens eps n p,
-  p < dim -> ~ In p sens ->
-  cmp_far_vectors (apply_on sum_abs_diff (unaware dim sens)) dim eps n.
-Proof.
-  intros dim sens eps n p Hp Hs. apply (far_vectors_at _ dim eps n p Hp).
-  intros x y _ _. apply sum_abs_diff_project_ge, in_unaware_iff. tauto.
-Qed.
-
-Lemma far_ftu_max_abs_diff : forall dim sens eps n p,
-  p < dim -> ~ In p sens ->
-  cmp_far_vectors (apply_on max_abs_diff (unaware dim sens)) dim eps n.
-Proof.
-  intros dim sens eps n p Hp Hs. apply (far_vectors_at _ dim eps n p Hp).
-  intros x y _ _. apply max_abs_diff_project_ge, in_unaware_iff. tauto.
-Qed.
-
-Lemma count_diff_repeat : forall a b m, a <> b -> count_diff (repeat a m) (repeat b m) = m.
-Proof.
-  intros a b m Hne. induction m as [| m IH]; [reflexivity |]. simpl.
-  destruct (Nat.eqb_spec a b); [contradiction | lia].
-Qed.
-
-Lemma project_repeat : forall idx a dim, (forall k, In k idx -> k < dim) ->
-  project idx (repeat a dim) = repeat a (length idx).
-Proof.
-  intros idx a dim H. induction idx as [| k idx IH]; [reflexivity |]. simpl.
-  rewrite nth_repeat_lt by (apply H; now left). f_equal.
-  apply IH. intros k' Hk. apply H. now right.
-Qed.
-
-(** Counting differing positions: [n] far vectors if more than [eps]
-    positions are compared. *)
-Lemma far_count_at : forall idx dim eps n,
-  (forall k, In k idx -> k < dim) -> eps < length idx ->
-  cmp_far_vectors (apply_on count_diff idx) dim eps n.
-Proof.
-  intros idx dim eps n Hidx Hlen. exists (map (fun i => repeat i dim) (seq 0 n)).
-  split; [now rewrite length_map, length_seq |]. split.
-  - apply Forall_forall. intros x Hx. apply in_map_iff in Hx as (i & <- & _).
-    apply repeat_length.
-  - intros i j Hi Hj Hne. rewrite !nth_map_seq by assumption. unfold apply_on.
-    rewrite !(project_repeat idx _ dim Hidx), count_diff_repeat by exact Hne. exact Hlen.
-Qed.
-
-Lemma far_ftu_count_diff : forall dim sens eps n,
-  eps < length (unaware dim sens) ->
-  cmp_far_vectors (apply_on count_diff (unaware dim sens)) dim eps n.
-Proof.
-  intros dim sens eps n Hlen. apply far_count_at; [| exact Hlen].
-  intros k Hk. now apply in_unaware_iff in Hk.
-Qed.
-
-(* ================================================================= *)
-(** ** Edges that come from the attributes *)
-
-Lemma attr_swap : forall g i j v,
-  attr g i = attr g j -> attr g (swap i j v) = attr g v.
-Proof.
-  intros g i j v H. unfold swap.
-  destruct (Nat.eqb_spec v i), (Nat.eqb_spec v j); subst; congruence.
-Qed.
-
-(** On edges that come from the attributes, exchanging two
-    vertices with equal attribute vectors is an automorphism. *)
-Theorem attr_equal_swap_aut : forall g i j,
-  attrs_determine_edges g -> i < num_vertices g -> j < num_vertices g ->
-  attr g i = attr g j -> is_automorphism g (swap i j).
-Proof.
-  intros g i j [Hd Hloop] Hi Hj Hij. apply swap_automorphism; [exact Hi | exact Hj |].
-  intros a b Ha Hb. destruct (Nat.eq_dec a b) as [<- | Hne].
-  - apply Hloop; [now apply swap_lt | exact Ha | now apply attr_swap].
-  - apply Hd; try assumption; try (now apply swap_lt); try (now apply attr_swap).
-    intros E. apply Hne. rewrite <- (swap_involutive i j a), <- (swap_involutive i j b).
-    now rewrite E.
-Qed.
-
-Corollary attr_equal_Aut : forall g i j,
-  attrs_determine_edges g -> i < num_vertices g -> j < num_vertices g ->
-  attr g i = attr g j -> Aut g i j.
-Proof.
-  intros g i j Hd Hi Hj H. exists (swap i j).
-  split; [now apply attr_equal_swap_aut | apply swap_l].
-Qed.
-
-(** Two pairs with equal attribute vectors, position by position, and
-    both of equal or both of distinct vertices: an automorphism maps
-    one pair onto the other. *)
-Lemma attr_pairs_automorphism : forall g i j i' j',
-  attrs_determine_edges g ->
+(** Structural fairness does not imply attribute-based fairness: if
+    some vector is within [ea] of itself and the closure of the
+    structural relation does not join [i] and [j], some attributes and
+    labels are fair under the structural relation and not under the
+    attribute-based one. *)
+Theorem struct_not_implies_attr : forall s f g es ea x i j,
+  wf_graph g -> length x = dim g -> f x x <= ea ->
   i < num_vertices g -> j < num_vertices g ->
-  i' < num_vertices g -> j' < num_vertices g ->
-  attr g i = attr g i' -> attr g j = attr g j' -> (i = j <-> i' = j') ->
-  exists phi, is_automorphism g phi /\ phi i = i' /\ phi j = j'.
+  ~ eq_closure (num_vertices g) (within (struct_dist s g) es) i j ->
+  exists g' l, only_attrs_differ g g' /\
+    fair (num_vertices g) l (within (struct_dist s g') es) /\
+    ~ fair (num_vertices g) l (within (attr_dist f g') ea).
 Proof.
-  intros g i j i' j' Hd Hi Hj Hi' Hj' Ei Ej Heq.
-  destruct (Nat.eq_dec i j) as [<- | Hij].
-  - assert (i' = j') as <- by now apply Heq.
-    exists (swap i i'). split; [now apply attr_equal_swap_aut |].
-    split; apply swap_l.
-  - assert (Hij' : i' <> j') by (intros E; now apply Hij, Heq).
-    set (m := swap i i' j).
-    assert (Hm : m < num_vertices g) by now apply swap_lt.
-    assert (Em : attr g m = attr g j') by (unfold m; now rewrite attr_swap).
-    assert (Hmi : m <> i').
-    { intros E. apply Hij. rewrite <- (swap_involutive i i' j). fold m.
-      rewrite E, swap_r. reflexivity. }
-    exists (fun v => swap m j' (swap i i' v)). split; [| split].
-    + apply compose_automorphism; now apply attr_equal_swap_aut.
-    + rewrite swap_l. apply swap_other; [exact (not_eq_sym Hmi) | exact Hij'].
-    + fold m. apply swap_l.
+  intros s f g es ea x i j Hwf Hx Hf Hi Hj Hnot.
+  assert (Hg' : only_attrs_differ g (with_attrs g (fun _ => x)))
+    by (apply with_attrs_only_attrs_differ; auto).
+  rewrite <- (struct_dist_same_edges s g _ Hg') in Hnot.
+  assert (Hij : within (attr_dist f (with_attrs g (fun _ => x))) ea i j)
+    by (unfold within, attr_dist; rewrite !attr_with_attrs by assumption; exact Hf).
+  destruct (fair_separation _ _ _ i j (rel_dec_within _ _ _) Hi Hj Hij Hnot) as (l & Hl).
+  now exists (with_attrs g (fun _ => x)), l.
 Qed.
 
-Lemma aut_drop_attrs : forall g phi,
-  is_automorphism g phi -> is_automorphism (drop_attrs g) phi.
+(** Attribute-based fairness does not imply structural fairness: if
+    two vectors are more than [ea] apart in both directions and the
+    structural relation relates two distinct vertices, some attributes
+    and labels are fair under the attribute-based relation and not
+    under the structural one. *)
+Theorem attr_not_implies_struct : forall s f g es ea x y i j,
+  wf_graph g -> length x = dim g -> length y = dim g ->
+  ea < f x y -> ea < f y x ->
+  i < num_vertices g -> j < num_vertices g -> i <> j ->
+  within (struct_dist s g) es i j ->
+  exists g' l, only_attrs_differ g g' /\
+    fair (num_vertices g) l (within (attr_dist f g') ea) /\
+    ~ fair (num_vertices g) l (within (struct_dist s g') es).
 Proof.
-  intros g phi H. unfold is_automorphism in *. now rewrite num_vertices_drop_attrs.
-Qed.
-
-(** On edges that come from the attributes, a structural notion
-    that respects automorphisms gives two pairs the same distance if
-    their attribute vectors agree position by position. *)
-Theorem struct_dist_attr_determined : forall s g i j i' j',
-  respects_aut s -> attrs_determine_edges g ->
-  i < num_vertices g -> j < num_vertices g ->
-  i' < num_vertices g -> j' < num_vertices g ->
-  attr g i = attr g i' -> attr g j = attr g j' -> (i = j <-> i' = j') ->
-  struct_dist s g i j = struct_dist s g i' j'.
-Proof.
-  intros s g i j i' j' Hs Hd Hi Hj Hi' Hj' Ei Ej Heq.
-  destruct (attr_pairs_automorphism g i j i' j' Hd Hi Hj Hi' Hj' Ei Ej Heq)
-    as (phi & Haut & <- & <-).
-  unfold struct_dist. symmetry. apply Hs; [now apply aut_drop_attrs | |];
-    now rewrite num_vertices_drop_attrs.
-Qed.
-
-(** An equivalence that relates every vertex to its image under [phi]
-    relates two images iff it relates the vertices. *)
-Lemma equiv_image_iff : forall n (R : rel) phi,
-  equiv_on n R -> (forall u, u < n -> phi u < n) -> (forall u, u < n -> R u (phi u)) ->
-  forall i j, i < n -> j < n -> (R (phi i) (phi j) <-> R i j).
-Proof.
-  intros n R phi (Hr & Hs & Ht) Hrange Hphi i j Hi Hj.
-  pose proof (Hphi i Hi). pose proof (Hphi j Hj).
-  pose proof (Hrange i Hi). pose proof (Hrange j Hj). split; intros HR.
-  - apply (Ht i (phi i) j); auto. apply (Ht (phi i) (phi j) j); auto.
-  - apply (Ht (phi i) i (phi j)); auto. apply (Ht i j (phi j)); auto.
-Qed.
-
-Lemma CR_image_iff : forall g k phi i j,
-  is_automorphism g phi -> i < num_vertices g -> j < num_vertices g ->
-  (CR g k (phi i) (phi j) <-> CR g k i j).
-Proof.
-  intros g k phi i j Haut. apply equiv_image_iff; [apply CR_equiv | apply Haut |].
-  intros u Hu. now apply aut_same_colour.
-Qed.
-
-(** A 0/1 distance read off a colouring respects automorphisms if the
-    colouring's relation does. *)
-Lemma zero_one_image : forall (a b a' b' : nat),
-  (a = b <-> a' = b') ->
-  (if a =? b then 0 else 1) = (if a' =? b' then 0 else 1).
-Proof.
-  intros a b a' b' H. destruct (Nat.eqb_spec a b), (Nat.eqb_spec a' b'); tauto || reflexivity.
-Qed.
-
-Lemma respects_aut_d_cr : forall k, respects_aut (fun g => d_cr g k).
-Proof.
-  intros k g phi Haut i j Hi Hj. unfold d_cr. cbv zeta. apply zero_one_image.
-  pose proof Haut as (Hr & _).
-  pose proof (cr_run_iff g (fun _ => []) k i j Hi Hj) as E1.
-  pose proof (cr_run_iff g (fun _ => []) k (phi i) (phi j) (Hr i Hi) (Hr j Hj)) as E2.
-  cbv zeta in E1, E2. rewrite E1, E2. now apply CR_image_iff.
+  intros s f g es ea x y i j Hwf Hx Hy Hxy Hyx Hi Hj Hij Hs.
+  set (a := fun v => if v =? i then y else x).
+  assert (Hg' : only_attrs_differ g (with_attrs g a)).
+  { apply with_attrs_only_attrs_differ; [exact Hwf |].
+    intros v _. unfold a. now destruct (v =? i). }
+  exists (with_attrs g a), (fun v => if v =? i then 1 else 0).
+  split; [exact Hg' | split].
+  - intros u v Hu Hv H. unfold within, attr_dist in H.
+    rewrite !attr_with_attrs in H by assumption. unfold a in H.
+    destruct (u =? i), (v =? i); try reflexivity; lia.
+  - rewrite (struct_dist_same_edges s g _ Hg'). intros H.
+    specialize (H i j Hi Hj Hs). cbv beta in H.
+    rewrite Nat.eqb_refl, (proj2 (Nat.eqb_neq j i) (not_eq_sym Hij)) in H.
+    discriminate.
 Qed.

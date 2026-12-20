@@ -114,7 +114,7 @@ Check Aut_equiv.
 Print Assumptions Aut_equiv.
 
 (* ================================================================= *)
-(** ** Comparisons: comparing through relations ([Fairness], [Comparisons]) *)
+(** ** Comparisons: fairness and the equivalence closure ([Fairness], [Similarity], [Comparisons]) *)
 
 Check fair_antitone.
 Print Assumptions fair_antitone.
@@ -124,6 +124,12 @@ Print Assumptions violation_sub_on.
 
 Check fair_union.
 Print Assumptions fair_union.
+
+Check within_mono.
+Print Assumptions within_mono.
+
+Check eq_closure_equiv_on.
+Print Assumptions eq_closure_equiv_on.
 
 Check fair_eq_closure.
 Print Assumptions fair_eq_closure.
@@ -135,25 +141,7 @@ Check fair_separation.
 Print Assumptions fair_separation.
 
 (* ================================================================= *)
-(** ** Comparisons: attribute-based notions ([Similarity], [Comparisons]) *)
-
-Check within_mono.
-Print Assumptions within_mono.
-
-Check ftu_sub_more_sens.
-Print Assumptions ftu_sub_more_sens.
-
-Check drop_mono_sum_abs_diff.
-Print Assumptions drop_mono_sum_abs_diff.
-
-Check drop_mono_max_abs_diff.
-Print Assumptions drop_mono_max_abs_diff.
-
-Check drop_mono_count_diff.
-Print Assumptions drop_mono_count_diff.
-
-(* ================================================================= *)
-(** ** Comparisons: structural notions ([CRSpec], [Comparisons]) *)
+(** ** Comparisons: the structural chain ([CRSpec], [Comparisons]) *)
 
 Check CR_0.
 Print Assumptions CR_0.
@@ -176,35 +164,8 @@ Print Assumptions check_cr_inf_proves_Aut_fair.
 (* ================================================================= *)
 (** ** Comparisons: attribute-based against structural notions ([Comparisons]) *)
 
-Check struct_implies_attr_iff.
-Print Assumptions struct_implies_attr_iff.
+Check struct_not_implies_attr.
+Print Assumptions struct_not_implies_attr.
 
-Check attr_implies_struct_iff.
-Print Assumptions attr_implies_struct_iff.
-
-Check self_within_apply_on.
-Print Assumptions self_within_apply_on.
-
-Check far_ftu_sum_abs_diff.
-Print Assumptions far_ftu_sum_abs_diff.
-
-Check far_ftu_max_abs_diff.
-Print Assumptions far_ftu_max_abs_diff.
-
-Check far_ftu_count_diff.
-Print Assumptions far_ftu_count_diff.
-
-Check cr_attr_separate.
-Print Assumptions cr_attr_separate.
-
-Check cr_inf_attr_separate.
-Print Assumptions cr_inf_attr_separate.
-
-Check struct_dist_attr_determined.
-Print Assumptions struct_dist_attr_determined.
-
-Check respects_aut_d_cr.
-Print Assumptions respects_aut_d_cr.
-
-Check attr_equal_Aut.
-Print Assumptions attr_equal_Aut.
+Check attr_not_implies_struct.
+Print Assumptions attr_not_implies_struct.

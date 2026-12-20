@@ -584,6 +584,9 @@ Proof. reflexivity. Qed.
 Lemma D_c3c4_wf : wf_dataset D_c3c4.
 Proof. apply wf_datasetb_iff. reflexivity. Qed.
 
+Lemma in_triangleb_spec : forall g u, reflect (in_triangle g u) (in_triangleb g u).
+Proof. intros g u. apply iff_reflect. symmetry. apply in_triangleb_iff. Qed.
+
 (** The label is 0 exactly on the triangle. *)
 Lemma c3c4_label_triangle : forall i, i < num_vertices (ds_graph D_c3c4) ->
   label D_c3c4 i = if in_triangleb g_c3c4 i then 0 else 1.

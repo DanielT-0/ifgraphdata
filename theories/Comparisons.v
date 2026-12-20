@@ -772,9 +772,6 @@ Proof.
     split; [apply in_seq; lia |]. now rewrite H1, H2, H3.
 Qed.
 
-Lemma in_triangleb_spec : forall g u, reflect (in_triangle g u) (in_triangleb g u).
-Proof. intros g u. apply iff_reflect. symmetry. apply in_triangleb_iff. Qed.
-
 Lemma aut_in_triangle : forall g phi u,
   is_automorphism g phi -> u < num_vertices g ->
   in_triangle g u -> in_triangle g (phi u).
@@ -1077,23 +1074,6 @@ Section AddVertex.
     unfold violation_ds, violation.
     rewrite !(label_add_vertex_old _ Hwf) by assumption.
     repeat split; try lia; try exact Hne; now apply HR.
-  Qed.
-
-  (** For an attribute-based relation. *)
-  Corollary fair_add_vertex_attr : forall f eps,
-    wf_dataset D -> fair_ds (add_vertex D x l nbrs) (within (attr_dist f g') eps) ->
-    fair_ds D (within (attr_dist f g) eps).
-  Proof.
-    intros f eps Hwf. apply fair_add_vertex_restrict; [exact Hwf |].
-    intros i j Hi Hj. unfold within. now rewrite attr_dist_add_vertex.
-  Qed.
-
-  Corollary violation_add_vertex_attr : forall f eps i j,
-    wf_dataset D -> violation_ds D (within (attr_dist f g) eps) i j ->
-    violation_ds (add_vertex D x l nbrs) (within (attr_dist f g') eps) i j.
-  Proof.
-    intros f eps i j Hwf. apply violation_add_vertex_extend; [exact Hwf |].
-    intros a b Ha Hb. unfold within. now rewrite attr_dist_add_vertex.
   Qed.
 
 End AddVertex.

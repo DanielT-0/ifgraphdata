@@ -50,10 +50,6 @@ Definition rel_dec (n : nat) (R : rel) : Prop :=
 (** * Part B: proved (nothing below is trusted) *)
 
 (* ================================================================= *)
-(* ================================================================= *)
-(** * Fairness and the equivalence closure *)
-
-(* ================================================================= *)
 (** ** The equivalence closure *)
 
 Lemma eq_closure_bounded : forall n R i j,
@@ -85,19 +81,6 @@ Lemma eq_closure_ext : forall n R R',
 Proof.
   intros n R R' H i j. split; apply eq_closure_mono;
     intros a b Ha Hb; apply H; auto.
-Qed.
-
-(** The closure of an equivalence is the equivalence itself. *)
-Lemma eq_closure_equiv : forall n R i j,
-  equiv_on n R -> i < n -> j < n -> (eq_closure n R i j <-> R i j).
-Proof.
-  intros n R i j (Hr & Hs & Ht) Hi Hj. split; [| intros H; now apply ec_base].
-  intros H. clear Hi Hj. induction H as [| | i j H IH | i j k H1 IH1 H2 IH2].
-  - assumption.
-  - now apply Hr.
-  - destruct (eq_closure_bounded _ _ _ _ H). now apply Hs.
-  - destruct (eq_closure_bounded _ _ _ _ H1), (eq_closure_bounded _ _ _ _ H2).
-    now apply (Ht i j k).
 Qed.
 
 (** Fairness for [R] is fairness for its equivalence closure. *)
@@ -273,16 +256,6 @@ Qed.
 
     The old vertices are [0 .. n-1], the new vertex is [n]. A relation
     on [S n] vertices restricts to the old ones by reading it there. *)
-
-Lemma fair_ext : forall n l l' R,
-  (forall v, v < n -> l v = l' v) -> fair n l R -> fair n l' R.
-Proof.
-  intros n l l' R Hl Hf i j Hi Hj H. rewrite <- !Hl by assumption. now apply Hf.
-Qed.
-
-Lemma fair_rel_ext : forall n l R R',
-  (forall i j, i < n -> j < n -> (R i j <-> R' i j)) -> (fair n l R <-> fair n l R').
-Proof. intros n l R R' H. split; apply fair_antitone; intros i j Hi Hj; apply H; auto. Qed.
 
 (** Some label for the new vertex keeps the labelling fair iff it is
     fair on the old vertices and all old vertices related to the new

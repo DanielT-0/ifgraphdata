@@ -181,19 +181,10 @@ Section AddVertex.
   Lemma attr_add_vertex_old : forall i, i < num_vertices g -> attr g' i = attr g i.
   Proof. intros i Hi. unfold attr, g'. simpl. now apply app_nth1. Qed.
 
-  Lemma attr_add_vertex_new : attr g' (num_vertices g) = x.
-  Proof. unfold attr, g', g, num_vertices. simpl. now rewrite nth_middle. Qed.
-
   Lemma label_add_vertex_old : forall i,
     wf_dataset D -> i < num_vertices g -> label (add_vertex D x l nbrs) i = label D i.
   Proof.
     intros i [_ Hl] Hi. unfold label. simpl. apply app_nth1. unfold g in Hi. lia.
-  Qed.
-
-  Lemma label_add_vertex_new :
-    wf_dataset D -> label (add_vertex D x l nbrs) (num_vertices g) = l.
-  Proof.
-    intros [_ Hl]. unfold label, g. simpl. rewrite <- Hl. apply nth_middle.
   Qed.
 
   (** The old pairs keep their attribute-based distance. *)

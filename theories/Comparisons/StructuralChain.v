@@ -37,10 +37,6 @@ Definition same_nbrs (g : graph) : rel := fun i j =>
 From IFGraphData.StructuralNotions Require Import CRLists CRSpec.
 
 (* ================================================================= *)
-(* ================================================================= *)
-(** * The structural chain *)
-
-(* ================================================================= *)
 (** ** Swapping two vertices *)
 
 (** The map that exchanges [i] and [j] and fixes every other vertex. *)

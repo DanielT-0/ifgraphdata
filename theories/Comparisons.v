@@ -9,16 +9,13 @@
       keeps a labelling fair;
     - The structural chain: same neighbours, automorphisms, the stable
       colouring and the rounds of colour refinement, each inside the
-      next, every step strict, and what a pass of the stable check
-      proves about automorphisms;
+      next, and every step strict;
     - Attribute-based against structural notions: with only the
       attributes varied on a fixed graph, neither kind of fairness
       implies the other;
     - Adding a vertex: under a relation that stays the same on the old
       vertices fairness after implies fairness before and violations
-      persist, as for attribute-based relations, and for these some
-      label for the new vertex keeps the dataset fair iff the old
-      vertices near it carry one label; under colour refinement
+      persist, as for attribute-based relations; under colour refinement
       adding a vertex can turn fair into unfair and back.
 
     Part A holds the trusted definitions that the statements of this
@@ -315,12 +312,6 @@ Lemma rel_dec_within : forall n d eps, rel_dec n (within d eps).
 Proof.
   intros n d eps. exists (fun i j => d i j <=? eps).
   intros i j _ _. unfold within. apply Nat.leb_le.
-Qed.
-
-Lemma rel_dec_CR : forall n g k, rel_dec n (CR g k).
-Proof.
-  intros n g k. exists (same_colourb g (fun _ => []) k).
-  intros i j _ _. apply same_colourb_iff.
 Qed.
 
 (* ================================================================= *)
@@ -690,11 +681,6 @@ Proof.
   do 4 (destruct v as [| v]; [cbn; intuition discriminate |]). lia.
 Qed.
 
-(** The centre has degree 3, a leaf degree 1, so they differ after
-    one round. *)
-Lemma star_not_CR_1_0_1 : ~ CR g_star 1 0 1.
-Proof. intros H. apply CR_1_degree in H. vm_compute in H. discriminate. Qed.
-
 (* ================================================================= *)
 (** ** Automorphisms: two adjacent vertices of a 4-cycle *)
 
@@ -850,15 +836,6 @@ Proof.
   intros H. apply H2. now apply (CR_inf_sub_CR g (S (S k))).
 Qed.
 
-Lemma CR_0_strict : forall k, 1 <= k -> exists g i j,
-  i < num_vertices g /\ j < num_vertices g /\ CR g 0 i j /\ ~ CR g k i j.
-Proof.
-  intros k Hk. exists g_star, 0, 1.
-  refine (conj _ (conj _ (conj (CR_0 _ _ _) _))); [cbn; lia | cbn; lia |].
-  intros H. apply star_not_CR_1_0_1.
-  apply (CR_refines_le g_star 1 k Hk); [cbn; lia | cbn; lia | exact H].
-Qed.
-
 (** Each inclusion of [structural_chain] is strict: a pair related by
     the larger relation and not by the smaller one. *)
 Theorem structural_chain_strict : forall k,
@@ -871,35 +848,10 @@ Theorem structural_chain_strict : forall k,
   (exists g i j, i < num_vertices g /\ j < num_vertices g /\
      CR g (S k) i j /\ ~ CR_inf g i j) /\
   (exists g i j, i < num_vertices g /\ j < num_vertices g /\
-     CR g k i j /\ ~ CR g (S k) i j) /\
-  (1 <= k -> exists g i j, i < num_vertices g /\ j < num_vertices g /\
-     CR g 0 i j /\ ~ CR g k i j).
+     CR g k i j /\ ~ CR g (S k) i j).
 Proof.
   intros k. exact (conj same_nbrs_strict (conj Aut_strict (conj CR_inf_strict
-    (conj (CR_S_strict k) (conj (CR_rounds_strict k) (CR_0_strict k)))))).
-Qed.
-
-(** For every round some labelling is fair after one more round and
-    not after this one. *)
-Corollary CR_rounds_strict_fair : forall k, exists g l,
-  fair (num_vertices g) l (CR g (S k)) /\ ~ fair (num_vertices g) l (CR g k).
-Proof.
-  intros k. destruct (CR_rounds_strict k) as (g & i & j & Hi & Hj & H1 & H2).
-  assert (Hc : ~ eq_closure (num_vertices g) (CR g (S k)) i j).
-  { intros H. apply H2. now apply (eq_closure_equiv _ _ i j (CR_equiv g (S k))). }
-  destruct (fair_separation _ _ _ i j (rel_dec_CR _ g (S k)) Hi Hj H1 Hc) as (l & Hl).
-  now exists g, l.
-Qed.
-
-(* ================================================================= *)
-(** ** What a pass of the stable check proves about [Aut] *)
-
-Corollary check_cr_inf_proves_Aut_fair : forall D,
-  check_cr_inf D = Fair -> wf_dataset D /\ fair_ds D (Aut (ds_graph D)).
-Proof.
-  intros D H. pose proof (check_cr_inf_correct D) as C. rewrite H in C.
-  destruct C as [Hwf Hf]. split; [exact Hwf |].
-  exact (fair_antitone _ _ _ _ (Aut_sub_CR_inf _) Hf).
+    (conj (CR_S_strict k) (CR_rounds_strict k))))).
 Qed.
 
 (* ================================================================= *)
@@ -1077,56 +1029,6 @@ Section AddVertex.
   Qed.
 
 End AddVertex.
-
-(** Some label for the new vertex keeps an attribute-based relation
-    fair iff the old dataset is fair under it and all old vertices
-    within [eps] of the new vector, in either direction, carry one
-    label. *)
-Corollary fair_add_vertex_attr_iff : forall D x nbrs f eps,
-  wf_dataset D ->
-  let g := ds_graph D in
-  let near v := f (attr g v) x <= eps \/ f x (attr g v) <= eps in
-  ((exists lv, fair_ds (add_vertex D x lv nbrs)
-                 (within (attr_dist f (ds_graph (add_vertex D x lv nbrs))) eps)) <->
-   fair_ds D (within (attr_dist f g) eps) /\
-   (forall i j, i < num_vertices g -> j < num_vertices g -> near i -> near j ->
-      label D i = label D j)).
-Proof.
-  intros D x nbrs f eps Hwf. cbv zeta.
-  pose (n := num_vertices (ds_graph D)).
-  pose (R := within (attr_dist f (ds_graph (add_vertex D x 0 nbrs))) eps).
-  assert (HR : forall lv,
-            within (attr_dist f (ds_graph (add_vertex D x lv nbrs))) eps = R) by reflexivity.
-  assert (Hn : forall lv, num_vertices (ds_graph (add_vertex D x lv nbrs)) = S n)
-    by (intros lv; apply num_vertices_add_vertex).
-  assert (Hlab : forall lv v, v < S n ->
-            label (add_vertex D x lv nbrs) v = if v =? n then lv else label D v).
-  { intros lv v Hv. destruct (Nat.eqb_spec v n) as [-> | Hne].
-    - now apply label_add_vertex_new.
-    - apply label_add_vertex_old; [exact Hwf | unfold n in Hv; lia]. }
-  assert (Hold : forall i j, i < n -> j < n ->
-            (R i j <-> within (attr_dist f (ds_graph D)) eps i j)).
-  { intros i j Hi Hj. unfold R, within. now rewrite (attr_dist_add_vertex D x 0 nbrs). }
-  assert (Hnew : forall i, i < n -> ((R i n \/ R n i) <->
-            (f (attr (ds_graph D) i) x <= eps \/ f x (attr (ds_graph D) i) <= eps))).
-  { intros i Hi. unfold R, within, attr_dist, n.
-    rewrite (attr_add_vertex_old D x 0 nbrs i Hi), (attr_add_vertex_new D x 0 nbrs).
-    reflexivity. }
-  pose proof (fair_new_vertex_iff n (label D) R (rel_dec_within _ _ _)) as Hiff.
-  unfold fair_ds. fold n. split.
-  - intros (lv & Hf). rewrite HR, Hn in Hf.
-    destruct (proj1 Hiff (ex_intro _ lv (fair_ext _ _ _ _ (Hlab lv) Hf))) as [H1 H2].
-    split; [exact (proj1 (fair_rel_ext n (label D) R _ Hold) H1) |].
-    intros i j Hi Hj Hni Hnj.
-    exact (H2 i j Hi Hj (proj2 (Hnew i Hi) Hni) (proj2 (Hnew j Hj) Hnj)).
-  - intros [Hf Hsame].
-    destruct (proj2 Hiff) as (lv & Hlv).
-    { split; [exact (proj2 (fair_rel_ext n (label D) R _ Hold) Hf) |].
-      intros i j Hi Hj Hni Hnj.
-      exact (Hsame i j Hi Hj (proj1 (Hnew i Hi) Hni) (proj1 (Hnew j Hj) Hnj)). }
-    exists lv. rewrite HR, Hn.
-    exact (fair_ext _ _ _ _ (fun v Hv => eq_sym (Hlab lv v Hv)) Hlv).
-Qed.
 
 (* ================================================================= *)
 (** ** Colour refinement: fair can turn unfair, and unfair fair *)

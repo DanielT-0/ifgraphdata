@@ -560,12 +560,6 @@ Proof.
     + apply CR_1_degree in H. discriminate.
 Qed.
 
-Example ex_union_not_trans_on : ~ trans_on 6 (rel_union ex_pos2 (CR ex_graph 1)).
-Proof.
-  intros H. destruct ex_union_not_trans as (H1 & H2 & H3).
-  exact (H3 (H 2 3 0 ltac:(lia) ltac:(lia) ltac:(lia) H1 H2)).
-Qed.
-
 (* ================================================================= *)
 (** ** Automorphic equivalence vs. colour refinement: a triangle and a 4-cycle
 

@@ -164,12 +164,6 @@ Print Assumptions structural_chain_strict.
 Check CR_rounds_strict.
 Print Assumptions CR_rounds_strict.
 
-Check CR_rounds_strict_fair.
-Print Assumptions CR_rounds_strict_fair.
-
-Check check_cr_inf_proves_Aut_fair.
-Print Assumptions check_cr_inf_proves_Aut_fair.
-
 (* ================================================================= *)
 (** ** Comparisons: attribute-based against structural notions ([Comparisons]) *)
 
@@ -187,9 +181,6 @@ Print Assumptions fair_add_vertex_restrict.
 
 Check violation_add_vertex_extend.
 Print Assumptions violation_add_vertex_extend.
-
-Check fair_add_vertex_attr_iff.
-Print Assumptions fair_add_vertex_attr_iff.
 
 Check cr_add_vertex_breaks.
 Print Assumptions cr_add_vertex_breaks.

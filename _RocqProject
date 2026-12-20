@@ -13,6 +13,8 @@ theories/StructuralNotions/CRSpec.v
 theories/StructuralNotions/CRAlgorithm.v
 theories/StructuralNotions/CRAlgorithmProof.v
 theories/StructuralNotions/Automorphism.v
-theories/Comparisons.v
+theories/Comparisons/Closure.v
+theories/Comparisons/StructuralChain.v
+theories/Comparisons/AttributeVsStructural.v
 theories/Results.v
 theories/Examples.v

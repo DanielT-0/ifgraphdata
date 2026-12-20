@@ -10,7 +10,7 @@
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker CheckerProof.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
 From IFGraphData.StructuralNotions Require Import Structural CRSpec CRAlgorithm CRAlgorithmProof Automorphism.
-From IFGraphData Require Import Comparisons.
+From IFGraphData.Comparisons Require Import Closure StructuralChain AttributeVsStructural.
 
 (* ================================================================= *)
 (** ** The checker (distance + threshold; code in [Checker], proofs in [CheckerProof]) *)
@@ -114,7 +114,7 @@ Check Aut_equiv.
 Print Assumptions Aut_equiv.
 
 (* ================================================================= *)
-(** ** Comparisons: fairness and the equivalence closure ([Fairness], [Similarity], [Comparisons]) *)
+(** ** Comparisons: closure ([Fairness], [Similarity], [Closure]) *)
 
 Check fair_antitone.
 Print Assumptions fair_antitone.
@@ -144,7 +144,7 @@ Check fair_new_vertex_iff.
 Print Assumptions fair_new_vertex_iff.
 
 (* ================================================================= *)
-(** ** Comparisons: the structural chain ([CRSpec], [Comparisons]) *)
+(** ** Comparisons: the structural chain ([CRSpec], [StructuralChain]) *)
 
 Check CR_0.
 Print Assumptions CR_0.
@@ -165,16 +165,13 @@ Check CR_rounds_strict.
 Print Assumptions CR_rounds_strict.
 
 (* ================================================================= *)
-(** ** Comparisons: attribute-based against structural notions ([Comparisons]) *)
+(** ** Comparisons: attribute-based against structural notions ([AttributeVsStructural]) *)
 
 Check struct_not_implies_attr.
 Print Assumptions struct_not_implies_attr.
 
 Check attr_not_implies_struct.
 Print Assumptions attr_not_implies_struct.
-
-(* ================================================================= *)
-(** ** Comparisons: adding a vertex ([Comparisons]) *)
 
 Check fair_add_vertex_restrict.
 Print Assumptions fair_add_vertex_restrict.

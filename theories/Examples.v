@@ -6,7 +6,7 @@
     Fairness Through Unawareness (FTU), with a distance given as a
     table (plus two tables of the wrong shape) and with the structural
     notions CR^(k) and CR^(∞). At the end, separate from the running
-    example and on the small graphs of [Comparisons]: a triangle next
+    example and on the small graphs of [StructuralChain]: a triangle next
     to a 4-cycle that is [Aut]-fair although the CR checks answer
     [Unfair], and datasets that show each step of the structural chain
     strict. Before them, on the running example: the union of an
@@ -20,7 +20,7 @@ Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker CheckerProof.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
 From IFGraphData.StructuralNotions Require Import Structural CRSpec CRAlgorithm CRAlgorithmProof Automorphism.
-From IFGraphData Require Import Comparisons.
+From IFGraphData.Comparisons Require Import Closure StructuralChain AttributeVsStructural.
 
 (* ================================================================= *)
 (** ** Running example
@@ -563,7 +563,7 @@ Qed.
 (* ================================================================= *)
 (** ** Automorphic equivalence vs. colour refinement: a triangle and a 4-cycle
 
-    The graph [g_c3c4] of [Comparisons]: a triangle 0-1-2 next to a
+    The graph [g_c3c4] of [StructuralChain]: a triangle 0-1-2 next to a
     4-cycle 3-4-5-6, all vertices of degree 2. The labels follow the
     two components. *)
 

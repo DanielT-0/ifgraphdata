@@ -175,3 +175,18 @@ Print Assumptions struct_not_implies_attr.
 
 Check attr_not_implies_struct.
 Print Assumptions attr_not_implies_struct.
+
+(* ================================================================= *)
+(** ** Comparisons: adding a vertex ([Comparisons]) *)
+
+Check fair_add_vertex_restrict.
+Print Assumptions fair_add_vertex_restrict.
+
+Check violation_add_vertex_extend.
+Print Assumptions violation_add_vertex_extend.
+
+Check cr_add_vertex_breaks.
+Print Assumptions cr_add_vertex_breaks.
+
+Check cr_add_vertex_repairs.
+Print Assumptions cr_add_vertex_repairs.

@@ -1,9 +1,9 @@
 (** * Comparisons
 
     When fairness under one similarity relation implies fairness
-    under another. Part B has three parts:
+    under another. Part B has four parts:
     - Fairness and the equivalence closure: fairness for a relation
-      is fairness for its closure, and an implication between fairness
+      is fairness for its closure, an implication between fairness
       notions holds for every labelling iff one relation lies inside
       the closure of the other;
     - The structural chain: same neighbours, automorphisms, the stable
@@ -12,12 +12,17 @@
       proves about automorphisms;
     - Attribute-based against structural notions: with only the
       attributes varied on a fixed graph, neither kind of fairness
-      implies the other.
+      implies the other;
+    - Adding a vertex: under a relation that stays the same on the old
+      vertices fairness after implies fairness before and violations
+      persist, as for attribute-based relations; under colour
+      refinement adding a vertex can turn fair into unfair and back.
 
     Part A holds the trusted definitions that the statements of this
     file use and that no earlier file defines:
     - relations: [eq_closure], [rel_dec], [same_nbrs];
-    - graphs that differ in their attributes: [only_attrs_differ].
+    - graphs that differ in their attributes: [only_attrs_differ];
+    - adding a vertex: [add_vertex].
     Part B is proved.
 
     Names of relations: two general relations are [R] and [R']. *)
@@ -68,6 +73,18 @@ Definition same_nbrs (g : graph) : rel := fun i j =>
 Definition only_attrs_differ (g g' : graph) : Prop :=
   edges g' = edges g /\ num_vertices g' = num_vertices g /\ dim g' = dim g /\
   wf_graph g'.
+
+(* ================================================================= *)
+(** ** Adding a vertex *)
+
+(** Inputs: [D]: dataset; [x]: attribute vector of the new vertex;
+    [l]: its label; [nbrs]: the old vertices it is joined to. The new
+    vertex gets the number [n] (the old number of vertices). *)
+Definition add_vertex (D : dataset) (x : list nat) (l : nat) (nbrs : list nat) : dataset :=
+  let g := ds_graph D in
+  {| ds_graph := {| dim := dim g; vertex_attrs := vertex_attrs g ++ [x];
+                    edges := edges g ++ map (fun u => (num_vertices g, u)) nbrs |};
+     ds_labels := ds_labels D ++ [l] |}.
 
 (* ================================================================= *)
 (* ================================================================= *)
@@ -926,4 +943,144 @@ Proof.
     specialize (H i j Hi Hj Hs). cbv beta in H.
     rewrite Nat.eqb_refl, (proj2 (Nat.eqb_neq j i) (not_eq_sym Hij)) in H.
     discriminate.
+Qed.
+
+(* ================================================================= *)
+(* ================================================================= *)
+(** * Adding a vertex *)
+
+(* ================================================================= *)
+(** ** Relations that stay the same on the old vertices *)
+
+Section AddVertex.
+  Variable D : dataset.
+  Variable x : list nat.
+  Variable l : nat.
+  Variable nbrs : list nat.
+
+  Let g := ds_graph D.
+  Let g' := ds_graph (add_vertex D x l nbrs).
+
+  Lemma num_vertices_add_vertex : num_vertices g' = S (num_vertices g).
+  Proof.
+    unfold g', g, num_vertices. simpl. rewrite length_app. simpl. lia.
+  Qed.
+
+  Lemma attr_add_vertex_old : forall i, i < num_vertices g -> attr g' i = attr g i.
+  Proof. intros i Hi. unfold attr, g'. simpl. now apply app_nth1. Qed.
+
+  Lemma attr_add_vertex_new : attr g' (num_vertices g) = x.
+  Proof. unfold attr, g', g, num_vertices. simpl. now rewrite nth_middle. Qed.
+
+  Lemma label_add_vertex_old : forall i,
+    wf_dataset D -> i < num_vertices g -> label (add_vertex D x l nbrs) i = label D i.
+  Proof.
+    intros i [_ Hl] Hi. unfold label. simpl. apply app_nth1. unfold g in Hi. lia.
+  Qed.
+
+  Lemma label_add_vertex_new :
+    wf_dataset D -> label (add_vertex D x l nbrs) (num_vertices g) = l.
+  Proof.
+    intros [_ Hl]. unfold label, g. simpl. rewrite <- Hl. apply nth_middle.
+  Qed.
+
+  (** The old pairs keep their attribute-based distance. *)
+  Lemma attr_dist_add_vertex : forall f i j,
+    i < num_vertices g -> j < num_vertices g ->
+    attr_dist f g' i j = attr_dist f g i j.
+  Proof.
+    intros f i j Hi Hj. unfold attr_dist. now rewrite !attr_add_vertex_old.
+  Qed.
+
+  (** A relation that is unchanged on the old vertices: fairness after
+      adding the vertex implies fairness before, and a violation before
+      stays a violation after. *)
+  Theorem fair_add_vertex_restrict : forall (R R' : rel),
+    wf_dataset D ->
+    (forall i j, i < num_vertices g -> j < num_vertices g -> (R' i j <-> R i j)) ->
+    fair_ds (add_vertex D x l nbrs) R' -> fair_ds D R.
+  Proof.
+    intros R R' Hwf HR Hf i j Hi Hj H.
+    rewrite <- !(label_add_vertex_old _ Hwf) by assumption.
+    pose proof num_vertices_add_vertex as Hn. unfold g, g' in *.
+    apply Hf; [lia | lia | now apply HR].
+  Qed.
+
+  Theorem violation_add_vertex_extend : forall (R R' : rel) i j,
+    wf_dataset D ->
+    (forall i j, i < num_vertices g -> j < num_vertices g -> (R' i j <-> R i j)) ->
+    violation_ds D R i j -> violation_ds (add_vertex D x l nbrs) R' i j.
+  Proof.
+    intros R R' i j Hwf HR (Hi & Hj & H & Hne).
+    pose proof num_vertices_add_vertex as Hn. unfold g, g' in *.
+    unfold violation_ds, violation.
+    rewrite !(label_add_vertex_old _ Hwf) by assumption.
+    repeat split; try lia; try exact Hne; now apply HR.
+  Qed.
+
+  (** For an attribute-based relation. *)
+  Corollary fair_add_vertex_attr : forall f eps,
+    wf_dataset D -> fair_ds (add_vertex D x l nbrs) (within (attr_dist f g') eps) ->
+    fair_ds D (within (attr_dist f g) eps).
+  Proof.
+    intros f eps Hwf. apply fair_add_vertex_restrict; [exact Hwf |].
+    intros i j Hi Hj. unfold within. now rewrite attr_dist_add_vertex.
+  Qed.
+
+  Corollary violation_add_vertex_attr : forall f eps i j,
+    wf_dataset D -> violation_ds D (within (attr_dist f g) eps) i j ->
+    violation_ds (add_vertex D x l nbrs) (within (attr_dist f g') eps) i j.
+  Proof.
+    intros f eps i j Hwf. apply violation_add_vertex_extend; [exact Hwf |].
+    intros a b Ha Hb. unfold within. now rewrite attr_dist_add_vertex.
+  Qed.
+
+End AddVertex.
+
+(* ================================================================= *)
+(** ** Colour refinement: fair can turn unfair, and unfair fair *)
+
+Lemma check_cr_fair : forall D k,
+  check_cr D k = Fair -> wf_dataset D /\ fair_ds D (CR (ds_graph D) k).
+Proof. intros D k H. pose proof (check_cr_correct D k) as C. now rewrite H in C. Qed.
+
+(** Adding a vertex can break fairness between old vertices ... *)
+Theorem cr_add_vertex_breaks : exists D x l nbrs i j,
+  wf_dataset D /\ wf_dataset (add_vertex D x l nbrs) /\
+  i < num_vertices (ds_graph D) /\ j < num_vertices (ds_graph D) /\
+  fair_ds D (CR (ds_graph D) 1) /\
+  violation_ds (add_vertex D x l nbrs) (CR (ds_graph (add_vertex D x l nbrs)) 1) i j.
+Proof.
+  (* The path 0 - 1 - 2, labels 0, 1, 0 (degrees 1, 2, 1). A new leaf
+     at 0 gives 0 degree 2, like 1. *)
+  set (D := {| ds_graph := {| dim := 0; vertex_attrs := [[]; []; []];
+                              edges := [(0, 1); (1, 2)] |};
+               ds_labels := [0; 1; 0] |}).
+  exists D, [], 0, [0], 0, 1.
+  assert (Hf : check_cr D 1 = Fair) by (vm_compute; reflexivity).
+  assert (Hu : check_cr (add_vertex D [] 0 [0]) 1 = Unfair 0 1)
+    by (vm_compute; reflexivity).
+  pose proof (check_cr_correct (add_vertex D [] 0 [0]) 1) as C. rewrite Hu in C.
+  destruct (check_cr_fair D 1 Hf) as [Hwf HF].
+  refine (conj Hwf (conj (proj1 C) (conj _ (conj _ (conj HF (proj2 C)))))); cbn; lia.
+Qed.
+
+(** ... and can repair it. *)
+Theorem cr_add_vertex_repairs : exists D x l nbrs i j,
+  wf_dataset D /\ wf_dataset (add_vertex D x l nbrs) /\
+  i < num_vertices (ds_graph D) /\ j < num_vertices (ds_graph D) /\
+  violation_ds D (CR (ds_graph D) 1) i j /\
+  fair_ds (add_vertex D x l nbrs) (CR (ds_graph (add_vertex D x l nbrs)) 1).
+Proof.
+  (* One edge 0 - 1, labels 0, 1 (both degree 1). A new leaf at 0,
+     labelled 1, gives 0 degree 2. *)
+  set (D := {| ds_graph := {| dim := 0; vertex_attrs := [[]; []];
+                              edges := [(0, 1)] |};
+               ds_labels := [0; 1] |}).
+  exists D, [], 1, [0], 0, 1.
+  assert (Hu : check_cr D 1 = Unfair 0 1) by (vm_compute; reflexivity).
+  assert (Hf : check_cr (add_vertex D [] 1 [0]) 1 = Fair) by (vm_compute; reflexivity).
+  pose proof (check_cr_correct D 1) as C. rewrite Hu in C.
+  destruct (check_cr_fair _ 1 Hf) as [Hwf' HF].
+  refine (conj (proj1 C) (conj Hwf' (conj _ (conj _ (conj (proj2 C) HF))))); cbn; lia.
 Qed.

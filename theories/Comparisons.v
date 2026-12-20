@@ -5,7 +5,8 @@
     - Fairness and the equivalence closure: fairness for a relation
       is fairness for its closure, an implication between fairness
       notions holds for every labelling iff one relation lies inside
-      the closure of the other;
+      the closure of the other, and when some label for a new vertex
+      keeps a labelling fair;
     - The structural chain: same neighbours, automorphisms, the stable
       colouring and the rounds of colour refinement, each inside the
       next, every step strict, and what a pass of the stable check
@@ -15,8 +16,10 @@
       implies the other;
     - Adding a vertex: under a relation that stays the same on the old
       vertices fairness after implies fairness before and violations
-      persist, as for attribute-based relations; under colour
-      refinement adding a vertex can turn fair into unfair and back.
+      persist, as for attribute-based relations, and for these some
+      label for the new vertex keeps the dataset fair iff the old
+      vertices near it carry one label; under colour refinement
+      adding a vertex can turn fair into unfair and back.
 
     Part A holds the trusted definitions that the statements of this
     file use and that no earlier file defines:
@@ -318,6 +321,64 @@ Lemma rel_dec_CR : forall n g k, rel_dec n (CR g k).
 Proof.
   intros n g k. exists (same_colourb g (fun _ => []) k).
   intros i j _ _. apply same_colourb_iff.
+Qed.
+
+(* ================================================================= *)
+(** ** Labelling a new vertex
+
+    The old vertices are [0 .. n-1], the new vertex is [n]. A relation
+    on [S n] vertices restricts to the old ones by reading it there. *)
+
+Lemma fair_ext : forall n l l' R,
+  (forall v, v < n -> l v = l' v) -> fair n l R -> fair n l' R.
+Proof.
+  intros n l l' R Hl Hf i j Hi Hj H. rewrite <- !Hl by assumption. now apply Hf.
+Qed.
+
+Lemma fair_rel_ext : forall n l R R',
+  (forall i j, i < n -> j < n -> (R i j <-> R' i j)) -> (fair n l R <-> fair n l R').
+Proof. intros n l R R' H. split; apply fair_antitone; intros i j Hi Hj; apply H; auto. Qed.
+
+(** Some label for the new vertex keeps the labelling fair iff it is
+    fair on the old vertices and all old vertices related to the new
+    one, in either direction, carry one label. *)
+Theorem fair_new_vertex_iff : forall n l R,
+  rel_dec (S n) R ->
+  (exists lv, fair (S n) (fun v => if v =? n then lv else l v) R) <->
+  fair n l R /\
+  (forall i j, i < n -> j < n -> (R i n \/ R n i) -> (R j n \/ R n j) -> l i = l j).
+Proof.
+  intros n l R [Rb HRb].
+  assert (Hold : forall v, v < n -> (v =? n) = false) by (intros v Hv; apply Nat.eqb_neq; lia).
+  split.
+  - intros (lv & Hf).
+    assert (Hn : forall i, i < n -> (R i n \/ R n i) -> l i = lv).
+    { intros i Hi [H | H].
+      - specialize (Hf i n ltac:(lia) ltac:(lia) H). cbv beta in Hf.
+        now rewrite Nat.eqb_refl, (Hold i Hi) in Hf.
+      - specialize (Hf n i ltac:(lia) ltac:(lia) H). cbv beta in Hf.
+        now rewrite Nat.eqb_refl, (Hold i Hi) in Hf. }
+    split.
+    + intros i j Hi Hj H. specialize (Hf i j ltac:(lia) ltac:(lia) H). cbv beta in Hf.
+      now rewrite !Hold in Hf.
+    + intros i j Hi Hj Hin Hjn. now rewrite (Hn i Hi Hin), (Hn j Hj Hjn).
+  - intros [Hf Hsame].
+    set (near := fun i => Rb i n || Rb n i).
+    assert (Hnear : forall i, i < n -> (near i = true <-> R i n \/ R n i)).
+    { intros i Hi. unfold near. rewrite orb_true_iff, !HRb by lia. reflexivity. }
+    set (lv := match find near (seq 0 n) with Some i => l i | None => 0 end).
+    assert (Hlv : forall i, i < n -> (R i n \/ R n i) -> l i = lv).
+    { intros i Hi Hin. unfold lv. destruct (find near (seq 0 n)) as [i0 |] eqn:E.
+      - apply find_some in E as [Hi0 E]. apply in_seq in Hi0.
+        apply Hsame; [exact Hi | lia | exact Hin |]. apply Hnear; [lia | exact E].
+      - exfalso. assert (Hf' : near i = false) by (apply (find_none _ _ E); apply in_seq; lia).
+        apply Hnear in Hin; [congruence | exact Hi]. }
+    exists lv. intros a b Ha Hb H.
+    destruct (Nat.eqb_spec a n), (Nat.eqb_spec b n); subst.
+    + reflexivity.
+    + symmetry. apply Hlv; [lia | now right].
+    + apply Hlv; [lia | now left].
+    + apply Hf; [lia | lia | exact H].
 Qed.
 
 (* ================================================================= *)
@@ -1036,6 +1097,56 @@ Section AddVertex.
   Qed.
 
 End AddVertex.
+
+(** Some label for the new vertex keeps an attribute-based relation
+    fair iff the old dataset is fair under it and all old vertices
+    within [eps] of the new vector, in either direction, carry one
+    label. *)
+Corollary fair_add_vertex_attr_iff : forall D x nbrs f eps,
+  wf_dataset D ->
+  let g := ds_graph D in
+  let near v := f (attr g v) x <= eps \/ f x (attr g v) <= eps in
+  ((exists lv, fair_ds (add_vertex D x lv nbrs)
+                 (within (attr_dist f (ds_graph (add_vertex D x lv nbrs))) eps)) <->
+   fair_ds D (within (attr_dist f g) eps) /\
+   (forall i j, i < num_vertices g -> j < num_vertices g -> near i -> near j ->
+      label D i = label D j)).
+Proof.
+  intros D x nbrs f eps Hwf. cbv zeta.
+  pose (n := num_vertices (ds_graph D)).
+  pose (R := within (attr_dist f (ds_graph (add_vertex D x 0 nbrs))) eps).
+  assert (HR : forall lv,
+            within (attr_dist f (ds_graph (add_vertex D x lv nbrs))) eps = R) by reflexivity.
+  assert (Hn : forall lv, num_vertices (ds_graph (add_vertex D x lv nbrs)) = S n)
+    by (intros lv; apply num_vertices_add_vertex).
+  assert (Hlab : forall lv v, v < S n ->
+            label (add_vertex D x lv nbrs) v = if v =? n then lv else label D v).
+  { intros lv v Hv. destruct (Nat.eqb_spec v n) as [-> | Hne].
+    - now apply label_add_vertex_new.
+    - apply label_add_vertex_old; [exact Hwf | unfold n in Hv; lia]. }
+  assert (Hold : forall i j, i < n -> j < n ->
+            (R i j <-> within (attr_dist f (ds_graph D)) eps i j)).
+  { intros i j Hi Hj. unfold R, within. now rewrite (attr_dist_add_vertex D x 0 nbrs). }
+  assert (Hnew : forall i, i < n -> ((R i n \/ R n i) <->
+            (f (attr (ds_graph D) i) x <= eps \/ f x (attr (ds_graph D) i) <= eps))).
+  { intros i Hi. unfold R, within, attr_dist, n.
+    rewrite (attr_add_vertex_old D x 0 nbrs i Hi), (attr_add_vertex_new D x 0 nbrs).
+    reflexivity. }
+  pose proof (fair_new_vertex_iff n (label D) R (rel_dec_within _ _ _)) as Hiff.
+  unfold fair_ds. fold n. split.
+  - intros (lv & Hf). rewrite HR, Hn in Hf.
+    destruct (proj1 Hiff (ex_intro _ lv (fair_ext _ _ _ _ (Hlab lv) Hf))) as [H1 H2].
+    split; [exact (proj1 (fair_rel_ext n (label D) R _ Hold) H1) |].
+    intros i j Hi Hj Hni Hnj.
+    exact (H2 i j Hi Hj (proj2 (Hnew i Hi) Hni) (proj2 (Hnew j Hj) Hnj)).
+  - intros [Hf Hsame].
+    destruct (proj2 Hiff) as (lv & Hlv).
+    { split; [exact (proj2 (fair_rel_ext n (label D) R _ Hold) Hf) |].
+      intros i j Hi Hj Hni Hnj.
+      exact (Hsame i j Hi Hj (proj1 (Hnew i Hi) Hni) (proj1 (Hnew j Hj) Hnj)). }
+    exists lv. rewrite HR, Hn.
+    exact (fair_ext _ _ _ _ (fun v Hv => eq_sym (Hlab lv v Hv)) Hlv).
+Qed.
 
 (* ================================================================= *)
 (** ** Colour refinement: fair can turn unfair, and unfair fair *)

@@ -6,9 +6,10 @@
     Fairness Through Unawareness (FTU), with a distance given as a
     table (plus two tables of the wrong shape) and with the structural
     notions CR^(k) and CR^(∞). At the end, separate from the running
-    example: a triangle next to a 4-cycle that is [Aut]-fair although
-    the CR checks answer [Unfair], and small graphs that show each
-    step of the structural chain strict.
+    example and on the small graphs of [Comparisons]: a triangle next
+    to a 4-cycle that is [Aut]-fair although the CR checks answer
+    [Unfair], and datasets that show each step of the structural chain
+    strict.
 
     This file comes last in the build. No file in [theories/] other
     than later example files may import it. *)
@@ -524,73 +525,11 @@ Example cmp_count_diff :
 Proof. reflexivity. Qed.
 
 (* ================================================================= *)
-(** ** Triangles (helper for the triangle and 4-cycle below) *)
-
-(** [u] lies on a triangle. *)
-Definition in_triangle (g : graph) (u : nat) : Prop :=
-  exists a b, a < num_vertices g /\ b < num_vertices g /\
-    adj g u a = true /\ adj g a b = true /\ adj g b u = true.
-
-Definition in_triangleb (g : graph) (u : nat) : bool :=
-  let vs := seq 0 (num_vertices g) in
-  existsb (fun a => existsb (fun b => adj g u a && adj g a b && adj g b u) vs) vs.
-
-Lemma in_triangleb_iff : forall g u, in_triangleb g u = true <-> in_triangle g u.
-Proof.
-  intros g u. unfold in_triangleb, in_triangle. rewrite existsb_exists. split.
-  - intros (a & Ha & H). apply existsb_exists in H as (b & Hb & H).
-    apply in_seq in Ha, Hb. rewrite !andb_true_iff in H.
-    exists a, b. repeat split; try lia; tauto.
-  - intros (a & b & Ha & Hb & H1 & H2 & H3). exists a.
-    split; [apply in_seq; lia |]. apply existsb_exists. exists b.
-    split; [apply in_seq; lia |]. now rewrite H1, H2, H3.
-Qed.
-
-Lemma in_triangleb_spec : forall g u, reflect (in_triangle g u) (in_triangleb g u).
-Proof. intros g u. apply iff_reflect. symmetry. apply in_triangleb_iff. Qed.
-
-Lemma aut_in_triangle : forall g phi u,
-  is_automorphism g phi -> u < num_vertices g ->
-  in_triangle g u -> in_triangle g (phi u).
-Proof.
-  intros g phi u (Hr & _ & _ & Ha) Hu (a & b & Ha' & Hb & H1 & H2 & H3).
-  exists (phi a), (phi b). repeat split; auto; now rewrite Ha.
-Qed.
-
-(** Automorphic vertices are both on a triangle or both not. *)
-Theorem Aut_in_triangle : forall g i j,
-  i < num_vertices g -> Aut g i j -> (in_triangle g i <-> in_triangle g j).
-Proof.
-  intros g i j Hi H. pose proof (Aut_bounded g i j Hi H) as Hj.
-  pose proof (Aut_sym g i j Hi Hj H) as H'.
-  destruct H as (phi & Haut & <-).
-  destruct H' as (psi & Haut' & Epsi).
-  split; intros Ht.
-  - now apply aut_in_triangle.
-  - rewrite <- Epsi. now apply aut_in_triangle.
-Qed.
-
-(* ================================================================= *)
 (** ** Automorphic equivalence vs. colour refinement: a triangle and a 4-cycle
 
-    Seven vertices, all attributes [[0]]. A triangle 0-1-2 and,
-    disconnected from it, a 4-cycle 3-4-5-6. Every vertex has degree
-    2, so all pairs are CR-similar in every round; but no
-    automorphism maps the triangle to the 4-cycle. The labels follow
-    the two components.
-
-<<
-      0         3---4
-     / \        |   |
-    1---2       6---5
->>
-*)
-
-Definition g_c3c4 : graph := {|
-  dim   := 1;
-  vertex_attrs := [[0]; [0]; [0]; [0]; [0]; [0]; [0]];
-  edges := [(0, 1); (1, 2); (2, 0); (3, 4); (4, 5); (5, 6); (6, 3)]
-|}.
+    The graph [g_c3c4] of [Comparisons]: a triangle 0-1-2 next to a
+    4-cycle 3-4-5-6, all vertices of degree 2. The labels follow the
+    two components. *)
 
 Definition D_c3c4 : dataset := {|
   ds_graph  := g_c3c4;
@@ -602,27 +541,6 @@ Proof. reflexivity. Qed.
 
 Lemma D_c3c4_wf : wf_dataset D_c3c4.
 Proof. apply wf_datasetb_iff. reflexivity. Qed.
-
-Lemma c3c4_degree : forall i, i < num_vertices g_c3c4 -> degree g_c3c4 i = 2.
-Proof.
-  intros i Hi. cbn in Hi.
-  do 7 (destruct i as [| i]; [reflexivity |]). lia.
-Qed.
-
-(** 0 (triangle) and 3 (4-cycle) are CR-similar in every round. *)
-Lemma ex_c3c4_cr : forall k, CR g_c3c4 k 0 3.
-Proof.
-  intros k. apply CR_regular; [| cbn; lia | cbn; lia].
-  intros i j Hi Hj. now rewrite (c3c4_degree i Hi), (c3c4_degree j Hj).
-Qed.
-
-(** 0 lies on a triangle, 3 does not, so they are not automorphic. *)
-Lemma ex_c3c4_not_aut : ~ Aut g_c3c4 0 3.
-Proof.
-  intros H. apply Aut_in_triangle in H; [| cbn; lia].
-  assert (H0 : in_triangle g_c3c4 0) by (apply in_triangleb_iff; reflexivity).
-  apply H, in_triangleb_iff in H0. discriminate.
-Qed.
 
 (** The label is 0 exactly on the triangle. *)
 Lemma c3c4_label_triangle : forall i, i < num_vertices (ds_graph D_c3c4) ->
@@ -676,9 +594,6 @@ Proof. vm_compute. reflexivity. Qed.
 Example ex_c3c4_cr_inf : check_cr_inf D_c3c4 = Unfair 0 3.
 Proof. vm_compute. reflexivity. Qed.
 
-Example ex_c3c4_CR_inf : CR_inf g_c3c4 0 3.
-Proof. apply cr_run_inf_iff; [cbn; lia | cbn; lia | reflexivity]. Qed.
-
 (** Nor is the dataset fair for the stable colouring. *)
 Example ex_c3c4_CR_inf_unfair : ~ fair_ds D_c3c4 (CR_inf g_c3c4).
 Proof.
@@ -715,16 +630,8 @@ Proof.
       intuition congruence.
 Qed.
 
-(** (a) Equality vs. same neighbours: two leaves of a star. *)
-Definition g_star : graph := {|
-  dim := 0; vertex_attrs := [[]; []; []; []];
-  edges := [(0, 1); (0, 2); (0, 3)]
-|}.
-
+(** (a) Equality vs. same neighbours: two leaves of [g_star]. *)
 Definition D_star : dataset := {| ds_graph := g_star; ds_labels := [0; 0; 1; 0] |}.
-
-Example star_same_nbrs_1_2 : same_nbrs g_star 1 2 /\ 1 <> 2.
-Proof. split; [apply same_nbrsb_iff; reflexivity | discriminate]. Qed.
 
 Example D_star_fair_eq : wf_dataset D_star /\ fair_ds D_star (@eq nat).
 Proof. split; [apply wf_datasetb_iff; reflexivity | intros i j _ _ ->; reflexivity]. Qed.
@@ -732,42 +639,13 @@ Proof. split; [apply wf_datasetb_iff; reflexivity | intros i j _ _ ->; reflexivi
 Example D_star_unfair_same_nbrs : ~ fair_ds D_star (same_nbrs g_star).
 Proof.
   intros H. specialize (H 1 2 ltac:(cbn; lia) ltac:(cbn; lia)
-                          (proj1 star_same_nbrs_1_2)).
+                          star_same_nbrs_1_2).
   discriminate.
 Qed.
 
-(** (b) Same neighbours vs. [Aut]: adjacent vertices 0 and 1 of a
-    4-cycle. *)
-Definition g_c4 : graph := {|
-  dim := 0; vertex_attrs := [[]; []; []; []];
-  edges := [(0, 1); (1, 2); (2, 3); (3, 0)]
-|}.
-
+(** (b) Same neighbours vs. [Aut]: adjacent vertices 0 and 1 of
+    [g_c4]. *)
 Definition D_c4 : dataset := {| ds_graph := g_c4; ds_labels := [0; 1; 0; 1] |}.
-
-(** The rotation by one step. *)
-Definition rot4 (v : nat) : nat :=
-  match v with 0 => 1 | 1 => 2 | 2 => 3 | 3 => 0 | _ => v end.
-
-Lemma c4_rot4_automorphism : is_automorphism g_c4 rot4.
-Proof.
-  repeat split.
-  - intros i Hi. cbn in *. do 4 (destruct i as [| i]; [cbn; lia |]). lia.
-  - intros i j Hi Hj E. cbn in Hi, Hj.
-    do 4 (destruct i as [| i]; [do 4 (destruct j as [| j]; [cbn in E; congruence |]); lia |]).
-    lia.
-  - intros j Hj. cbn in Hj. exists (match j with 0 => 3 | S j' => j' end).
-    do 4 (destruct j as [| j]; [split; [cbn; lia | reflexivity] |]). lia.
-  - intros i j Hi Hj. cbn in Hi, Hj.
-    do 4 (destruct i as [| i]; [do 4 (destruct j as [| j]; [reflexivity |]); lia |]).
-    lia.
-Qed.
-
-Example c4_Aut_0_1 : Aut g_c4 0 1.
-Proof. exists rot4. split; [exact c4_rot4_automorphism | reflexivity]. Qed.
-
-Example c4_not_same_nbrs_0_1 : ~ same_nbrs g_c4 0 1.
-Proof. intros H. apply same_nbrsb_iff in H. vm_compute in H. discriminate. Qed.
 
 Example D_c4_fair_same_nbrs : wf_dataset D_c4 /\ fair_ds D_c4 (same_nbrs g_c4).
 Proof.

@@ -8,7 +8,7 @@
       the closure of the other;
     - The structural chain: same neighbours, automorphisms, the stable
       colouring and the rounds of colour refinement, each inside the
-      next, every round strict, and what a pass of the stable check
+      next, every step strict, and what a pass of the stable check
       proves about automorphisms;
     - Attribute-based against structural notions: with only the
       attributes varied on a fixed graph, neither kind of fairness
@@ -295,6 +295,12 @@ Lemma rel_dec_within : forall n d eps, rel_dec n (within d eps).
 Proof.
   intros n d eps. exists (fun i j => d i j <=? eps).
   intros i j _ _. unfold within. apply Nat.leb_le.
+Qed.
+
+Lemma rel_dec_CR : forall n g k, rel_dec n (CR g k).
+Proof.
+  intros n g k. exists (same_colourb g (fun _ => []) k).
+  intros i j _ _. apply same_colourb_iff.
 Qed.
 
 (* ================================================================= *)
@@ -588,6 +594,226 @@ Proof.
   rewrite num_vertices_path. repeat split; try lia.
   - apply path_CR_inner; lia.
   - intros H. apply path_CR_depth in H; lia.
+Qed.
+
+(* ================================================================= *)
+(** ** Same neighbours: two leaves of a star
+
+    The star with centre 0 and leaves 1, 2, 3. *)
+
+Definition g_star : graph := {|
+  dim := 0; vertex_attrs := [[]; []; []; []];
+  edges := [(0, 1); (0, 2); (0, 3)]
+|}.
+
+Lemma star_same_nbrs_1_2 : same_nbrs g_star 1 2.
+Proof.
+  intros v Hv. cbn in Hv.
+  do 4 (destruct v as [| v]; [cbn; intuition discriminate |]). lia.
+Qed.
+
+(** The centre has degree 3, a leaf degree 1, so they differ after
+    one round. *)
+Lemma star_not_CR_1_0_1 : ~ CR g_star 1 0 1.
+Proof. intros H. apply CR_1_degree in H. vm_compute in H. discriminate. Qed.
+
+(* ================================================================= *)
+(** ** Automorphisms: two adjacent vertices of a 4-cycle *)
+
+Definition g_c4 : graph := {|
+  dim := 0; vertex_attrs := [[]; []; []; []];
+  edges := [(0, 1); (1, 2); (2, 3); (3, 0)]
+|}.
+
+(** The rotation by one step. *)
+Definition rot4 (v : nat) : nat :=
+  match v with 0 => 1 | 1 => 2 | 2 => 3 | 3 => 0 | _ => v end.
+
+Lemma c4_rot4_automorphism : is_automorphism g_c4 rot4.
+Proof.
+  repeat split.
+  - intros i Hi. cbn in *. do 4 (destruct i as [| i]; [cbn; lia |]). lia.
+  - intros i j Hi Hj E. cbn in Hi, Hj.
+    do 4 (destruct i as [| i]; [do 4 (destruct j as [| j]; [cbn in E; congruence |]); lia |]).
+    lia.
+  - intros j Hj. cbn in Hj. exists (match j with 0 => 3 | S j' => j' end).
+    do 4 (destruct j as [| j]; [split; [cbn; lia | reflexivity] |]). lia.
+  - intros i j Hi Hj. cbn in Hi, Hj.
+    do 4 (destruct i as [| i]; [do 4 (destruct j as [| j]; [reflexivity |]); lia |]).
+    lia.
+Qed.
+
+Lemma c4_Aut_0_1 : Aut g_c4 0 1.
+Proof. exists rot4. split; [exact c4_rot4_automorphism | reflexivity]. Qed.
+
+(** 3 is a neighbour of 0, not of 1. *)
+Lemma c4_not_same_nbrs_0_1 : ~ same_nbrs g_c4 0 1.
+Proof.
+  intros H. assert (H3 : adj g_c4 0 3 = true /\ 3 <> 1) by (split; [reflexivity | lia]).
+  apply (H 3 ltac:(cbn; lia)) in H3 as [E _]. discriminate.
+Qed.
+
+(* ================================================================= *)
+(** ** The stable colouring: a triangle and a 4-cycle
+
+    Seven vertices, all attributes [[0]]. A triangle 0-1-2 and,
+    disconnected from it, a 4-cycle 3-4-5-6. Every vertex has degree
+    2, so all pairs are CR-similar in every round; but no automorphism
+    maps the triangle to the 4-cycle.
+
+<<
+      0         3---4
+     / \        |   |
+    1---2       6---5
+>>
+*)
+
+Definition g_c3c4 : graph := {|
+  dim   := 1;
+  vertex_attrs := [[0]; [0]; [0]; [0]; [0]; [0]; [0]];
+  edges := [(0, 1); (1, 2); (2, 0); (3, 4); (4, 5); (5, 6); (6, 3)]
+|}.
+
+(** [u] lies on a triangle. *)
+Definition in_triangle (g : graph) (u : nat) : Prop :=
+  exists a b, a < num_vertices g /\ b < num_vertices g /\
+    adj g u a = true /\ adj g a b = true /\ adj g b u = true.
+
+Definition in_triangleb (g : graph) (u : nat) : bool :=
+  let vs := seq 0 (num_vertices g) in
+  existsb (fun a => existsb (fun b => adj g u a && adj g a b && adj g b u) vs) vs.
+
+Lemma in_triangleb_iff : forall g u, in_triangleb g u = true <-> in_triangle g u.
+Proof.
+  intros g u. unfold in_triangleb, in_triangle. rewrite existsb_exists. split.
+  - intros (a & Ha & H). apply existsb_exists in H as (b & Hb & H).
+    apply in_seq in Ha, Hb. rewrite !andb_true_iff in H.
+    exists a, b. repeat split; try lia; tauto.
+  - intros (a & b & Ha & Hb & H1 & H2 & H3). exists a.
+    split; [apply in_seq; lia |]. apply existsb_exists. exists b.
+    split; [apply in_seq; lia |]. now rewrite H1, H2, H3.
+Qed.
+
+Lemma in_triangleb_spec : forall g u, reflect (in_triangle g u) (in_triangleb g u).
+Proof. intros g u. apply iff_reflect. symmetry. apply in_triangleb_iff. Qed.
+
+Lemma aut_in_triangle : forall g phi u,
+  is_automorphism g phi -> u < num_vertices g ->
+  in_triangle g u -> in_triangle g (phi u).
+Proof.
+  intros g phi u (Hr & _ & _ & Ha) Hu (a & b & Ha' & Hb & H1 & H2 & H3).
+  exists (phi a), (phi b). repeat split; auto; now rewrite Ha.
+Qed.
+
+(** Automorphic vertices are both on a triangle or both not. *)
+Lemma Aut_in_triangle : forall g i j,
+  i < num_vertices g -> Aut g i j -> (in_triangle g i <-> in_triangle g j).
+Proof.
+  intros g i j Hi H. pose proof (Aut_bounded g i j Hi H) as Hj.
+  pose proof (Aut_sym g i j Hi Hj H) as H'.
+  destruct H as (phi & Haut & <-).
+  destruct H' as (psi & Haut' & Epsi).
+  split; intros Ht.
+  - now apply aut_in_triangle.
+  - rewrite <- Epsi. now apply aut_in_triangle.
+Qed.
+
+Lemma c3c4_degree : forall i, i < num_vertices g_c3c4 -> degree g_c3c4 i = 2.
+Proof.
+  intros i Hi. cbn in Hi.
+  do 7 (destruct i as [| i]; [reflexivity |]). lia.
+Qed.
+
+(** 0 (triangle) and 3 (4-cycle) are CR-similar in every round. *)
+Lemma ex_c3c4_cr : forall k, CR g_c3c4 k 0 3.
+Proof.
+  intros k. apply CR_regular; [| cbn; lia | cbn; lia].
+  intros i j Hi Hj. now rewrite (c3c4_degree i Hi), (c3c4_degree j Hj).
+Qed.
+
+Lemma ex_c3c4_CR_inf : CR_inf g_c3c4 0 3.
+Proof. exists (num_vertices g_c3c4). split; [apply stable_at_n | apply ex_c3c4_cr]. Qed.
+
+(** 0 lies on a triangle, 3 does not, so they are not automorphic. *)
+Lemma ex_c3c4_not_aut : ~ Aut g_c3c4 0 3.
+Proof.
+  intros H. apply Aut_in_triangle in H; [| cbn; lia].
+  assert (H0 : in_triangle g_c3c4 0) by (apply in_triangleb_iff; reflexivity).
+  apply H, in_triangleb_iff in H0. discriminate.
+Qed.
+
+
+(* ================================================================= *)
+(** ** Every step of the chain is strict *)
+
+Lemma same_nbrs_strict : exists g i j,
+  i < num_vertices g /\ j < num_vertices g /\ same_nbrs g i j /\ i <> j.
+Proof.
+  exists g_star, 1, 2.
+  refine (conj _ (conj _ (conj star_same_nbrs_1_2 _))); cbn; lia.
+Qed.
+
+Lemma Aut_strict : exists g i j,
+  i < num_vertices g /\ j < num_vertices g /\ Aut g i j /\ ~ same_nbrs g i j.
+Proof.
+  exists g_c4, 0, 1.
+  refine (conj _ (conj _ (conj c4_Aut_0_1 c4_not_same_nbrs_0_1))); cbn; lia.
+Qed.
+
+Lemma CR_inf_strict : exists g i j,
+  i < num_vertices g /\ j < num_vertices g /\ CR_inf g i j /\ ~ Aut g i j.
+Proof.
+  exists g_c3c4, 0, 3.
+  refine (conj _ (conj _ (conj ex_c3c4_CR_inf ex_c3c4_not_aut))); cbn; lia.
+Qed.
+
+Lemma CR_S_strict : forall k, exists g i j,
+  i < num_vertices g /\ j < num_vertices g /\ CR g (S k) i j /\ ~ CR_inf g i j.
+Proof.
+  intros k. destruct (CR_rounds_strict (S k)) as (g & i & j & Hi & Hj & H1 & H2).
+  exists g, i, j. refine (conj Hi (conj Hj (conj H1 _))).
+  intros H. apply H2. now apply (CR_inf_sub_CR g (S (S k))).
+Qed.
+
+Lemma CR_0_strict : forall k, 1 <= k -> exists g i j,
+  i < num_vertices g /\ j < num_vertices g /\ CR g 0 i j /\ ~ CR g k i j.
+Proof.
+  intros k Hk. exists g_star, 0, 1.
+  refine (conj _ (conj _ (conj (CR_0 _ _ _) _))); [cbn; lia | cbn; lia |].
+  intros H. apply star_not_CR_1_0_1.
+  apply (CR_refines_le g_star 1 k Hk); [cbn; lia | cbn; lia | exact H].
+Qed.
+
+(** Each inclusion of [structural_chain] is strict: a pair related by
+    the larger relation and not by the smaller one. *)
+Theorem structural_chain_strict : forall k,
+  (exists g i j, i < num_vertices g /\ j < num_vertices g /\
+     same_nbrs g i j /\ i <> j) /\
+  (exists g i j, i < num_vertices g /\ j < num_vertices g /\
+     Aut g i j /\ ~ same_nbrs g i j) /\
+  (exists g i j, i < num_vertices g /\ j < num_vertices g /\
+     CR_inf g i j /\ ~ Aut g i j) /\
+  (exists g i j, i < num_vertices g /\ j < num_vertices g /\
+     CR g (S k) i j /\ ~ CR_inf g i j) /\
+  (exists g i j, i < num_vertices g /\ j < num_vertices g /\
+     CR g k i j /\ ~ CR g (S k) i j) /\
+  (1 <= k -> exists g i j, i < num_vertices g /\ j < num_vertices g /\
+     CR g 0 i j /\ ~ CR g k i j).
+Proof.
+  intros k. exact (conj same_nbrs_strict (conj Aut_strict (conj CR_inf_strict
+    (conj (CR_S_strict k) (conj (CR_rounds_strict k) (CR_0_strict k)))))).
+Qed.
+
+(** For every round some labelling is fair after one more round and
+    not after this one. *)
+Corollary CR_rounds_strict_fair : forall k, exists g l,
+  fair (num_vertices g) l (CR g (S k)) /\ ~ fair (num_vertices g) l (CR g k).
+Proof.
+  intros k. destruct (CR_rounds_strict k) as (g & i & j & Hi & Hj & H1 & H2).
+  assert (Hc : ~ eq_closure (num_vertices g) (CR g (S k)) i j).
+  { intros H. apply H2. now apply (eq_closure_equiv _ _ i j (CR_equiv g (S k))). }
+  destruct (fair_separation _ _ _ i j (rel_dec_CR _ g (S k)) Hi Hj H1 Hc) as (l & Hl).
+  now exists g, l.
 Qed.
 
 (* ================================================================= *)

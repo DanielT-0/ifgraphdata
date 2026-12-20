@@ -155,8 +155,14 @@ Print Assumptions CR_inf_sub_CR.
 Check structural_chain.
 Print Assumptions structural_chain.
 
+Check structural_chain_strict.
+Print Assumptions structural_chain_strict.
+
 Check CR_rounds_strict.
 Print Assumptions CR_rounds_strict.
+
+Check CR_rounds_strict_fair.
+Print Assumptions CR_rounds_strict_fair.
 
 Check check_cr_inf_proves_Aut_fair.
 Print Assumptions check_cr_inf_proves_Aut_fair.

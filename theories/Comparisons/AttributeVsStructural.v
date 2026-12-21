@@ -1,6 +1,6 @@
 (** * AttributeVsStructural
 
-    Attribute-based against structural notions. Part B has two parts:
+    Attribute-based against structural notions, in two parts:
     - Attribute-based against structural notions: with only the
       attributes varied on a fixed graph, neither kind of fairness
       implies the other;
@@ -8,39 +8,15 @@
       old vertices; under colour refinement adding a vertex can turn
       fair into unfair and back.
 
-    Part A holds the trusted definitions that the statements of this
-    file use and that no earlier file defines:
-    - graphs that differ in their attributes: [only_attrs_differ].
-    Part B is proved. *)
+    The statements use only definitions of earlier files, so this file
+    has no trusted part: nothing here is trusted. *)
 
 From Stdlib Require Import Arith List Lia.
 Import ListNotations.
-From IFGraphData.Core Require Import Graph Similarity Fairness.
+From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
 From IFGraphData.AttributeNotions Require Import Attribute.
-From IFGraphData.StructuralNotions Require Import Structural.
+From IFGraphData.StructuralNotions Require Import Structural CRLists CRSpec CRAlgorithm CRAlgorithmProof.
 From IFGraphData.Comparisons Require Import Closure.
-
-(* ================================================================= *)
-(* ================================================================= *)
-(** * Part A: trusted definitions *)
-
-(* ================================================================= *)
-(** ** Graphs that differ in their attributes *)
-
-(** Inputs: [g], [g']: graphs. Only the attributes differ: [g'] has the
-    same edges, vertices and dimension as [g], and is well-formed. *)
-Definition only_attrs_differ (g g' : graph) : Prop :=
-  edges g' = edges g /\ num_vertices g' = num_vertices g /\ dim g' = dim g /\
-  wf_graph g'.
-
-(* ================================================================= *)
-(* ================================================================= *)
-(** * Part B: proved (nothing below is trusted) *)
-
-(* Imported only after Part A: an untrusted file in scope while the
-   trusted definitions are read could shadow a name or a notation. *)
-From IFGraphData.Core Require Import Checker.
-From IFGraphData.StructuralNotions Require Import CRLists CRSpec CRAlgorithm CRAlgorithmProof.
 
 (* ================================================================= *)
 (* ================================================================= *)
@@ -58,29 +34,25 @@ Lemma map_const_repeat : forall (A B : Type) (b : B) (l : list A),
   map (fun _ => b) l = repeat b (length l).
 Proof. intros A B b l. induction l as [| a l IH]; simpl; [reflexivity | now rewrite IH]. Qed.
 
-(** The structural distance does not change with the attributes. *)
-Lemma struct_dist_same_edges : forall s g g',
-  only_attrs_differ g g' -> struct_dist s g' = struct_dist s g.
-Proof.
-  intros s g g' (He & Hn & _ & _). unfold struct_dist, drop_attrs.
-  rewrite He, !map_const_repeat. unfold num_vertices in Hn. now rewrite Hn.
-Qed.
-
 (** [g] with the attribute vector [a v] at each vertex [v]. *)
 Definition with_attrs (g : graph) (a : nat -> list nat) : graph :=
   {| dim := dim g; vertex_attrs := map a (seq 0 (num_vertices g)); edges := edges g |}.
 
-Lemma with_attrs_only_attrs_differ : forall g a,
+(** [with_attrs g a] differs from [g] only in its attributes. *)
+Lemma with_attrs_spec : forall g a,
   wf_graph g -> (forall v, v < num_vertices g -> length (a v) = dim g) ->
-  only_attrs_differ g (with_attrs g a).
+  drop_attrs (with_attrs g a) = drop_attrs g /\ wf_graph (with_attrs g a).
 Proof.
   intros g a [_ Hb] Ha.
   assert (Hn : num_vertices (with_attrs g a) = num_vertices g)
     by (unfold with_attrs, num_vertices; simpl; now rewrite length_map, length_seq).
-  refine (conj eq_refl (conj Hn (conj eq_refl _))). split.
-  - intros v Hv. simpl in Hv. apply in_map_iff in Hv as (u & <- & Hu).
-    apply in_seq in Hu. apply Ha. lia.
-  - intros i j Hij. rewrite Hn. now apply Hb.
+  split.
+  - unfold drop_attrs, with_attrs. simpl. rewrite !map_const_repeat, length_map, length_seq.
+    reflexivity.
+  - split.
+    + intros v Hv. simpl in Hv. apply in_map_iff in Hv as (u & <- & Hu).
+      apply in_seq in Hu. apply Ha. lia.
+    + intros i j Hij. rewrite Hn. now apply Hb.
 Qed.
 
 Lemma attr_with_attrs : forall g a v,
@@ -99,14 +71,13 @@ Theorem struct_not_implies_attr : forall s f g es ea x i j,
   wf_graph g -> length x = dim g -> f x x <= ea ->
   i < num_vertices g -> j < num_vertices g ->
   ~ eq_closure (num_vertices g) (within (struct_dist s g) es) i j ->
-  exists g' l, only_attrs_differ g g' /\
+  exists g' l, drop_attrs g' = drop_attrs g /\ wf_graph g' /\
     fair (num_vertices g) l (within (struct_dist s g') es) /\
     ~ fair (num_vertices g) l (within (attr_dist f g') ea).
 Proof.
   intros s f g es ea x i j Hwf Hx Hf Hi Hj Hnot.
-  assert (Hg' : only_attrs_differ g (with_attrs g (fun _ => x)))
-    by (apply with_attrs_only_attrs_differ; auto).
-  rewrite <- (struct_dist_same_edges s g _ Hg') in Hnot.
+  destruct (with_attrs_spec g (fun _ => x) Hwf (fun _ _ => Hx)) as [Hd Hg'].
+  unfold struct_dist in Hnot. rewrite <- Hd in Hnot.
   assert (Hij : within (attr_dist f (with_attrs g (fun _ => x))) ea i j)
     by (unfold within, attr_dist; rewrite !attr_with_attrs by assumption; exact Hf).
   destruct (fair_separation _ _ _ i j (rel_dec_within _ _ _) Hi Hj Hij Hnot) as (l & Hl).
@@ -123,21 +94,21 @@ Theorem attr_not_implies_struct : forall s f g es ea x y i j,
   ea < f x y -> ea < f y x ->
   i < num_vertices g -> j < num_vertices g -> i <> j ->
   within (struct_dist s g) es i j ->
-  exists g' l, only_attrs_differ g g' /\
+  exists g' l, drop_attrs g' = drop_attrs g /\ wf_graph g' /\
     fair (num_vertices g) l (within (attr_dist f g') ea) /\
     ~ fair (num_vertices g) l (within (struct_dist s g') es).
 Proof.
   intros s f g es ea x y i j Hwf Hx Hy Hxy Hyx Hi Hj Hij Hs.
   set (a := fun v => if v =? i then y else x).
-  assert (Hg' : only_attrs_differ g (with_attrs g a)).
-  { apply with_attrs_only_attrs_differ; [exact Hwf |].
+  assert (Hg' : drop_attrs (with_attrs g a) = drop_attrs g /\ wf_graph (with_attrs g a)).
+  { apply with_attrs_spec; [exact Hwf |].
     intros v _. unfold a. now destruct (v =? i). }
   exists (with_attrs g a), (fun v => if v =? i then 1 else 0).
-  split; [exact Hg' | split].
+  split; [exact (proj1 Hg') | split; [exact (proj2 Hg') | split]].
   - intros u v Hu Hv H. unfold within, attr_dist in H.
     rewrite !attr_with_attrs in H by assumption. unfold a in H.
     destruct (u =? i), (v =? i); try reflexivity; lia.
-  - rewrite (struct_dist_same_edges s g _ Hg'). intros H.
+  - unfold struct_dist. rewrite (proj1 Hg'). intros H.
     specialize (H i j Hi Hj Hs). cbv beta in H.
     rewrite Nat.eqb_refl, (proj2 (Nat.eqb_neq j i) (not_eq_sym Hij)) in H.
     discriminate.

@@ -146,6 +146,12 @@ Print Assumptions CR_0.
 Check CR_refines_le.
 Print Assumptions CR_refines_le.
 
+Check stable_at_succ.
+Print Assumptions stable_at_succ.
+
+Check stable_at_le.
+Print Assumptions stable_at_le.
+
 Check CR_inf_sub_CR.
 Print Assumptions CR_inf_sub_CR.
 

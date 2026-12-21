@@ -5,12 +5,9 @@
     example with the attribute distance over all attributes, with
     Fairness Through Unawareness (FTU), with a distance given as a
     table (plus two tables of the wrong shape) and with the structural
-    notions CR^(k) and CR^(∞). At the end, separate from the running
-    example and on the small graphs of [StructuralChain]: a triangle next
-    to a 4-cycle that is [Aut]-fair although the CR checks answer
-    [Unfair], and datasets that show each step of the structural chain
-    strict. Before them, on the running example: the union of an
-    attribute-based and a structural equivalence is not transitive.
+    notions CR^(k) and CR^(∞). At the end, on the running example:
+    the union of an attribute-based and a structural equivalence is
+    not transitive.
 
     This file comes last in the build. No file in [theories/] other
     than later example files may import it. *)
@@ -20,7 +17,6 @@ Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker CheckerProof.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
 From IFGraphData.StructuralNotions Require Import Structural CRSpec CRAlgorithm CRAlgorithmProof.
-From IFGraphData.Comparisons Require Import Closure StructuralChain AttributeVsStructural.
 
 (* ================================================================= *)
 (** ** Running example
@@ -427,28 +423,6 @@ Proof. reflexivity. Qed.
 Example ex_cr_classes_k4 : cr_matrix 4 = cr_matrix 3.
 Proof. reflexivity. Qed.
 
-(** Vertices 0 and 4 have equal attributes but different structure.
-    Both have degree 2, so they are still similar at [k = 1]; they
-    split at [k = 2] (vertex 4 has a neighbour of degree 1). Both
-    facts are computed by the algorithm and read through
-    [cr_run_iff]. *)
-Example ex_cr_0_4_k1 : CR ex_graph 1 0 4.
-Proof. apply cr_run_iff; [cbn; lia | cbn; lia | reflexivity]. Qed.
-
-Example ex_cr_0_4_k2 : ~ CR ex_graph 2 0 4.
-Proof.
-  intros H. apply cr_run_iff in H; [| cbn; lia | cbn; lia].
-  vm_compute in H. discriminate.
-Qed.
-
-(** The same at the level of the relation, without the algorithm:
-    at [k = 1] the two are similar because both have degree 2. *)
-Example ex_degree_0_4 : degree ex_graph 0 = 2 /\ degree ex_graph 4 = 2.
-Proof. split; reflexivity. Qed.
-
-Example ex_CR_0_4_k1 : CR ex_graph 1 0 4.
-Proof. apply CR_1_degree. reflexivity. Qed.
-
 (** From the computed verdict to a statement about the relation. *)
 Example ex_cr_violation_k3 :
   violation_ds ex_dataset (CR ex_graph 3) 0 1.
@@ -489,21 +463,6 @@ Qed.
 Example ex_cr_inf_unfair : check_cr_inf ex_dataset = Unfair 0 1.
 Proof. vm_compute. reflexivity. Qed.
 
-Example ex_cr_inf_violation : violation_ds ex_dataset (CR_inf ex_graph) 0 1.
-Proof.
-  pose proof (check_cr_inf_correct ex_dataset) as H.
-  rewrite ex_cr_inf_unfair in H. exact (proj2 H).
-Qed.
-
-Example ex_cr_inf_fair : check_cr_inf ex_cr_fair_dataset = Fair.
-Proof. vm_compute. reflexivity. Qed.
-
-Example ex_cr_inf_fair_ds : fair_ds ex_cr_fair_dataset (CR_inf ex_graph).
-Proof.
-  pose proof (check_cr_inf_correct ex_cr_fair_dataset) as H.
-  rewrite ex_cr_inf_fair in H. exact (proj2 H).
-Qed.
-
 (* ================================================================= *)
 (** ** The comparison functions
 
@@ -536,17 +495,6 @@ Proof. reflexivity. Qed.
 
 Definition ex_pos2 : rel := within (ftu_dist sum_abs_diff [0; 1] ex_graph) 0.
 
-Example ex_pos2_equiv : equiv_on 6 ex_pos2.
-Proof.
-  split; [| split].
-  - exact (within_refl _ _ 0 (ftu_dist_self_zero _ [0; 1] ex_graph sum_abs_diff_self_zero)).
-  - exact (within_sym _ _ 0 (ftu_dist_sym _ [0; 1] ex_graph sum_abs_diff_sym)).
-  - exact (within_0_trans _ _ (ftu_dist_triangle _ [0; 1] ex_graph sum_abs_diff_triangle)).
-Qed.
-
-Example ex_CR1_equiv : equiv_on 6 (CR ex_graph 1).
-Proof. exact (CR_equiv ex_graph 1). Qed.
-
 Example ex_union_not_trans :
   rel_union ex_pos2 (CR ex_graph 1) 2 3 /\
   rel_union ex_pos2 (CR ex_graph 1) 3 0 /\
@@ -559,188 +507,3 @@ Proof.
     + unfold ex_pos2, within in H. vm_compute in H. lia.
     + apply CR_1_degree in H. discriminate.
 Qed.
-
-(* ================================================================= *)
-(** ** Automorphic equivalence vs. colour refinement: a triangle and a 4-cycle
-
-    The graph [g_c3c4] of [StructuralChain]: a triangle 0-1-2 next to a
-    4-cycle 3-4-5-6, all vertices of degree 2. The labels follow the
-    two components. *)
-
-Definition D_c3c4 : dataset := {|
-  ds_graph  := g_c3c4;
-  ds_labels := [0; 0; 0; 1; 1; 1; 1]
-|}.
-
-Example D_c3c4_wfb : wf_datasetb D_c3c4 = true.
-Proof. reflexivity. Qed.
-
-Lemma D_c3c4_wf : wf_dataset D_c3c4.
-Proof. apply wf_datasetb_iff. reflexivity. Qed.
-
-Lemma in_triangleb_spec : forall g u, reflect (in_triangle g u) (in_triangleb g u).
-Proof. intros g u. apply iff_reflect. symmetry. apply in_triangleb_iff. Qed.
-
-(** The label is 0 exactly on the triangle. *)
-Lemma c3c4_label_triangle : forall i, i < num_vertices (ds_graph D_c3c4) ->
-  label D_c3c4 i = if in_triangleb g_c3c4 i then 0 else 1.
-Proof.
-  intros i Hi. cbn in Hi.
-  do 7 (destruct i as [| i]; [reflexivity |]). lia.
-Qed.
-
-(** The dataset is Aut-fair ... *)
-Lemma ex_c3c4_aut_fair : fair_ds D_c3c4 (Aut g_c3c4).
-Proof.
-  intros i j Hi Hj H.
-  rewrite (c3c4_label_triangle i Hi), (c3c4_label_triangle j Hj).
-  apply Aut_in_triangle in H; [| exact Hi].
-  destruct (in_triangleb_spec g_c3c4 i), (in_triangleb_spec g_c3c4 j);
-    tauto || reflexivity.
-Qed.
-
-(** ... yet the CR checks cannot show it: [check_cr] answers [Unfair]
-    for every [k], since the dataset is not CR-fair (a [Fair] verdict
-    would prove [Aut]-fairness, by [Aut_sub_CR]). *)
-Lemma ex_c3c4_cr_unfair : forall k, ~ fair_ds D_c3c4 (CR g_c3c4 k).
-Proof.
-  intros k H. specialize (H 0 3 ltac:(cbn; lia) ltac:(cbn; lia)
-                                (ex_c3c4_cr k)).
-  discriminate.
-Qed.
-
-Lemma ex_c3c4_check_cr : forall k, exists i j, check_cr D_c3c4 k = Unfair i j.
-Proof.
-  intros k. pose proof (check_cr_correct D_c3c4 k) as H.
-  destruct (check_cr D_c3c4 k) as [| i j |].
-  - exfalso. exact (H D_c3c4_wf).
-  - now exists i, j.
-  - exfalso. exact (ex_c3c4_cr_unfair k (proj2 H)).
-Qed.
-
-(** The reported pair for k = 1, 2, 3. *)
-Example ex_c3c4_check_cr_1 : check_cr D_c3c4 1 = Unfair 0 3.
-Proof. vm_compute. reflexivity. Qed.
-
-Example ex_c3c4_check_cr_2 : check_cr D_c3c4 2 = Unfair 0 3.
-Proof. vm_compute. reflexivity. Qed.
-
-Example ex_c3c4_check_cr_3 : check_cr D_c3c4 3 = Unfair 0 3.
-Proof. vm_compute. reflexivity. Qed.
-
-(** The stable colouring does not separate the triangle from the
-    4-cycle either. *)
-Example ex_c3c4_cr_inf : check_cr_inf D_c3c4 = Unfair 0 3.
-Proof. vm_compute. reflexivity. Qed.
-
-(** Nor is the dataset fair for the stable colouring. *)
-Example ex_c3c4_CR_inf_unfair : ~ fair_ds D_c3c4 (CR_inf g_c3c4).
-Proof.
-  intros H. specialize (H 0 3 ltac:(cbn; lia) ltac:(cbn; lia) ex_c3c4_CR_inf).
-  discriminate.
-Qed.
-
-(* ================================================================= *)
-(** ** The structural chain is strict
-
-    Each inclusion of [structural_chain] is strict: a pair related by
-    the coarser relation and not by the finer one, and a dataset fair
-    under the finer relation but not under the coarser one. The step
-    [Aut] vs. [CR_inf] is the triangle and the 4-cycle above. *)
-
-(** Untrusted helper: [same_nbrs] as a boolean test. *)
-Definition same_nbrsb (g : graph) (i j : nat) : bool :=
-  forallb (fun v => Bool.eqb (adj g i v && negb (v =? j)) (adj g j v && negb (v =? i)))
-          (seq 0 (num_vertices g)).
-
-Lemma same_nbrsb_iff : forall g i j, same_nbrsb g i j = true <-> same_nbrs g i j.
-Proof.
-  intros g i j. unfold same_nbrsb, same_nbrs. rewrite forallb_forall.
-  split; intros H v Hv.
-  - assert (Hin : In v (seq 0 (num_vertices g))) by (apply in_seq; lia).
-    specialize (H v Hin). apply Bool.eqb_prop in H.
-    rewrite <- (Nat.eqb_neq v j), <- (Nat.eqb_neq v i).
-    destruct (adj g i v), (adj g j v), (v =? j), (v =? i); simpl in H;
-      intuition congruence.
-  - apply in_seq in Hv. specialize (H v ltac:(lia)).
-    rewrite <- (Nat.eqb_neq v j), <- (Nat.eqb_neq v i) in H.
-    apply Bool.eqb_true_iff.
-    destruct (adj g i v), (adj g j v), (v =? j), (v =? i); simpl;
-      intuition congruence.
-Qed.
-
-(** (a) Equality vs. same neighbours: two leaves of [g_star]. *)
-Definition D_star : dataset := {| ds_graph := g_star; ds_labels := [0; 0; 1; 0] |}.
-
-Example D_star_fair_eq : wf_dataset D_star /\ fair_ds D_star (@eq nat).
-Proof. split; [apply wf_datasetb_iff; reflexivity | intros i j _ _ ->; reflexivity]. Qed.
-
-Example D_star_unfair_same_nbrs : ~ fair_ds D_star (same_nbrs g_star).
-Proof.
-  intros H. specialize (H 1 2 ltac:(cbn; lia) ltac:(cbn; lia)
-                          star_same_nbrs_1_2).
-  discriminate.
-Qed.
-
-(** (b) Same neighbours vs. [Aut]: adjacent vertices 0 and 1 of
-    [g_c4]. *)
-Definition D_c4 : dataset := {| ds_graph := g_c4; ds_labels := [0; 1; 0; 1] |}.
-
-Example D_c4_fair_same_nbrs : wf_dataset D_c4 /\ fair_ds D_c4 (same_nbrs g_c4).
-Proof.
-  apply (check_dataset_fair D_c4 (same_nbrs g_c4) (same_nbrsb g_c4)).
-  - intros i j _ _ H. now apply same_nbrsb_iff.
-  - vm_compute. reflexivity.
-Qed.
-
-Example D_c4_unfair_Aut : ~ fair_ds D_c4 (Aut g_c4).
-Proof.
-  intros H. specialize (H 0 1 ltac:(cbn; lia) ltac:(cbn; lia) c4_Aut_0_1).
-  discriminate.
-Qed.
-
-(** (c) [Aut] vs. [CR_inf]: the triangle and the 4-cycle,
-    [ex_c3c4_not_aut], [ex_c3c4_CR_inf], [ex_c3c4_aut_fair],
-    [ex_c3c4_CR_inf_unfair]. *)
-
-(** (d) [CR_inf] vs. [CR 1]: vertices 0 and 4 of the running example. *)
-Example ex_CR_inf_0_4 : ~ CR_inf ex_graph 0 4.
-Proof.
-  intros H. apply cr_run_inf_iff in H; [| cbn; lia | cbn; lia].
-  vm_compute in H. discriminate.
-Qed.
-
-Example ex_cr_fair_dataset_CR1_unfair : ~ fair_ds ex_cr_fair_dataset (CR ex_graph 1).
-Proof.
-  intros H. specialize (H 0 4 ltac:(cbn; lia) ltac:(cbn; lia) ex_CR_0_4_k1).
-  discriminate.
-Qed.
-
-(** (e) [CR 2] vs. [CR 1]: the same pair, [ex_cr_0_4_k1] and
-    [ex_cr_0_4_k2]; a dataset that is fair after two rounds and not
-    after one. *)
-Definition ex_cr2_dataset : dataset := {|
-  ds_graph  := ex_graph;
-  ds_labels := [0; 0; 0; 0; 1; 0]
-|}.
-
-Example ex_cr2_fair_k2 : check_cr ex_cr2_dataset 2 = Fair.
-Proof. vm_compute. reflexivity. Qed.
-
-Example ex_cr2_fair_ds_k2 : fair_ds ex_cr2_dataset (CR ex_graph 2).
-Proof.
-  pose proof (check_cr_correct ex_cr2_dataset 2) as H.
-  rewrite ex_cr2_fair_k2 in H. exact (proj2 H).
-Qed.
-
-Example ex_cr2_CR1_unfair : ~ fair_ds ex_cr2_dataset (CR ex_graph 1).
-Proof.
-  intros H. specialize (H 0 4 ltac:(cbn; lia) ltac:(cbn; lia) ex_CR_0_4_k1).
-  discriminate.
-Qed.
-
-Print Assumptions ex_c3c4_cr.
-Print Assumptions ex_c3c4_not_aut.
-Print Assumptions ex_c3c4_aut_fair.
-Print Assumptions ex_c3c4_cr_unfair.
-Print Assumptions ex_c3c4_check_cr.

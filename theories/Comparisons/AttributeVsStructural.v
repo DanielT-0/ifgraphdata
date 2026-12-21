@@ -67,25 +67,29 @@ Qed.
 (** ** Neither kind implies the other *)
 
 (** Structural fairness does not imply attribute-based fairness: if
-    some vector is within [ea] of itself and the closure of the
-    structural relation does not join [i] and [j], some attributes and
-    labels are fair under the structural relation and not under the
-    attribute-based one. *)
-Theorem struct_not_implies_attr : forall s f g es ea x i j,
-  wf_graph g -> length x = dim g -> f x x <= ea ->
+    some vector is within [ea] of some vector (possibly itself) and the
+    closure of the structural relation does not join [i] and [j], some
+    attributes and labels are fair under the structural relation and
+    not under the attribute-based one. *)
+Theorem struct_not_implies_attr : forall s f g es ea x y i j,
+  wf_graph g -> length x = dim g -> length y = dim g -> f x y <= ea ->
   i < num_vertices g -> j < num_vertices g ->
   ~ eq_closure (num_vertices g) (within (struct_dist s g) es) i j ->
   exists g' l, drop_attrs g' = drop_attrs g /\ wf_graph g' /\
     fair (num_vertices g) l (within (struct_dist s g') es) /\
     ~ fair (num_vertices g) l (within (attr_dist f g') ea).
 Proof.
-  intros s f g es ea x i j Hwf Hx Hf Hi Hj Hnot.
-  destruct (with_attrs_spec g (fun _ => x) Hwf (fun _ _ => Hx)) as [Hd Hg'].
+  intros s f g es ea x y i j Hwf Hx Hy Hf Hi Hj Hnot.
+  assert (Hne : j <> i) by (intros <-; exact (Hnot (ec_refl _ _ _ Hi))).
+  set (a := fun v => if v =? i then x else y).
+  destruct (with_attrs_spec g a Hwf) as [Hd Hg'].
+  { intros v _. unfold a. now destruct (v =? i). }
   unfold struct_dist in Hnot. rewrite <- Hd in Hnot.
-  assert (Hij : within (attr_dist f (with_attrs g (fun _ => x))) ea i j)
-    by (unfold within, attr_dist; rewrite !attr_with_attrs by assumption; exact Hf).
+  assert (Hij : within (attr_dist f (with_attrs g a)) ea i j).
+  { unfold within, attr_dist. rewrite !attr_with_attrs by assumption. unfold a.
+    now rewrite Nat.eqb_refl, (proj2 (Nat.eqb_neq j i) Hne). }
   destruct (fair_separation _ _ _ i j (rel_dec_within _ _ _) Hi Hj Hij Hnot) as (l & Hl).
-  now exists (with_attrs g (fun _ => x)), l.
+  now exists (with_attrs g a), l.
 Qed.
 
 (** Attribute-based fairness does not imply structural fairness: if

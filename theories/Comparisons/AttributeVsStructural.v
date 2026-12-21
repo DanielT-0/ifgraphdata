@@ -5,8 +5,8 @@
       attributes varied on a fixed graph, neither kind of fairness
       implies the other;
     - Adding a vertex: attribute-based distances stay the same on the
-      old vertices; under a structural relation (equal degree) adding
-      a vertex can turn fair into unfair and back.
+      old vertices; under colour refinement (CR^(1)) adding a vertex
+      can turn fair into unfair and back.
 
     The statements use only definitions of earlier files, so this file
     has no trusted part: nothing here is trusted. *)
@@ -15,7 +15,7 @@ From Stdlib Require Import Arith List Lia.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
 From IFGraphData.AttributeNotions Require Import Attribute.
-From IFGraphData.StructuralNotions Require Import Structural.
+From IFGraphData.StructuralNotions Require Import Structural CRLists CRSpec CRAlgorithm CRAlgorithmProof.
 From IFGraphData.Comparisons Require Import Closure.
 
 (* ================================================================= *)
@@ -152,58 +152,49 @@ Section AddVertex.
 End AddVertex.
 
 (* ================================================================= *)
-(** ** A structural relation: fair can turn unfair, and unfair fair
-
-    The witness is the absolute difference of degrees at threshold 0:
-    two vertices are similar iff they have the same degree. *)
-
-Definition deg_dist (g : graph) : dist :=
-  fun i j => abs_diff (degree g i) (degree g j).
+(** ** Colour refinement: fair can turn unfair, and unfair fair *)
 
 (** Adding a vertex can break fairness between old vertices ... *)
-Theorem struct_add_vertex_breaks : exists s es D x l nbrs i j,
+Theorem struct_add_vertex_breaks : exists D x l nbrs i j,
   let D' := add_vertex D x l nbrs in
   wf_dataset D /\ wf_dataset D' /\
   i < num_vertices (ds_graph D) /\ j < num_vertices (ds_graph D) /\
-  fair_ds D (within (struct_dist s (ds_graph D)) es) /\
-  violation_ds D' (within (struct_dist s (ds_graph D')) es) i j.
+  fair_ds D (CR (ds_graph D) 1) /\
+  violation_ds D' (CR (ds_graph D') 1) i j.
 Proof.
   (* The path 0 - 1 - 2, labels 0, 1, 0 (degrees 1, 2, 1). A new leaf
      at 0 gives 0 degree 2, like 1. *)
   set (D := {| ds_graph := {| dim := 0; vertex_attrs := [[]; []; []];
                               edges := [(0, 1); (1, 2)] |};
                ds_labels := [0; 1; 0] |}).
-  exists deg_dist, 0, D, [], 0, [0], 0, 1. cbv zeta.
-  assert (Hf : check_struct D deg_dist 0 = Fair) by (vm_compute; reflexivity).
-  assert (Hu : check_struct (add_vertex D [] 0 [0]) deg_dist 0 = Unfair 0 1)
+  exists D, [], 0, [0], 0, 1. cbv zeta.
+  assert (Hf : check_cr D 1 = Fair) by (vm_compute; reflexivity).
+  assert (Hu : check_cr (add_vertex D [] 0 [0]) 1 = Unfair 0 1)
     by (vm_compute; reflexivity).
-  pose proof (check_struct_correct D deg_dist 0) as C. rewrite Hf in C.
-  pose proof (check_struct_correct (add_vertex D [] 0 [0]) deg_dist 0) as C'.
-  rewrite Hu in C'.
+  pose proof (check_cr_correct D 1) as C. rewrite Hf in C.
+  pose proof (check_cr_correct (add_vertex D [] 0 [0]) 1) as C'. rewrite Hu in C'.
   refine (conj (proj1 C) (conj (proj1 C') (conj _ (conj _ (conj (proj2 C) (proj2 C'))))));
     cbn; lia.
 Qed.
 
 (** ... and can repair it. *)
-Theorem struct_add_vertex_repairs : exists s es D x l nbrs i j,
+Theorem struct_add_vertex_repairs : exists D x l nbrs i j,
   let D' := add_vertex D x l nbrs in
   wf_dataset D /\ wf_dataset D' /\
   i < num_vertices (ds_graph D) /\ j < num_vertices (ds_graph D) /\
-  violation_ds D (within (struct_dist s (ds_graph D)) es) i j /\
-  fair_ds D' (within (struct_dist s (ds_graph D')) es).
+  violation_ds D (CR (ds_graph D) 1) i j /\
+  fair_ds D' (CR (ds_graph D') 1).
 Proof.
   (* One edge 0 - 1, labels 0, 1 (both degree 1). A new leaf at 0,
      labelled 1, gives 0 degree 2. *)
   set (D := {| ds_graph := {| dim := 0; vertex_attrs := [[]; []];
                               edges := [(0, 1)] |};
                ds_labels := [0; 1] |}).
-  exists deg_dist, 0, D, [], 1, [0], 0, 1. cbv zeta.
-  assert (Hu : check_struct D deg_dist 0 = Unfair 0 1) by (vm_compute; reflexivity).
-  assert (Hf : check_struct (add_vertex D [] 1 [0]) deg_dist 0 = Fair)
-    by (vm_compute; reflexivity).
-  pose proof (check_struct_correct D deg_dist 0) as C. rewrite Hu in C.
-  pose proof (check_struct_correct (add_vertex D [] 1 [0]) deg_dist 0) as C'.
-  rewrite Hf in C'.
+  exists D, [], 1, [0], 0, 1. cbv zeta.
+  assert (Hu : check_cr D 1 = Unfair 0 1) by (vm_compute; reflexivity).
+  assert (Hf : check_cr (add_vertex D [] 1 [0]) 1 = Fair) by (vm_compute; reflexivity).
+  pose proof (check_cr_correct D 1) as C. rewrite Hu in C.
+  pose proof (check_cr_correct (add_vertex D [] 1 [0]) 1) as C'. rewrite Hf in C'.
   refine (conj (proj1 C) (conj (proj1 C') (conj _ (conj _ (conj (proj2 C) (proj2 C'))))));
     cbn; lia.
 Qed.

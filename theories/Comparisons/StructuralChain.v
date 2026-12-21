@@ -495,7 +495,7 @@ Qed.
 (* ================================================================= *)
 (** ** The stable colouring: a triangle and a 4-cycle
 
-    Seven vertices, all attributes [[0]]. A triangle 0-1-2 and,
+    Seven vertices, no attributes. A triangle 0-1-2 and,
     disconnected from it, a 4-cycle 3-4-5-6. Every vertex has degree
     2, so all pairs are CR-similar in every round; but no automorphism
     maps the triangle to the 4-cycle.
@@ -508,8 +508,8 @@ Qed.
 *)
 
 Definition g_c3c4 : graph := {|
-  dim   := 1;
-  vertex_attrs := [[0]; [0]; [0]; [0]; [0]; [0]; [0]];
+  dim   := 0;
+  vertex_attrs := repeat [] 7;
   edges := [(0, 1); (1, 2); (2, 0); (3, 4); (4, 5); (5, 6); (6, 3)]
 |}.
 

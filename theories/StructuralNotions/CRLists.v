@@ -1,9 +1,9 @@
 (** * CRLists
 
     List facts for the colour refinement proofs ([CRSpec] Part B,
-    [CRAlgorithmProof]). No graph notions. Nothing in this file is
-    trusted, and nothing in it runs: its definitions are used in
-    proofs only. Grouped by what they serve:
+    [CRAlgorithmProof], [StructuralChainStrict]). No graph notions.
+    Nothing in this file is trusted, and nothing in it runs: its
+    definitions are used in proofs only. Grouped by what they serve:
 
     - Specification facts: [reorder_match R a b] says that some
       reordering of [b] matches [a] element by element under [R], the
@@ -43,6 +43,14 @@ Proof.
     try discriminate; constructor.
   - apply H; now left.
   - apply IH; [simpl in Hl; lia |]. intros x' y' Hx Hy. apply H; now right.
+Qed.
+
+Lemma Forall2_in_r : forall (A B : Type) (R : A -> B -> Prop) a b y,
+  Forall2 R a b -> In y b -> exists x, In x a /\ R x y.
+Proof.
+  intros A B R a b y HF. induction HF as [| x y' a b Hxy _ IH]; [contradiction |].
+  intros [<- | Hy]; [now exists x; split; [left |] |].
+  destruct (IH Hy) as (x' & Hx' & H). exists x'. split; [now right | exact H].
 Qed.
 
 Lemma Forall2_map_r : forall (A : Type) (R : A -> A -> Prop) (f : A -> A) l,

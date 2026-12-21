@@ -14,6 +14,7 @@ theories/StructuralNotions/CRAlgorithm.v
 theories/StructuralNotions/CRAlgorithmProof.v
 theories/Comparisons/Closure.v
 theories/Comparisons/StructuralChain.v
+theories/Comparisons/StructuralChainStrict.v
 theories/Comparisons/AttributeVsStructural.v
 theories/Results.v
 theories/Examples.v

@@ -10,7 +10,7 @@
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker CheckerProof.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
 From IFGraphData.StructuralNotions Require Import Structural CRSpec CRAlgorithm CRAlgorithmProof.
-From IFGraphData.Comparisons Require Import Closure StructuralChain AttributeVsStructural.
+From IFGraphData.Comparisons Require Import Closure StructuralChain StructuralChainStrict AttributeVsStructural.
 
 (* ================================================================= *)
 (** ** The checker (distance + threshold; code in [Checker], proofs in [CheckerProof]) *)
@@ -138,7 +138,7 @@ Check fair_add_vertex_iff.
 Print Assumptions fair_add_vertex_iff.
 
 (* ================================================================= *)
-(** ** Comparisons: the structural chain ([CRSpec], [StructuralChain]) *)
+(** ** Comparisons: the structural chain ([CRSpec], [StructuralChain], [StructuralChainStrict]) *)
 
 Check CR_0.
 Print Assumptions CR_0.

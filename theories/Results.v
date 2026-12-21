@@ -140,8 +140,8 @@ Print Assumptions fair_implies_iff_sub_closure.
 Check fair_separation.
 Print Assumptions fair_separation.
 
-Check fair_new_vertex_iff.
-Print Assumptions fair_new_vertex_iff.
+Check fair_add_vertex_iff.
+Print Assumptions fair_add_vertex_iff.
 
 (* ================================================================= *)
 (** ** Comparisons: the structural chain ([CRSpec], [StructuralChain]) *)
@@ -172,12 +172,6 @@ Print Assumptions struct_not_implies_attr.
 
 Check attr_not_implies_struct.
 Print Assumptions attr_not_implies_struct.
-
-Check fair_add_vertex_restrict.
-Print Assumptions fair_add_vertex_restrict.
-
-Check violation_add_vertex_extend.
-Print Assumptions violation_add_vertex_extend.
 
 Check cr_add_vertex_breaks.
 Print Assumptions cr_add_vertex_breaks.

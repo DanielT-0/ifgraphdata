@@ -5,20 +5,20 @@
     decidable relation implies fairness for another, for every
     labelling, iff the second lies inside the closure of the first,
     and a pair outside the closure separates the two; some label for a
-    new vertex keeps a labelling fair iff it is fair on the old
-    vertices and the old vertices related to the new one carry one
-    label.
+    new vertex keeps a dataset fair iff it is fair without it and the
+    old vertices related to the new one carry one label.
 
     Part A holds the trusted definitions that the statements of this
     file use and that no earlier file defines:
-    - relations: [eq_closure], [rel_dec].
+    - relations: [eq_closure], [rel_dec];
+    - adding a vertex: [add_vertex].
     Part B is proved.
 
     Names of relations: two general relations are [R] and [R']. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
-From IFGraphData.Core Require Import Similarity Fairness.
+From IFGraphData.Core Require Import Graph Similarity Fairness.
 
 (* ================================================================= *)
 (* ================================================================= *)
@@ -44,6 +44,18 @@ Inductive eq_closure (n : nat) (R : rel) : rel :=
 Definition rel_dec (n : nat) (R : rel) : Prop :=
   exists Rb : nat -> nat -> bool,
     forall i j, i < n -> j < n -> (Rb i j = true <-> R i j).
+
+(* ================================================================= *)
+(** ** Adding a vertex *)
+
+(** Inputs: [D]: dataset; [x]: attribute vector of the new vertex;
+    [l]: its label; [nbrs]: the old vertices it is joined to. The new
+    vertex gets the number [n] (the old number of vertices). *)
+Definition add_vertex (D : dataset) (x : list nat) (l : nat) (nbrs : list nat) : dataset :=
+  let g := ds_graph D in
+  {| ds_graph := {| dim := dim g; vertex_attrs := vertex_attrs g ++ [x];
+                    edges := edges g ++ map (fun u => (num_vertices g, u)) nbrs |};
+     ds_labels := ds_labels D ++ [l] |}.
 
 (* ================================================================= *)
 (* ================================================================= *)
@@ -257,10 +269,9 @@ Qed.
     The old vertices are [0 .. n-1], the new vertex is [n]. A relation
     on [S n] vertices restricts to the old ones by reading it there. *)
 
-(** Some label for the new vertex keeps the labelling fair iff it is
-    fair on the old vertices and all old vertices related to the new
-    one, in either direction, carry one label. *)
-Theorem fair_new_vertex_iff : forall n l R,
+(** The labelling-level form: [l] on the old vertices, [lv] on the
+    new one. *)
+Lemma fair_extend_iff : forall n l R,
   rel_dec (S n) R ->
   (exists lv, fair (S n) (fun v => if v =? n then lv else l v) R) <->
   fair n l R /\
@@ -297,4 +308,44 @@ Proof.
     + symmetry. apply Hlv; [lia | now right].
     + apply Hlv; [lia | now left].
     + apply Hf; [lia | lia | exact H].
+Qed.
+
+Lemma num_vertices_add_vertex : forall D x lv nbrs,
+  num_vertices (ds_graph (add_vertex D x lv nbrs)) = S (num_vertices (ds_graph D)).
+Proof.
+  intros D x lv nbrs. unfold num_vertices. simpl. rewrite length_app. simpl. lia.
+Qed.
+
+Lemma label_add_vertex : forall D x lv nbrs v,
+  wf_dataset D -> v < S (num_vertices (ds_graph D)) ->
+  label (add_vertex D x lv nbrs) v =
+  if v =? num_vertices (ds_graph D) then lv else label D v.
+Proof.
+  intros D x lv nbrs v [_ Hl] Hv. unfold label. simpl.
+  destruct (Nat.eqb_spec v (num_vertices (ds_graph D))) as [-> | Hne].
+  - rewrite app_nth2 by lia. now rewrite Hl, Nat.sub_diag.
+  - apply app_nth1. lia.
+Qed.
+
+(** Some label for the new vertex keeps the dataset fair iff it is
+    fair without it and all old vertices related to the new one, in
+    either direction, carry one label. *)
+Theorem fair_add_vertex_iff : forall D x nbrs R,
+  wf_dataset D ->
+  rel_dec (S (num_vertices (ds_graph D))) R ->
+  let n := num_vertices (ds_graph D) in
+  (exists lv, fair_ds (add_vertex D x lv nbrs) R) <->
+  fair_ds D R /\
+  (forall i j, i < n -> j < n -> (R i n \/ R n i) -> (R j n \/ R n j) ->
+     label D i = label D j).
+Proof.
+  intros D x nbrs R Hwf Hdec. cbv zeta. unfold fair_ds at 2.
+  rewrite <- (fair_extend_iff _ (label D) R Hdec).
+  assert (E : forall lv, fair_ds (add_vertex D x lv nbrs) R <->
+    fair (S (num_vertices (ds_graph D)))
+      (fun v => if v =? num_vertices (ds_graph D) then lv else label D v) R).
+  { intros lv. unfold fair_ds. rewrite num_vertices_add_vertex.
+    split; intros Hf i j Hi Hj H; specialize (Hf i j Hi Hj H);
+      now rewrite !label_add_vertex in * by assumption. }
+  split; intros (lv & Hf); exists lv; now apply E.
 Qed.

@@ -4,15 +4,13 @@
     - Attribute-based against structural notions: with only the
       attributes varied on a fixed graph, neither kind of fairness
       implies the other;
-    - Adding a vertex: under a relation that stays the same on the old
-      vertices fairness after implies fairness before and violations
-      persist, as for attribute-based relations; under colour refinement
-      adding a vertex can turn fair into unfair and back.
+    - Adding a vertex: attribute-based distances stay the same on the
+      old vertices; under colour refinement adding a vertex can turn
+      fair into unfair and back.
 
     Part A holds the trusted definitions that the statements of this
     file use and that no earlier file defines:
-    - graphs that differ in their attributes: [only_attrs_differ];
-    - adding a vertex: [add_vertex].
+    - graphs that differ in their attributes: [only_attrs_differ].
     Part B is proved. *)
 
 From Stdlib Require Import Arith List Lia.
@@ -34,18 +32,6 @@ From IFGraphData.Comparisons Require Import Closure.
 Definition only_attrs_differ (g g' : graph) : Prop :=
   edges g' = edges g /\ num_vertices g' = num_vertices g /\ dim g' = dim g /\
   wf_graph g'.
-
-(* ================================================================= *)
-(** ** Adding a vertex *)
-
-(** Inputs: [D]: dataset; [x]: attribute vector of the new vertex;
-    [l]: its label; [nbrs]: the old vertices it is joined to. The new
-    vertex gets the number [n] (the old number of vertices). *)
-Definition add_vertex (D : dataset) (x : list nat) (l : nat) (nbrs : list nat) : dataset :=
-  let g := ds_graph D in
-  {| ds_graph := {| dim := dim g; vertex_attrs := vertex_attrs g ++ [x];
-                    edges := edges g ++ map (fun u => (num_vertices g, u)) nbrs |};
-     ds_labels := ds_labels D ++ [l] |}.
 
 (* ================================================================= *)
 (* ================================================================= *)
@@ -162,7 +148,7 @@ Qed.
 (** * Adding a vertex *)
 
 (* ================================================================= *)
-(** ** Relations that stay the same on the old vertices *)
+(** ** Attribute-based distances on the old vertices *)
 
 Section AddVertex.
   Variable D : dataset.
@@ -173,19 +159,8 @@ Section AddVertex.
   Let g := ds_graph D.
   Let g' := ds_graph (add_vertex D x l nbrs).
 
-  Lemma num_vertices_add_vertex : num_vertices g' = S (num_vertices g).
-  Proof.
-    unfold g', g, num_vertices. simpl. rewrite length_app. simpl. lia.
-  Qed.
-
   Lemma attr_add_vertex_old : forall i, i < num_vertices g -> attr g' i = attr g i.
   Proof. intros i Hi. unfold attr, g'. simpl. now apply app_nth1. Qed.
-
-  Lemma label_add_vertex_old : forall i,
-    wf_dataset D -> i < num_vertices g -> label (add_vertex D x l nbrs) i = label D i.
-  Proof.
-    intros i [_ Hl] Hi. unfold label. simpl. apply app_nth1. unfold g in Hi. lia.
-  Qed.
 
   (** The old pairs keep their attribute-based distance. *)
   Lemma attr_dist_add_vertex : forall f i j,
@@ -193,32 +168,6 @@ Section AddVertex.
     attr_dist f g' i j = attr_dist f g i j.
   Proof.
     intros f i j Hi Hj. unfold attr_dist. now rewrite !attr_add_vertex_old.
-  Qed.
-
-  (** A relation that is unchanged on the old vertices: fairness after
-      adding the vertex implies fairness before, and a violation before
-      stays a violation after. *)
-  Theorem fair_add_vertex_restrict : forall (R R' : rel),
-    wf_dataset D ->
-    (forall i j, i < num_vertices g -> j < num_vertices g -> (R' i j <-> R i j)) ->
-    fair_ds (add_vertex D x l nbrs) R' -> fair_ds D R.
-  Proof.
-    intros R R' Hwf HR Hf i j Hi Hj H.
-    rewrite <- !(label_add_vertex_old _ Hwf) by assumption.
-    pose proof num_vertices_add_vertex as Hn. unfold g, g' in *.
-    apply Hf; [lia | lia | now apply HR].
-  Qed.
-
-  Theorem violation_add_vertex_extend : forall (R R' : rel) i j,
-    wf_dataset D ->
-    (forall i j, i < num_vertices g -> j < num_vertices g -> (R' i j <-> R i j)) ->
-    violation_ds D R i j -> violation_ds (add_vertex D x l nbrs) R' i j.
-  Proof.
-    intros R R' i j Hwf HR (Hi & Hj & H & Hne).
-    pose proof num_vertices_add_vertex as Hn. unfold g, g' in *.
-    unfold violation_ds, violation.
-    rewrite !(label_add_vertex_old _ Hwf) by assumption.
-    repeat split; try lia; try exact Hne; now apply HR.
   Qed.
 
 End AddVertex.

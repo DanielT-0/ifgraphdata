@@ -173,8 +173,8 @@ Print Assumptions struct_not_implies_attr.
 Check attr_not_implies_struct.
 Print Assumptions attr_not_implies_struct.
 
-Check cr_add_vertex_breaks.
-Print Assumptions cr_add_vertex_breaks.
+Check struct_add_vertex_breaks.
+Print Assumptions struct_add_vertex_breaks.
 
-Check cr_add_vertex_repairs.
-Print Assumptions cr_add_vertex_repairs.
+Check struct_add_vertex_repairs.
+Print Assumptions struct_add_vertex_repairs.

@@ -9,7 +9,7 @@
 
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker CheckerProof.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
-From IFGraphData.StructuralNotions Require Import Structural CRSpec CRAlgorithm CRAlgorithmProof Automorphism.
+From IFGraphData.StructuralNotions Require Import Structural CRSpec CRAlgorithm CRAlgorithmProof.
 From IFGraphData.Comparisons Require Import Closure StructuralChain AttributeVsStructural.
 
 (* ================================================================= *)
@@ -106,12 +106,6 @@ Print Assumptions check_cr_inf_correct.
 
 Check check_cr_inf_complete.
 Print Assumptions check_cr_inf_complete.
-
-(* ================================================================= *)
-(** ** Automorphic equivalence ([Automorphism]; only compared, no check of its own) *)
-
-Check Aut_equiv.
-Print Assumptions Aut_equiv.
 
 (* ================================================================= *)
 (** ** Comparisons: closure ([Fairness], [Similarity], [Closure]) *)

@@ -19,7 +19,7 @@ From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker CheckerProof.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
-From IFGraphData.StructuralNotions Require Import Structural CRSpec CRAlgorithm CRAlgorithmProof Automorphism.
+From IFGraphData.StructuralNotions Require Import Structural CRSpec CRAlgorithm CRAlgorithmProof.
 From IFGraphData.Comparisons Require Import Closure StructuralChain AttributeVsStructural.
 
 (* ================================================================= *)

@@ -6,13 +6,13 @@
 
     Part A holds the trusted definitions that the statements of this
     file use and that no earlier file defines:
-    - relations: [same_nbrs].
+    - relations: [same_nbrs], [is_automorphism], [Aut].
     Part B is proved. *)
 
 From Stdlib Require Import Arith Bool List Lia Permutation.
 Import ListNotations.
 From IFGraphData.Core Require Import Graph Similarity.
-From IFGraphData.StructuralNotions Require Import Structural Automorphism.
+From IFGraphData.StructuralNotions Require Import Structural.
 
 (* ================================================================= *)
 (* ================================================================= *)
@@ -28,6 +28,22 @@ Definition same_nbrs (g : graph) : rel := fun i j =>
   forall v, v < num_vertices g ->
     ((adj g i v = true /\ v <> j) <-> (adj g j v = true /\ v <> i)).
 
+(** Inputs: [g]: graph; [phi]: map on vertices. [phi] is an
+    automorphism of [g]: a bijection of the vertices [0 .. n-1] that
+    preserves adjacency. Attributes are ignored. Values outside the
+    range don't matter. *)
+Definition is_automorphism (g : graph) (phi : nat -> nat) : Prop :=
+  let n := num_vertices g in
+  (forall i, i < n -> phi i < n) /\
+  (forall i j, i < n -> j < n -> phi i = phi j -> i = j) /\
+  (forall j, j < n -> exists i, i < n /\ phi i = j) /\
+  (forall i j, i < n -> j < n -> adj g (phi i) (phi j) = adj g i j).
+
+(** Inputs: [g]: graph; [i], [j]: vertices (via [rel]). Structural
+    automorphic equivalence: some automorphism maps [i] to [j]. *)
+Definition Aut (g : graph) : rel :=
+  fun i j => exists phi, is_automorphism g phi /\ phi i = j.
+
 (* ================================================================= *)
 (* ================================================================= *)
 (** * Part B: proved (nothing below is trusted) *)
@@ -35,6 +51,105 @@ Definition same_nbrs (g : graph) : rel := fun i j =>
 (* Imported only after Part A: an untrusted file in scope while the
    trusted definitions are read could shadow a name or a notation. *)
 From IFGraphData.StructuralNotions Require Import CRLists CRSpec.
+
+(* ================================================================= *)
+(** ** Automorphisms *)
+
+(** The inverse, as a computable search over [seq 0 n]. *)
+Definition inv_aut (g : graph) (phi : nat -> nat) (j : nat) : nat :=
+  match find (fun i => phi i =? j) (seq 0 (num_vertices g)) with
+  | Some i => i
+  | None => 0
+  end.
+
+Lemma inv_aut_spec : forall g phi j,
+  is_automorphism g phi -> j < num_vertices g ->
+  inv_aut g phi j < num_vertices g /\ phi (inv_aut g phi j) = j.
+Proof.
+  intros g phi j (_ & _ & Hs & _) Hj. unfold inv_aut.
+  destruct (find (fun i => phi i =? j) (seq 0 (num_vertices g))) as [i |] eqn:E.
+  - apply find_some in E as [Hin Heq]. apply in_seq in Hin.
+    apply Nat.eqb_eq in Heq. split; [lia | exact Heq].
+  - exfalso. destruct (Hs j Hj) as (i & Hi & Hphi).
+    assert (Hin : In i (seq 0 (num_vertices g))) by (apply in_seq; lia).
+    pose proof (find_none _ _ E i Hin) as H. simpl in H.
+    rewrite Hphi, Nat.eqb_refl in H. discriminate.
+Qed.
+
+Lemma inv_aut_left : forall g phi i,
+  is_automorphism g phi -> i < num_vertices g ->
+  inv_aut g phi (phi i) = i.
+Proof.
+  intros g phi i Haut Hi. pose proof Haut as (Hr & Hinj & _).
+  destruct (inv_aut_spec g phi (phi i) Haut (Hr i Hi)) as [H1 H2].
+  apply Hinj; auto.
+Qed.
+
+Lemma inv_automorphism : forall g phi,
+  is_automorphism g phi -> is_automorphism g (inv_aut g phi).
+Proof.
+  intros g phi Haut. pose proof Haut as (Hr & Hinj & Hs & Ha).
+  repeat split.
+  - intros j Hj. now apply inv_aut_spec.
+  - intros a b Ha' Hb E.
+    destruct (inv_aut_spec g phi a Haut Ha') as [_ Ea].
+    destruct (inv_aut_spec g phi b Haut Hb) as [_ Eb].
+    rewrite <- Ea, <- Eb, E. reflexivity.
+  - intros i Hi. exists (phi i). split; [now apply Hr |].
+    now apply inv_aut_left.
+  - intros a b Ha' Hb.
+    destruct (inv_aut_spec g phi a Haut Ha') as [La Ea].
+    destruct (inv_aut_spec g phi b Haut Hb) as [Lb Eb].
+    rewrite <- (Ha _ _ La Lb), Ea, Eb. reflexivity.
+Qed.
+
+(** The image of a vertex is a vertex. *)
+Lemma Aut_bounded : forall g i j,
+  i < num_vertices g -> Aut g i j -> j < num_vertices g.
+Proof.
+  intros g i j Hi (phi & (Hr & _) & <-). auto.
+Qed.
+
+Lemma Aut_sym : forall g, sym_on (num_vertices g) (Aut g).
+Proof.
+  intros g i j Hi _ (phi & Haut & <-).
+  exists (inv_aut g phi). split; [now apply inv_automorphism |].
+  now apply inv_aut_left.
+Qed.
+
+(** A map that is injective on the members of a list keeps it
+    duplicate-free. *)
+Lemma NoDup_map_inj_on : forall (f : nat -> nat) l,
+  (forall x y, In x l -> In y l -> f x = f y -> x = y) ->
+  NoDup l -> NoDup (map f l).
+Proof.
+  intros f l Hinj Hnd. induction Hnd as [| x l Hx Hnd IH]; simpl.
+  - constructor.
+  - constructor.
+    + intros Hin. apply in_map_iff in Hin as (y & Hy & Hyl).
+      assert (y = x) by (apply Hinj; simpl; auto). subst. contradiction.
+    + apply IH. intros a b Ha Hb. apply Hinj; simpl; auto.
+Qed.
+
+(** An automorphism maps the neighbours of [i] onto the neighbours of
+    [phi i]. *)
+Lemma aut_neighbours : forall g phi i,
+  is_automorphism g phi -> i < num_vertices g ->
+  Permutation (neighbours g (phi i)) (map phi (neighbours g i)).
+Proof.
+  intros g phi i Haut Hi. pose proof Haut as (Hr & Hinj & Hs & Ha).
+  apply NoDup_Permutation.
+  - apply neighbours_NoDup.
+  - apply NoDup_map_inj_on; [| apply neighbours_NoDup].
+    intros x y Hx Hy. apply in_neighbours_iff in Hx, Hy.
+    apply Hinj; tauto.
+  - intros x. rewrite in_neighbours_iff, in_map_iff. split.
+    + intros [Hx Hadj]. destruct (Hs x Hx) as (y & Hy & <-).
+      exists y. split; [reflexivity |]. apply in_neighbours_iff.
+      split; [exact Hy |]. now rewrite <- (Ha i y Hi Hy).
+    + intros (y & <- & Hin). apply in_neighbours_iff in Hin as [Hy Hadj].
+      split; [now apply Hr |]. now rewrite (Ha i y Hi Hy).
+Qed.
 
 (* ================================================================= *)
 (** ** Swapping two vertices *)

@@ -12,8 +12,9 @@
     [struct_dist s g]. Nothing enforces this; it is a rule of the
     framework. [drop_attrs] makes attributes invisible to [s] by
     construction. That edge order, orientation and duplicate edges do
-    not matter is a convention, not a proof: structural notions read
-    the graph only through the views.
+    not matter is a convention, not a proof: structural notions are
+    defined through the views. An algorithm may read [edges g]
+    directly if it is proven to agree with such a definition.
 
     Design choices for the views:
     - Graphs are undirected: [adj] accepts an edge in either
@@ -67,9 +68,9 @@ Definition drop_attrs (g : graph) : graph :=
   {| dim := 0; vertex_attrs := map (fun _ => []) (vertex_attrs g); edges := edges g |}.
 
 (** Inputs: [s]: the structural notion, a function from a graph to a
-    distance; by convention it reads the graph only through [adj],
-    [neighbours] and [degree]; [g]: graph. [s] applied to [g]
-    without its attributes. *)
+    distance, by convention defined through [adj], [neighbours] and
+    [degree]; [g]: graph. [s] applied to [g] without its
+    attributes. *)
 Definition struct_dist (s : graph -> dist) (g : graph) : dist := s (drop_attrs g).
 
 (* ================================================================= *)

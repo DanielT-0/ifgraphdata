@@ -77,6 +77,11 @@ Print Assumptions CR_regular.
 Check stable_at_n.
 Print Assumptions stable_at_n.
 
+(** [same_colour_inf_iff_n] is proven in [CRAlgorithmProof], not in [CRSpec]. *)
+
+Check same_colour_inf_iff_n.
+Print Assumptions same_colour_inf_iff_n.
+
 
 Check CR_inf_equiv.
 Print Assumptions CR_inf_equiv.
@@ -121,9 +126,6 @@ Print Assumptions fair_union.
 
 Check within_mono.
 Print Assumptions within_mono.
-
-Check eq_closure_equiv_on.
-Print Assumptions eq_closure_equiv_on.
 
 Check fair_eq_closure.
 Print Assumptions fair_eq_closure.
@@ -172,6 +174,9 @@ Print Assumptions struct_not_implies_attr.
 
 Check attr_not_implies_struct.
 Print Assumptions attr_not_implies_struct.
+
+Check attr_dist_add_vertex.
+Print Assumptions attr_dist_add_vertex.
 
 Check struct_add_vertex_breaks.
 Print Assumptions struct_add_vertex_breaks.

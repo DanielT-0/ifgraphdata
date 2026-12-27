@@ -1,25 +1,8 @@
 (** * Similarity
 
-    The similarity layer.
-
-    A similarity notion is a relation [rel] on vertices: the
-    mathematical notion. Every notion reaches the checker as a
-    distance [dist] with a threshold [eps]; the relation is
-    [within d eps] (distance at most [eps]).
-
-    Part A holds the trusted definitions: relations, inclusion and
-    union of relations, the laws of relations on [i, j < n] (and
-    [equiv_on], all three together), distances with a threshold, and
-    the metric laws of distances as separate predicates (strictly,
-    pseudometric laws).
-
-    Part B is proved: inclusion is a preorder, and [within d eps]
-    inherits reflexivity and symmetry from [d], grows with [eps], and
-    is transitive at [eps = 0] if [d] has the triangle inequality.
-
-    Boolean tests and the proof obligation that a test decides a
-    relation are internal to the checker ([Checker], proved in
-    [CheckerProof]). *)
+    Similarity relations and distances on vertices. A notion reaches
+    the checker as a distance [d] with a threshold [eps]; its
+    similarity relation is [within d eps]. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
@@ -110,9 +93,8 @@ Proof.
   intros n d eps eps' Hle i j _ _ H. unfold within in *. lia.
 Qed.
 
-(** At eps = 0 a distance with the triangle inequality gives a
-    transitive relation (with [dist_self_zero] and symmetry: an
-    equivalence). *)
+(** At [eps = 0], a distance with the triangle inequality gives a
+    transitive relation. *)
 Lemma within_0_trans : forall n d,
   dist_triangle n d -> trans_on n (within d 0).
 Proof.

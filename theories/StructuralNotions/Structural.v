@@ -1,34 +1,14 @@
 (** * Structural
 
-    The views of a graph that structural notions read, and the general
-    structural distance.
+    Structural notions: the distance of two vertices depends only on
+    the vertices and edges of the graph. A structural notion is a
+    function [s] from a graph to a distance; [struct_dist s g] applies
+    it to [g] without the attributes. The check is [check_struct].
 
-    Part A holds the trusted definitions: the computed views
-    (adjacency [adj], [neighbours], [degree]), [drop_attrs], which
-    empties every attribute vector, and [struct_dist s g], which
-    applies a structural notion [s] to [g] without its attributes.
-
-    Framework rule: a notion counts as structural if its distance is
-    [struct_dist s g]. Nothing enforces this; it is a rule of the
-    framework. [drop_attrs] makes attributes invisible to [s] by
-    construction. That edge order, orientation and duplicate edges do
-    not matter is a convention, not a proof: structural notions are
-    defined through the views. An algorithm may read [edges g]
-    directly if it is proven to agree with such a definition.
-
-    Design choices for the views:
-    - Graphs are undirected: [adj] accepts an edge in either
-      orientation.
-    - Duplicate edges, in either orientation, are allowed and
-      harmless: every view goes through [adj], which only asks
-      whether some matching edge exists.
-    - Self-loops are allowed: an edge [(i, i)] makes [i] its own
-      neighbour.
-
-    Part B is proved: facts about adjacency and neighbours, the views
-    are unchanged by [drop_attrs], and the check [check_struct] for a
-    structural notion, with one guarantee per verdict; the trusted
-    definitions do not depend on it. *)
+    By convention, [s] is defined through [adj], [neighbours] and
+    [degree], or proven to agree with such a definition. These treat
+    edges as undirected and ignore duplicates; self-loops are
+    allowed. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
@@ -67,10 +47,8 @@ Definition degree (g : graph) (i : nat) : nat := length (neighbours g i).
 Definition drop_attrs (g : graph) : graph :=
   {| dim := 0; vertex_attrs := map (fun _ => []) (vertex_attrs g); edges := edges g |}.
 
-(** Inputs: [s]: the structural notion, a function from a graph to a
-    distance, by convention defined through [adj], [neighbours] and
-    [degree]; [g]: graph. [s] applied to [g] without its
-    attributes. *)
+(** Inputs: [s]: structural notion, a function from a graph to a
+    distance; [g]: graph. [s] applied to [g] without its attributes. *)
 Definition struct_dist (s : graph -> dist) (g : graph) : dist := s (drop_attrs g).
 
 (* ================================================================= *)
@@ -78,8 +56,7 @@ Definition struct_dist (s : graph -> dist) (g : graph) : dist := s (drop_attrs g
 (** * Part B: proved, and the check with its guarantees (nothing below is
     trusted) *)
 
-(* Imported only after Part A: an untrusted file in scope while the
-   trusted definitions are read could shadow a name or a notation. *)
+(* Imported after Part A, so that it cannot shadow a name used there. *)
 From IFGraphData.Core Require Import Fairness Checker CheckerProof.
 
 (* ================================================================= *)
@@ -161,13 +138,10 @@ Lemma degree_drop_attrs : forall g v,
 Proof. intros g v. unfold degree. now rewrite neighbours_drop_attrs. Qed.
 
 (* ================================================================= *)
-(** ** The check
+(** ** The check *)
 
-    Dataset, structural notion and threshold in, verdict out: the
-    checker ([check_dist]) on [struct_dist s] of the dataset's own
-    graph. *)
-
-(** Inputs: [D]: dataset; [s]: structural notion; [eps]: threshold. *)
+(** Inputs: [D]: dataset; [s]: structural notion; [eps]: threshold.
+    The checker on [struct_dist s] of the dataset's graph. *)
 Definition check_struct (D : dataset) (s : graph -> dist) (eps : nat) : verdict :=
   check_dist D (struct_dist s (ds_graph D)) eps.
 

@@ -1,20 +1,10 @@
 (** * Closure
 
     Implications between fairness notions in general. Fairness for a
-    relation is fairness for its equivalence closure; fairness for one
-    decidable relation implies fairness for another, for every
-    labelling, iff the second lies inside the closure of the first,
-    and a pair outside the closure separates the two; some label for a
-    new vertex keeps a dataset fair iff it is fair without it and the
-    old vertices related to the new one carry one label.
-
-    Part A holds the trusted definitions that the statements of this
-    file use and that no earlier file defines:
-    - relations: [eq_closure], [rel_dec];
-    - adding a vertex: [add_vertex].
-    Part B is proved.
-
-    Names of relations: two general relations are [R] and [R']. *)
+    relation is fairness for its equivalence closure, and fairness for
+    one decidable relation implies fairness for another iff the second
+    lies inside the closure of the first. The last section states when
+    a new vertex can be labelled so that a dataset stays fair. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
@@ -39,8 +29,7 @@ Inductive eq_closure (n : nat) (R : rel) : rel :=
     eq_closure n R i j -> eq_closure n R j k -> eq_closure n R i k.
 
 (** Inputs: [n]: number of vertices; [R]: relation. [R] is decidable
-    on the vertices: some boolean test agrees with it on [i, j < n].
-    Used as a hypothesis only. *)
+    on the vertices: some boolean test agrees with it on [i, j < n]. *)
 Definition rel_dec (n : nat) (R : rel) : Prop :=
   exists Rb : nat -> nat -> bool,
     forall i j, i < n -> j < n -> (Rb i j = true <-> R i j).
@@ -108,9 +97,9 @@ Qed.
 (* ================================================================= *)
 (** ** Deciding the closure
 
-    For a decidable relation the closure is decidable: a class number
-    per vertex, computed by merging the classes of every related pair
-    in turn (no efficiency intended; used only inside proofs). *)
+    For a decidable relation the closure is decidable: every vertex
+    gets a class number, and the classes of every related pair are
+    merged in turn. *)
 
 (** Merge the class of [snd p] into the class of [fst p]. *)
 Definition merge (c : nat -> nat) (p : nat * nat) : nat -> nat :=
@@ -266,11 +255,9 @@ Qed.
 (* ================================================================= *)
 (** ** Labelling a new vertex
 
-    The old vertices are [0 .. n-1], the new vertex is [n]. A relation
-    on [S n] vertices restricts to the old ones by reading it there. *)
+    The old vertices are [0 .. n-1], the new vertex is [n]. *)
 
-(** The labelling-level form: [l] on the old vertices, [lv] on the
-    new one. *)
+(** [l] labels the old vertices, [lv] the new one. *)
 Lemma fair_extend_iff : forall n l R,
   rel_dec (S n) R ->
   (exists lv, fair (S n) (fun v => if v =? n then lv else l v) R) <->

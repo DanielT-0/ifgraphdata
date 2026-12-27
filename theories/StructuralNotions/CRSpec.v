@@ -1,28 +1,14 @@
 (** * CRSpec
 
-    Colour refinement (1-WL), the specification. After
-    Kiefer 2020, Def. 2.1: a vertex's colour after [k+1] rounds is the
-    pair of its colour after [k] rounds and the multiset of its
-    neighbours' colours after [k] rounds. [same_colour] says that two
-    vertices get equal colours, unfolding the equality: pairs are
-    equal componentwise, and multisets are equal if one is a
-    reordering of the other (multiset = unordered collection, Grohe et
-    al. 2021, fn. 1). The stable colouring follows Kiefer p. 8: a
-    round is stable if the next round splits no colour class.
+    Colour refinement (1-WL), the specification. After Kiefer 2020,
+    Def. 2.1: the colour of a vertex after [k+1] rounds is the pair of
+    its colour after [k] rounds and the multiset of its neighbours'
+    colours after [k] rounds. [same_colour] states when two vertices
+    have equal colours. A round is stable if the next round splits no
+    colour class (Kiefer 2020, p. 8).
 
-    This file is the specification; [CRAlgorithm] computes it and
-    [CRAlgorithmProof] proves that it does.
-
-    Part A holds the trusted definitions: [same_colour] (any initial
-    colouring [c0]), the structural notion [CR] (uniform initial
-    colour), [stable_at], [same_colour_inf] and [CR_inf].
-
-    Part B is proved: the facts about [CR] and [CR_inf] ([CR_equiv],
-    [CR_refines_le], [CR_0], [CR_1_degree], [CR_regular],
-    [stable_at_n], [CR_inf_equiv], [CR_inf_sub_CR]) and what their
-    proofs need. [CR_inf_equiv] needs a stable round, so the counting
-    of colour classes behind [stable_at_n] (at most [n] classes) is
-    here too. *)
+    [CRAlgorithm] computes the colouring; [CRAlgorithmProof] proves
+    that it agrees with this file. *)
 
 From Stdlib Require Import Arith Bool List Lia Permutation.
 Import ListNotations.
@@ -33,15 +19,13 @@ From IFGraphData.StructuralNotions Require Import Structural.
 (* ================================================================= *)
 (** * Part A: trusted definitions *)
 
-(** Reading the step clause. [Forall2 R a b]: [a] and [b] have the
-    same length and [R] holds position by position ([R a_1 b_1],
-    [R a_2 b_2], ...); unlike [Forall], which says something about the
-    elements of one list. [Permutation l b]: [l] is a reordering of
-    [b]. Together: the neighbours of [i] can be matched one to one
-    with a reordering of the neighbours of [j] so that matched
-    neighbours had the same colour after [k'] rounds. *)
 (** Inputs: [g]: graph; [c0]: initial colouring; [k]: number of rounds;
-    [i], [j]: vertices. [i] and [j] have the same colour after [k] rounds. *)
+    [i], [j]: vertices. [i] and [j] have the same colour after [k] rounds.
+
+    The step clause: some reordering [l] of the neighbours of [j]
+    ([Permutation]) matches the neighbours of [i] position by position
+    ([Forall2]), so that matched neighbours have the same colour after
+    [k'] rounds. *)
 Fixpoint same_colour (g : graph) (c0 : nat -> list nat) (k : nat) (i j : nat) : Prop :=
   match k with
   | 0 => c0 i = c0 j
@@ -67,19 +51,14 @@ Definition same_colour_inf (g : graph) (c0 : nat -> list nat) : rel :=
 Definition CR_inf (g : graph) : rel := same_colour_inf g (fun _ => []).
 
 (* ================================================================= *)
-
-(* ================================================================= *)
 (* ================================================================= *)
 (** * Part B: proved (nothing below is trusted) *)
 
-(* Imported only after Part A: an untrusted file in scope while the
-   trusted definitions are read could shadow a name or a notation. *)
+(* Imported after Part A, so that it cannot shadow a name used there. *)
 From IFGraphData.StructuralNotions Require Import CRLists.
 
 (* ================================================================= *)
 (** ** The step clause *)
-
-(** The multiset clause is a [reorder_match] ([CRLists]); neighbours are vertices. *)
 
 (** The step clause is a [reorder_match]. *)
 Lemma same_colour_S : forall g c0 k i j,
@@ -94,8 +73,6 @@ Proof. intros g i u H. now apply in_neighbours_iff in H. Qed.
 
 (* ================================================================= *)
 (** ** An equivalence that gets finer with every round *)
-
-(** The facts on [CR g k], and the laws behind them. *)
 
 Section Laws.
   Variable g : graph.
@@ -178,8 +155,7 @@ Proof. intros g k k'. apply same_colour_refines_le. Qed.
 Theorem CR_0 : forall g i j, CR g 0 i j.
 Proof. reflexivity. Qed.
 
-(** Round 1 of the structural notion is exactly equal degree. This
-    holds for all [i], [j], in range or not. *)
+(** Round 1 of the structural notion is exactly equal degree. *)
 Theorem CR_1_degree : forall g i j,
   CR g 1 i j <-> degree g i = degree g j.
 Proof.
@@ -238,8 +214,6 @@ Qed.
 
 (* ================================================================= *)
 (** ** Counting colour classes *)
-
-(** At most [n] classes, and a round that adds none is stable: round [n] is stable. *)
 
 (** [same_colour] as a boolean, through [same_colour_dec]. *)
 Definition same_colourb (g : graph) (c0 : nat -> list nat) (k : nat)
@@ -310,8 +284,6 @@ Qed.
 
 (* ================================================================= *)
 (** ** The stable colouring *)
-
-(** The facts on [CR_inf]. *)
 
 Theorem CR_inf_equiv : forall g, equiv_on (num_vertices g) (CR_inf g).
 Proof.

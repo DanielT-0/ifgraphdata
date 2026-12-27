@@ -1,26 +1,7 @@
 (** * CheckerProof
 
-    The proofs about the checker of [Checker]. Nothing
-    here is trusted or runs.
-
-    A test [brel] is a separate object from the relation [rel] it is
-    meant to compute; that a test decides a relation on the vertices
-    [i, j < n] is an explicit proof obligation ([decides] =
-    [sound_for] + [complete_for]). For a distance with a threshold the
-    test is [withinb d eps], and [withinb_decides] discharges it.
-
-    [find_violation] is proved once, for every test [r] and every
-    relation [R], assuming only that [r] relates to [R]: a returned
-    pair is a violation of [R] if [r] is sound for [R]; "no pair"
-    means fairness for [R] if [r] is complete for [R].
-
-    Soundness and completeness live on two levels. [sound_for] and
-    [complete_for] describe the test [r] against the relation [R]. At
-    the level of the checker, with "well-formed and fair" as the
-    reference property, the [_correct] theorems state one guarantee
-    per verdict: their [Fair] case is soundness, their [Unfair] case
-    the valid counterexample. The [_complete] theorems state
-    completeness on well-formed input. *)
+    The proofs about [Checker]: every verdict is correct, and a fair
+    dataset gets [Fair] on well-formed input. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
@@ -29,8 +10,9 @@ From IFGraphData.Core Require Import Graph Similarity Fairness Checker.
 (* ================================================================= *)
 (** ** Boolean tests *)
 
-(** A test against a relation on the vertices [i, j < n]. *)
-
+(** On the vertices [i, j < n]: every pair the test accepts is related
+    ([sound_for]), the test accepts every related pair
+    ([complete_for]), or both ([decides]). *)
 Definition sound_for (n : nat) (R : rel) (r : brel) : Prop :=
   forall i j, i < n -> j < n -> r i j = true -> R i j.
 Definition complete_for (n : nat) (R : rel) (r : brel) : Prop :=
@@ -48,9 +30,6 @@ Qed.
 
 (* ================================================================= *)
 (** ** The search *)
-
-(** Facts about [find_violation] (no relation involved), then its
-    correctness against a relation [R]. *)
 
 Section Search.
   Variable n : nat.
@@ -116,9 +95,7 @@ Section Search.
   Qed.
 
   (* ----------------------------------------------------------------- *)
-  (** ** Correctness against a relation [R]
-
-      For [find_violation]. *)
+  (** ** Correctness against a relation [R] *)
 
   (** A counterexample needs only soundness of the test. *)
   Theorem find_violation_some_violation : forall (R : rel) i j,
@@ -153,8 +130,6 @@ End Search.
 (* ================================================================= *)
 (** ** The checker on datasets *)
 
-(** For [check_dataset]: one guarantee per verdict, and completeness. *)
-
 Theorem check_dataset_fair : forall D (R : rel) r,
   complete_for (num_vertices (ds_graph D)) R r ->
   check_dataset D r = Fair -> wf_dataset D /\ fair_ds D R.
@@ -188,8 +163,7 @@ Proof.
   destruct find_violation as [[i j] |]; discriminate.
 Qed.
 
-(** Completeness: a well-formed fair dataset gets [Fair]. A returned
-    pair would be a violation, so soundness of the test suffices. *)
+(** Completeness: a well-formed fair dataset gets [Fair]. *)
 Theorem check_dataset_complete : forall D (R : rel) r,
   sound_for (num_vertices (ds_graph D)) R r -> wf_dataset D ->
   fair_ds D R -> check_dataset D r = Fair.
@@ -203,8 +177,6 @@ Qed.
 
 (* ================================================================= *)
 (** ** Entry point for a distance with a threshold *)
-
-(** For [check_dist], stated over the relation [within d eps] alone. *)
 
 (** One guarantee per verdict. *)
 Theorem check_dist_correct : forall D d eps,
@@ -235,8 +207,6 @@ Qed.
 
 (* ================================================================= *)
 (** ** Entry point for a distance given as a table *)
-
-(** For [table_wfb] and [check_table]. *)
 
 Lemma table_wfb_iff : forall n T, table_wfb n T = true <-> table_wf n T.
 Proof.

@@ -1,28 +1,14 @@
 (** * CRLists
 
-    List facts for the colour refinement proofs ([CRSpec] Part B,
-    [CRAlgorithmProof], [StructuralChainStrict]). No graph notions.
-    Nothing in this file is trusted, and nothing in it runs: its
-    definitions are used in proofs only. Grouped by what they serve:
-
-    - Specification facts: [reorder_match R a b] says that some
-      reordering of [b] matches [a] element by element under [R], the
-      shape of the multiset clause of [CRSpec.same_colour]; for an
-      equivalence [R] it is decidable ([reorder_match_dec]).
-    - Class counting: [class_reps eqb n] lists the [i < n] that come
-      first in their class under a boolean equivalence [eqb]; their
-      number is the number of classes ([CRSpec.num_classes]).
-    - Algorithm steps: sorted lists that are reorderings of each other
-      are equal (steps 1, 3, 4), filters (step 1), tabulated lists
-      (round 0). *)
+    List facts for the proofs about colour refinement: matching two
+    lists up to reordering ([reorder_match]), counting the classes of
+    an equivalence ([class_reps]), and sorted lists. *)
 
 From Stdlib Require Import Arith Bool List Lia Permutation Sorted.
 Import ListNotations.
 
 (* ================================================================= *)
 (** ** Specification facts: element-wise relations *)
-
-(** [Forall2] facts for the step clause of [same_colour]. *)
 
 Lemma Forall2_impl_in : forall (A B : Type) (R R' : A -> B -> Prop) a b,
   (forall x y, In x a -> In y b -> R x y -> R' x y) ->
@@ -92,8 +78,6 @@ Qed.
 
 (* ================================================================= *)
 (** ** Specification facts: reorderings *)
-
-(** The multiset clause of [same_colour], its laws and its decidability. *)
 
 (** Some reordering [l] of [b] matches [a] element by element. *)
 Definition reorder_match {A B : Type} (R : A -> B -> Prop) (a : list A) (b : list B)
@@ -175,8 +159,8 @@ Proof.
       * right. intros y [<- | Hy]; [exact Hz | now apply Hn].
 Qed.
 
-(** For a decidable equivalence on [nat], [reorder_match] is decidable:
-    match the first element of [a] to any related element of [b]. *)
+(** For a decidable equivalence on [nat], [reorder_match] is
+    decidable. *)
 Lemma reorder_match_dec : forall (R : nat -> nat -> Prop),
   (forall x y, {R x y} + {~ R x y}) ->
   (forall x y, R x y -> R y x) ->
@@ -217,8 +201,6 @@ Qed.
 
 (* ================================================================= *)
 (** ** Class counting *)
-
-(** Representatives of classes, for [CRSpec.num_classes] and [stable_at_n]. *)
 
 (** Inputs: [eqb]: boolean relation; [i]: vertex. No [j < i] is
     related to [i]. *)
@@ -406,8 +388,6 @@ Qed.
 
 (* ================================================================= *)
 (** ** Algorithm steps *)
-
-(** Sorted lists, filters and tabulated lists, for [CRAlgorithmProof]. *)
 
 Lemma le_transitive : Relations_1.Transitive le.
 Proof. intros x y z; lia. Qed.

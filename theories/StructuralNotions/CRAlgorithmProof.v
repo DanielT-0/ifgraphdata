@@ -1,14 +1,8 @@
 (** * CRAlgorithmProof
 
-    Colour refinement: the proofs about the algorithm of
-    [CRAlgorithm]. Nothing here is trusted or runs.
-    Each step of [CRAlgorithm] has one lemma that the rounds use (named
-    in that step's header); the matching theorems [cr_run_iff] (fuel
-    [k], [same_colour] after [k] rounds) and [cr_run_inf_iff] (fuel
-    [n], the stable colouring) follow, then the distances and the
-    checks, whose guarantees are stated over [CR] and [CR_inf]; before
-    the checks, [CR] and [CR_inf] are shown not to change when the
-    attributes are dropped. *)
+    The proofs about [CRAlgorithm]: one lemma per step, the agreement
+    with [CRSpec] ([cr_run_iff], [cr_run_inf_iff]), and the guarantees
+    of the checks. *)
 
 From Stdlib Require Import Arith Bool List Lia Permutation Sorted Mergesort Orders.
 Import ListNotations.
@@ -17,8 +11,6 @@ From IFGraphData.StructuralNotions Require Import Structural CRLists CRSpec CRAl
 
 (* ================================================================= *)
 (** ** A colouring that represents a round *)
-
-(** What every step lemma is about. *)
 
 (** [c] gives two vertices equal colours iff [same_colour] after
     [r] rounds relates them. *)
@@ -29,8 +21,6 @@ Definition represents_round (g : graph) (c0 : nat -> list nat) (r : nat) (c : co
 
 (* ================================================================= *)
 (** ** Orders and sorting *)
-
-(** Steps 1, 3 and 4: the orders and what the sorts return. *)
 
 Lemma lex_leb_refl : forall a, lex_leb a a = true.
 Proof.
@@ -82,8 +72,6 @@ Qed.
 
 (* ================================================================= *)
 (** ** Step 1: adjacency lists *)
-
-(** Entry [v] of [adj_lists g] is [neighbours g v] ([adj_lists_nth]). *)
 
 Lemma in_directed_edges : forall g a b,
   In (a, b) (directed_edges g) <->
@@ -229,10 +217,8 @@ Qed.
 (* ================================================================= *)
 (** ** Step 3: signatures *)
 
-(** Own colour, then a sorted reordering of the neighbours' colours. *)
-
-(** What the later steps use: the signature of [v] is its colour
-    followed by a sorted reordering of its neighbours' colours. *)
+(** The signature of [v] is its colour followed by a sorted reordering
+    of its neighbours' colours. *)
 Lemma round_signatures_spec : forall g c,
   length c = num_vertices g ->
   length (round_signatures (adj_lists g) c) = num_vertices g /\
@@ -255,8 +241,6 @@ Qed.
 
 (* ================================================================= *)
 (** ** Step 4: relabelling *)
-
-(** Equal numbers iff equal signatures; numbers [0 .. K-1], all used. *)
 
 Lemma in_index_from : forall (A : Type) (l : list A) i x v d,
   In (x, v) (index_from i l) <-> i <= v < i + length l /\ x = nth (v - i) l d.
@@ -448,8 +432,6 @@ Qed.
 (* ================================================================= *)
 (** ** One round *)
 
-(** Steps 2 to 4 together: equal signatures iff [same_colour] one round later. *)
-
 (** One round: equal signatures iff [same_colour] one round later. *)
 Lemma round_signatures_eq : forall g c0 r c v w,
   length c = num_vertices g -> represents_round g c0 r c ->
@@ -483,8 +465,9 @@ Qed.
 (* ================================================================= *)
 (** ** Step 5: rounds with early stop *)
 
-(** The early stop is sound: the round it stops at is stable. *)
-
+(** Running [f] rounds from a colouring that represents round [r]
+    gives one that represents round [r + f], also with the early
+    stop. *)
 Lemma run_rounds_represents : forall g c0 f r c K,
   represents_round g c0 r c -> length c = num_vertices g -> K = num_classes g c0 r ->
   represents_round g c0 (r + f) (run_rounds (adj_lists g) c K f).
@@ -508,8 +491,7 @@ Qed.
 (* ================================================================= *)
 (** ** Matching theorems *)
 
-(** The stable colouring is round [n]; the algorithm computes both. *)
-
+(** The stable colouring is the colouring after [n] rounds. *)
 Theorem same_colour_inf_iff_n : forall g c0 i j,
   i < num_vertices g -> j < num_vertices g ->
   (same_colour_inf g c0 i j <-> same_colour g c0 (num_vertices g) i j).
@@ -548,8 +530,6 @@ Qed.
 
 (* ================================================================= *)
 (** ** Distances and checks *)
-
-(** The 0/1 distances at threshold 0 are [CR] and [CR_inf]; the checks inherit the checker's guarantees. *)
 
 Lemma zero_one_within_0 : forall (b : bool), (if b then 0 else 1) <= 0 <-> b = true.
 Proof. intros [|]; split; intros; try reflexivity; try discriminate; lia. Qed.
@@ -615,10 +595,7 @@ End Transfer.
 (* ================================================================= *)
 (** ** Dropping the attributes (for the check) *)
 
-(** Carries [d_cr_iff_CR] / [d_cr_inf_iff_CR_inf] from [drop_attrs g]
-    over to [g], so that the CR guarantees stay stated over [CR g k] /
-    [CR_inf g]. *)
-
+(** [same_colour] reads the graph only through [neighbours]. *)
 Lemma same_colour_same_views : forall g g',
   (forall v, neighbours g v = neighbours g' v) ->
   forall c0 k i j, same_colour g c0 k i j <-> same_colour g' c0 k i j.

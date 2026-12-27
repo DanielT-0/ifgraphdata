@@ -1,27 +1,8 @@
 (** * Graph
 
-    Graphs and datasets and their well-formedness conditions: data
-    and well-formedness only. The computed views
-    (adjacency, neighbours, degree) are in
-    [StructuralNotions/Structural], since only structural code reads
-    them.
-
-    Part A holds the trusted definitions: graphs and datasets and the
-    well-formedness predicates. Part B is proved: computable versions
-    of the well-formedness predicates with reflection lemmas.
-
-    Design choices:
-    - A graph is plain data: a dimension, one attribute vector per
-      vertex, and an edge list. The vertices are [0 .. n-1], where
-      [n = length (vertex_attrs g)].
-    - Edges carry no weights (deliberately postponed).
-    - Well-formedness is not part of the record. It is a separate
-      predicate ([wf_graph], [wf_dataset]) with a computable check
-      ([wf_graphb], [wf_datasetb]) and a reflection lemma connecting
-      the two.
-    - Out-of-range defaults ([attr] = [[]], [label] = [0]) never
-      matter: every fairness and similarity statement quantifies over
-      vertices [i, j < num_vertices]. *)
+    Graphs and datasets, and when they are well-formed. The vertices
+    of a graph are [0 .. n-1], where [n] is the number of attribute
+    vectors. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
@@ -86,8 +67,6 @@ Definition wf_dataset (D : dataset) : Prop :=
 
 (* ================================================================= *)
 (** ** Computable well-formedness *)
-
-(** Computable versions, one per condition. *)
 
 Definition attrs_dimb (g : graph) : bool :=
   forallb (fun v => length v =? dim g) (vertex_attrs g).

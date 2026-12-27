@@ -1,21 +1,8 @@
 (** * CRAlgorithm
 
-    Colour refinement (1-WL), the algorithm: only the code that runs.
-    It computes [CRSpec.same_colour] and [CRSpec.same_colour_inf] by
-    refining a colouring round by round, made concrete as Grohe et
-    al. 2021 suggest: one naive round at a time (Sec. 2),
-    and in every round the multisets are sorted lexicographically and
-    labelled by integers (Sec. 4). This is not their quasilinear
-    algorithm, which yields only the stable colouring.
-
-    Nothing in this file is trusted, and it states no facts: the
-    proofs are in [CRAlgorithmProof], one lemma per step, named in each
-    step's header. The only proofs here are the totality proofs that
-    the Stdlib sort modules require.
-
-    Costs in the step headers are counted in comparisons, neither
-    proven nor measured. [n] vertices, [m] stored
-    edges, [d_v] the degree of [v]. *)
+    Colour refinement (1-WL), the algorithm. It computes the colours
+    of [CRSpec] round by round. The checks are [check_cr] and [check_cr_inf]. The
+    proofs are in [CRAlgorithmProof]. *)
 
 From Stdlib Require Import Arith Bool List Lia Sorted Mergesort Orders.
 Import ListNotations.
@@ -34,13 +21,8 @@ Definition colour_at (c : colouring) (u : nat) : nat := nth u c 0.
 (* ================================================================= *)
 (** ** Step 1: adjacency lists, once per graph
 
-    What: entry [v] is the list of neighbours of [v], sorted, without
-    repetitions ([Graph.neighbours g v]).
-    Why: the rounds read these lists, not the edges. Sorting the
-    edges by their first endpoint once and cutting them into groups
-    takes [O(m log m)] comparisons, against [n m] tests for one pass
-    over the edges per vertex.
-    Lemma: [CRAlgorithmProof.adj_lists_nth]. *)
+    The edges are sorted by their first endpoint and cut into one
+    list of neighbours per vertex. *)
 
 (** Pairs of numbers by their first component (a vertex). *)
 Module VertexLe <: TotalLeBool.
@@ -107,12 +89,7 @@ Definition adj_lists (g : graph) : list (list nat) :=
       (group_by_vertex 0 (num_vertices g) (VertexSort.sort (directed_edges g))).
 
 (* ================================================================= *)
-(** ** Step 2: neighbour colours, every round
-
-    What: entry [v] is the list of colours of the neighbours of [v].
-    Why: one look-up per entry of the adjacency lists; nothing is
-    recomputed from the edges.
-    Lemma: [CRAlgorithmProof.neighbour_colours_spec]. *)
+(** ** Step 2: neighbour colours, every round *)
 
 (** Inputs: [adj]: adjacency lists; [c]: colouring. Entry [v]: the
     colours of the neighbours of [v]. *)
@@ -122,13 +99,9 @@ Definition neighbour_colours (adj : list (list nat)) (c : colouring) : list (lis
 (* ================================================================= *)
 (** ** Step 3: signatures, every round
 
-    What: entry [v] is the colour of [v] followed by its neighbours'
-    colours, sorted: the pair of Kiefer's definition as one list.
-    Why: sorting makes equal multisets equal lists (Grohe et al.,
-    Sec. 4), so two signatures are compared entry by entry, and step 4
-    can sort them. [O(d_v log d_v)] comparisons per vertex, against
-    up to [d_v^2] for matching equal colours one by one.
-    Lemma: [CRAlgorithmProof.round_signatures_spec]. *)
+    The signature of a vertex is its colour followed by its
+    neighbours' colours, sorted so that equal multisets give equal
+    lists. *)
 
 (** Inputs: [p]: a colour and its neighbours' colours. *)
 Definition signature (p : nat * list nat) : list nat := fst p :: ColourSort.sort (snd p).
@@ -145,16 +118,11 @@ Definition round_signatures (adj : list (list nat)) (c : colouring) : list (list
 (* ================================================================= *)
 (** ** Step 4: relabelling, every round
 
-    What: the new colouring, entry [v] the number of the signature of
-    [v] among the distinct signatures ([0 .. K-1]), and [K].
-    Why: numbers below [n] keep the stored colours small; written out
-    as in the definition, a colour grows exponentially with the
-    rounds (Grohe et al., Sec. 4). Sorting the signatures puts equal
-    ones next to each other, so one pass numbers them: [O(n log n)]
-    comparisons of signatures, against up to [n^2 / 2] for comparing
-    each signature with all earlier ones. A second sort by vertex
-    puts the numbers back in vertex order.
-    Lemma: [CRAlgorithmProof.relabel_spec]. *)
+    Each signature is replaced by a number, the same for equal
+    signatures. Sorting puts equal signatures next to each other, so
+    one pass numbers them; a second sort restores the vertex order.
+    Without the numbering, colours would grow exponentially with the
+    rounds. *)
 
 (** Lexicographic order on lists of numbers. *)
 Fixpoint lex_leb (a b : list nat) : bool :=
@@ -227,22 +195,12 @@ Definition relabel (sigs : list (list nat)) : colouring * nat :=
 (* ================================================================= *)
 (** ** Step 5: rounds with early stop
 
-    What: round 0 relabels the initial colouring; then up to [fuel]
-    rounds of steps 2 to 4.
-    Why: a round that adds no colour class is stable, and so is every
-    later one ([CRSpec.stable_at_classes]), so the loop stops there.
-    [CR^(k)] runs with fuel [k]; [CR^(∞)] with fuel [n], since round
-    [n] is stable ([CRSpec.stable_at_n]).
-    At most [min(fuel, n)] rounds run: every round before the early
-    stop adds a colour class, starting from 1, and there are at most
-    [n].
-    Lemma: [CRAlgorithmProof.run_rounds_represents]; matching
-    theorems [CRAlgorithmProof.cr_run_iff] and
-    [CRAlgorithmProof.cr_run_inf_iff]. *)
+    Round 0 relabels the initial colouring; then steps 2 to 4 repeat.
+    A round that adds no colour class is stable, so the loop stops
+    there. *)
 
 (** Inputs: [adj]: [adj_lists g]; [c]: colouring; [K]: its number of
-    classes; [fuel]: rounds left. Stops as soon as a round adds no
-    colour class. *)
+    classes; [fuel]: rounds left. *)
 Fixpoint run_rounds (adj : list (list nat)) (c : colouring) (K : nat) (fuel : nat)
   : colouring :=
   match fuel with
@@ -261,16 +219,7 @@ Definition cr_run (g : graph) (c0 : nat -> list nat) (fuel : nat) : colouring :=
 (* ================================================================= *)
 (** ** Colour refinement as a distance, and the checks
 
-    What: a 0/1 distance (0 iff equal colours) for the checker at
-    threshold 0, for [k] rounds and for the stable colouring.
-    Why: the colouring is computed once per graph, outside the
-    per-pair function; the checker then only compares two colours per
-    pair.
-    Lemma: [CRAlgorithmProof.d_cr_iff_CR],
-    [CRAlgorithmProof.d_cr_inf_iff_CR_inf]; the checks'
-    guarantees [CRAlgorithmProof.check_cr_correct],
-    [check_cr_complete], [check_cr_inf_correct],
-    [check_cr_inf_complete]. *)
+    The colouring is computed once per graph, not once per pair. *)
 
 (** Inputs: [g]: graph; [k]: number of rounds.
     0 if the colours after [k] rounds agree, else 1. *)
@@ -278,7 +227,9 @@ Definition d_cr (g : graph) (k : nat) : dist :=
   let c := cr_run g (fun _ => []) k in
   fun i j => if colour_at c i =? colour_at c j then 0 else 1.
 
-(** Inputs: [g]: graph. 0 if the stable colours agree, else 1. *)
+(** Inputs: [g]: graph. 0 if the stable colours agree, else 1. The
+    colouring is stable after [num_vertices g] rounds
+    ([CRSpec.stable_at_n]). *)
 Definition d_cr_inf (g : graph) : dist :=
   let c := cr_run g (fun _ => []) (num_vertices g) in
   fun i j => if colour_at c i =? colour_at c j then 0 else 1.
@@ -287,6 +238,6 @@ Definition d_cr_inf (g : graph) : dist :=
 Definition check_cr (D : dataset) (k : nat) : verdict :=
   check_struct D (fun g => d_cr g k) 0.
 
-(** Inputs: [D]: dataset. The stable colouring, fuel [n]. *)
+(** Inputs: [D]: dataset. Uses the stable colouring. *)
 Definition check_cr_inf (D : dataset) : verdict :=
   check_struct D d_cr_inf 0.

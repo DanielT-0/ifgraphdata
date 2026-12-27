@@ -1,11 +1,9 @@
 (** * Results
 
-    Report only: the headline theorems, each with its statement
-    ([Check]) and the axioms it depends on ([Print Assumptions]). No
-    definitions or proofs here. Source of the appendix inventory of
-    mechanised results.
-
-    Nothing imports this file. *)
+    For each theorem listed in the appendix of the thesis, this file
+    prints the statement ([Check]) and the axioms its proof depends on
+    ([Print Assumptions]). The answer "Closed under the global
+    context" means that the proof is complete and uses no axioms. *)
 
 From IFGraphData.Core Require Import Graph Similarity Fairness Checker CheckerProof.
 From IFGraphData.AttributeNotions Require Import Attribute FTU.
@@ -13,7 +11,7 @@ From IFGraphData.StructuralNotions Require Import Structural CRSpec CRAlgorithm 
 From IFGraphData.Comparisons Require Import Closure StructuralChain StructuralChainStrict AttributeVsStructural.
 
 (* ================================================================= *)
-(** ** The checker (distance + threshold; code in [Checker], proofs in [CheckerProof]) *)
+(** ** The checker ([Checker], proofs in [CheckerProof]) *)
 
 Check check_dist_correct.
 Print Assumptions check_dist_correct.
@@ -76,8 +74,6 @@ Print Assumptions CR_regular.
 
 Check stable_at_n.
 Print Assumptions stable_at_n.
-
-(** [same_colour_inf_iff_n] is proven in [CRAlgorithmProof], not in [CRSpec]. *)
 
 Check same_colour_inf_iff_n.
 Print Assumptions same_colour_inf_iff_n.

@@ -1,14 +1,8 @@
 (** * StructuralChainStrict
 
-    Every step of the structural chain of [StructuralChain] is strict:
-    for each inclusion, a pair related by the larger relation and not
-    by the smaller one. The witnesses: paths (every round of colour
-    refinement can split a pair), two leaves of a star (same
-    neighbours), two adjacent vertices of a 4-cycle (automorphisms),
-    and a triangle next to a 4-cycle (the stable colouring).
-
-    The statements use only definitions of earlier files, so this file
-    has no trusted part: nothing here is trusted. *)
+    Every step of the chain in [StructuralChain] is strict: for each
+    inclusion, a pair related by the larger relation and not by the
+    smaller one. *)
 
 From Stdlib Require Import Arith Bool List Lia Permutation.
 Import ListNotations.
@@ -181,10 +175,8 @@ Qed.
 (* ================================================================= *)
 (** ** The stable colouring: a triangle and a 4-cycle
 
-    Seven vertices, no attributes. A triangle 0-1-2 and,
-    disconnected from it, a 4-cycle 3-4-5-6. Every vertex has degree
-    2, so all pairs are CR-similar in every round; but no automorphism
-    maps the triangle to the 4-cycle.
+    Every vertex has degree 2, so all pairs are CR-similar in every
+    round, but no automorphism maps the triangle to the 4-cycle.
 
 <<
       0         3---4

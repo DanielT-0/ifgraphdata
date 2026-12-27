@@ -1,15 +1,10 @@
 (** * AttributeVsStructural
 
-    Attribute-based against structural notions, in two parts:
-    - Attribute-based against structural notions: with only the
-      attributes varied on a fixed graph, neither kind of fairness
-      implies the other;
-    - Adding a vertex: attribute-based distances stay the same on the
-      old vertices; under colour refinement (CR^(1)) adding a vertex
-      can turn fair into unfair and back.
-
-    The statements use only definitions of earlier files, so this file
-    has no trusted part: nothing here is trusted. *)
+    Attribute-based against structural notions. On a fixed graph,
+    neither kind of fairness implies the other. Adding a vertex leaves
+    the attribute-based distances between the old vertices unchanged,
+    but under colour refinement it can turn fair into unfair and
+    unfair into fair. *)
 
 From Stdlib Require Import Arith List Lia.
 Import ListNotations.
@@ -22,10 +17,7 @@ From IFGraphData.Comparisons Require Import Closure.
 (* ================================================================= *)
 (** * Attribute-based against structural notions
 
-    On a fixed graph [g] only the attributes vary: [g'] is [g] with
-    other attributes. The structural relation is
-    [within (struct_dist s g') es], the attribute-based one
-    [within (attr_dist f g') ea]. *)
+    Only the attributes of a fixed graph [g] vary. *)
 
 (* ================================================================= *)
 (** ** Changing the attributes *)

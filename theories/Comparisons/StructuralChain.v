@@ -1,14 +1,9 @@
 (** * StructuralChain
 
-    The structural notions against each other: equality, same
-    neighbours, automorphisms, the stable colouring and the rounds of
-    colour refinement, each inside the next. That every step is strict
-    is in [StructuralChainStrict].
-
-    Part A holds the trusted definitions that the statements of this
-    file use and that no earlier file defines:
-    - relations: [same_nbrs], [is_automorphism], [Aut].
-    Part B is proved. *)
+    The structural relations, each contained in the next: equality,
+    same neighbours, automorphisms, the stable colouring and the
+    rounds of colour refinement. [StructuralChainStrict] shows that
+    every step is strict. *)
 
 From Stdlib Require Import Arith List Lia Permutation.
 From IFGraphData.Core Require Import Graph Similarity.
@@ -48,8 +43,7 @@ Definition Aut (g : graph) : rel :=
 (* ================================================================= *)
 (** * Part B: proved (nothing below is trusted) *)
 
-(* Imported only after Part A: an untrusted file in scope while the
-   trusted definitions are read could shadow a name or a notation. *)
+(* Imported after Part A, so that it cannot shadow a name used there. *)
 From IFGraphData.StructuralNotions Require Import CRLists CRSpec.
 
 (* ================================================================= *)
@@ -268,10 +262,8 @@ Proof.
   now apply same_nbrs_swap_adj.
 Qed.
 
-(** Key lemma, for any initial colouring that the automorphism
-    preserves: every vertex has the same colour as its image, in every
-    round. An automorphism maps the neighbours of [u] onto a
-    reordering of the neighbours of [phi u]. *)
+(** If an automorphism preserves the initial colouring, every vertex
+    has the same colour as its image, in every round. *)
 Lemma aut_same_colour : forall g c0 phi,
   is_automorphism g phi ->
   (forall u, u < num_vertices g -> c0 (phi u) = c0 u) ->

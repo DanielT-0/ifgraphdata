@@ -1,26 +1,9 @@
 (** * FTU
 
-    Fairness Through Unawareness: one concrete
-    attribute-based notion.
-
-    FTU means: ignore the sensitive positions. [unaware dim sens]
-    lists all positions except the sensitive ones [sens], and the FTU
-    distance applies a comparison function [f] on those positions only
-    ([apply_on], from [Attribute]). The comparison [f] is the user's
-    choice; FTU as defined by Kusner et al. fixes none.
-
-    FTU is one example notion, not the general one. In the individual
-    fairness of Dwork et al. the similarity metric is task-specific and
-    may use sensitive attributes ("awareness"); such a metric is
-    another [f] for [attr_dist].
-
-    Part A holds the trusted definitions. Part B is proved: the FTU
-    distance inherits [f x x = 0], symmetry and the triangle
-    inequality from [f] (no well-formedness needed), and changing
-    sensitive attributes leaves it unchanged, for every [f]. Its last
-    section is the notion's check [check_ftu], which goes through
-    [check_attr], with one guarantee per verdict; the trusted
-    definitions do not depend on it. *)
+    Fairness Through Unawareness, an attribute-based notion: two
+    vertices are compared on the non-sensitive attributes only. The
+    comparison function [f] is the user's choice, since Kusner et al.
+    fix none. The check is [check_ftu]. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
@@ -59,8 +42,7 @@ Definition sens_valid (g : graph) (sens : list nat) : Prop :=
 (** * Part B: proved, and the check with its guarantees (nothing below is
     trusted) *)
 
-(* Imported only after Part A: an untrusted file in scope while the
-   trusted definitions are read could shadow a name or a notation. *)
+(* Imported after Part A, so that it cannot shadow a name used there. *)
 From IFGraphData.Core Require Import Checker CheckerProof.
 
 Lemma in_unaware_iff : forall dim sens k,
@@ -76,10 +58,7 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** The FTU distance inherits the laws of [f]
-
-    All projected vectors have the same length, so no well-formedness
-    is needed. *)
+(** ** The FTU distance inherits the laws of [f] *)
 
 Lemma ftu_dist_self_zero : forall f sens g,
   attr_cmp_self_zero f -> dist_self_zero (num_vertices g) (ftu_dist f sens g).
@@ -119,20 +98,12 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** The check
-
-    Kept in this file: a few lines of code and two short proofs, not
-    worth a file of their own.
-
-    Dataset, comparison function, sensitive positions and threshold
-    in, verdict out. The check first tests that every sensitive
-    position is an attribute position ([s < dim]); if not, the input
-    is ill-formed. Otherwise a pair is a violation iff it is similar
-    (FTU distance at most [eps]) and labelled differently; pairs
-    further apart impose nothing. *)
+(** ** The check *)
 
 (** Inputs: [D]: dataset; [f]: comparison function; [sens]:
-    sensitive attribute positions; [eps]: threshold. *)
+    sensitive attribute positions; [eps]: threshold. [IllFormed] if a
+    sensitive position is not an attribute position, otherwise
+    [check_attr] on the non-sensitive positions. *)
 Definition check_ftu (D : dataset) (f : attr_cmp)
                      (sens : list nat) (eps : nat) : verdict :=
   if forallb (fun s => s <? dim (ds_graph D)) sens

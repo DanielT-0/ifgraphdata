@@ -1,16 +1,9 @@
 (** * Fairness
 
-    The label-level fairness specification.
-
-    Part A holds the trusted definitions. A labelling is fair for a
-    similarity relation [R] on the vertices [i, j < n] if any two
-    similar vertices have the same label. A violation is a pair that
-    witnesses the opposite. [fair_ds] and [violation_ds] are the same
-    for the vertices and labels of a dataset.
-
-    Part B is proved: fairness is the absence of violations, fairness
-    is antitone in the relation, violations are monotone, and fairness
-    for a union is fairness for both parts. *)
+    A labelling is fair for a similarity relation if any two similar
+    vertices have the same label; a violation is a similar pair with
+    different labels. [fair_ds] and [violation_ds] state this for a
+    dataset. *)
 
 From Stdlib Require Import Arith List.
 From IFGraphData.Core Require Import Graph Similarity.

@@ -1,30 +1,13 @@
 (** * Attribute
 
-    The general attribute-based similarity notion.
+    Attribute-based notions: the distance of two vertices is a
+    comparison function [f] applied to their attribute vectors
+    ([attr_dist f g]).
 
-    Part A holds the trusted definitions: [attr_dist f g] compares the
-    full attribute vectors of two vertices with a comparison function
-    [f] chosen by the user. A small toolbox offers general, well-known
-    comparison functions that many notions use: [sum_abs_diff] (sum of
-    absolute differences), [max_abs_diff] (largest absolute difference)
-    and [count_diff] (number of differing positions); [apply_on f idx]
-    restricts any [f] to the positions [idx]. A comparison function
-    specific to one notion is not defined here but in that notion's own
-    file in [AttributeNotions/], with the laws it satisfies. The laws a comparison function may have are
-    [attr_cmp_self_zero], [attr_cmp_sym] and [attr_cmp_triangle]. A
-    relation over all attributes is written [within (attr_dist f g) eps].
-
-    Part B is proved: the three toolbox functions satisfy all three
-    laws, [apply_on] keeps them, and [attr_dist f] inherits them from
-    [f] (the triangle inequality on a well-formed graph, or for
-    [apply_on f idx] on any graph). Equal attributes are always similar
-    if [f x x = 0] for all [x]. Its last section is the check
-    [check_attr] for an attribute-based notion, which goes through
-    [check_dist], with one guarantee per verdict; the trusted
-    definitions do not depend on it.
-
-    Framework rule: a notion counts as attribute-based if its distance
-    is [attr_dist f g]; nothing enforces this. *)
+    This file offers general comparison functions: [sum_abs_diff],
+    [max_abs_diff] and [count_diff]; [apply_on] restricts a comparison
+    function to chosen positions. A function made for one notion
+    belongs in that notion's file. The check is [check_attr]. *)
 
 From Stdlib Require Import Arith Bool List Lia.
 Import ListNotations.
@@ -47,8 +30,7 @@ Definition attr_dist (f : attr_cmp) (g : graph) : dist :=
 Definition abs_diff (a b : nat) : nat := (a - b) + (b - a).
 
 (** The three comparison functions below take two attribute vectors
-    [xs], [ys]. They truncate to the shorter list; the triangle law
-    assumes equal lengths. *)
+    [xs], [ys] and truncate to the shorter one. *)
 
 (** A comparison function ([attr_cmp]): the sum of the absolute
     differences, position by position. *)
@@ -99,8 +81,7 @@ Definition attr_cmp_triangle (f : attr_cmp) : Prop :=
 (** * Part B: proved, and the check with its guarantees (nothing below is
     trusted) *)
 
-(* Imported only after Part A: an untrusted file in scope while the
-   trusted definitions are read could shadow a name or a notation. *)
+(* Imported after Part A, so that it cannot shadow a name used there. *)
 From IFGraphData.Core Require Import Fairness Checker CheckerProof.
 
 (* ================================================================= *)
@@ -198,8 +179,7 @@ Lemma apply_on_sym : forall f idx,
   attr_cmp_sym f -> attr_cmp_sym (apply_on f idx).
 Proof. intros f idx Hf x y. apply Hf. Qed.
 
-(** Projected vectors all have length [length idx], so no length
-    hypotheses are needed. *)
+(** Holds for vectors of any length. *)
 Lemma apply_on_triangle : forall f idx, attr_cmp_triangle f ->
   forall x y z, apply_on f idx x z <= apply_on f idx x y + apply_on f idx y z.
 Proof.
@@ -227,7 +207,6 @@ Lemma attr_dist_sym : forall f g,
   attr_cmp_sym f -> dist_sym (num_vertices g) (attr_dist f g).
 Proof. intros f g Hf i j _ _. apply Hf. Qed.
 
-(** On a well-formed graph all attribute vectors have length [dim g]. *)
 Lemma attr_dist_triangle : forall f g,
   attr_cmp_triangle f -> wf_graph g -> dist_triangle (num_vertices g) (attr_dist f g).
 Proof.
@@ -244,13 +223,10 @@ Proof.
 Qed.
 
 (* ================================================================= *)
-(** ** The check
+(** ** The check *)
 
-    Dataset, comparison function and threshold in, verdict out: the
-    checker ([check_dist]) on [attr_dist f] of the dataset's own
-    graph. *)
-
-(** Inputs: [D]: dataset; [f]: comparison function; [eps]: threshold. *)
+(** Inputs: [D]: dataset; [f]: comparison function; [eps]: threshold.
+    The checker on [attr_dist f] of the dataset's graph. *)
 Definition check_attr (D : dataset) (f : attr_cmp) (eps : nat) : verdict :=
   check_dist D (attr_dist f (ds_graph D)) eps.
 
